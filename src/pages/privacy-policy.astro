@@ -1,0 +1,64 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import { SITE_CONFIG } from '@/data/site';
+---
+
+<PublicLayout
+  title={`سیاست حفظ حریم خصوصی (پیش‌نویس نمونه) | ${SITE_CONFIG.brandName}`}
+  description="چارچوب پیش‌نویس سیاست حفظ حریم خصوصی کاربران وب‌سایت موسسه حقوقی میزان — نیازمند بازبینی و تایید حقوقی پیش از انتشار رسمی."
+>
+  <PageHero
+    tone="subtle"
+    compact
+    kicker="اسناد حقوقی وب‌سایت (پیش‌نویس پیش از انتشار)"
+    title="سیاست حفظ حریم خصوصی"
+    description="این متن صرفاً یک پیش‌نویس ساختاری (Placeholder) است و پیش از راه‌اندازی رسمی باید توسط تیم حقوقی موسسه بازنگری و تصویب شود."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'حریم خصوصی' },
+    ]}
+  />
+
+  <section class="section-band bg-canvas">
+    <Container>
+      <div class="mx-auto max-w-3xl space-y-8 text-sm leading-9 text-ink-secondary sm:text-base">
+        <div class="border border-border-strong bg-surface-subtle p-5 text-xs leading-7 text-ink">
+          <span class="font-bold text-primary">توجه: </span>
+          این سند برای فاز پیش‌نمایش تهیه شده و سند نهایی الزام‌آور نیست. پیش از انتشار عمومی (فاز ۱۱)، متن مصوب و منطبق با زیرساخت نهایی پردازش داده‌ها در این صفحه درج خواهد شد.
+        </div>
+
+        <section class="space-y-3">
+          <h2 class="text-xl font-bold text-ink">۱. دامنه شمول</h2>
+          <p>
+            این سیاست نحوه گردآوری، نگهداری و حفاظت از اطلاعاتی را تشریح می‌کند که کاربران هنگام بازدید از وب‌سایت یا استفاده از فرم‌های ارتباطی رسمی (پس از فعال‌سازی در فاز ۹) در اختیار موسسه قرار می‌دهند.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-xl font-bold text-ink">۲. وضعیت پردازش داده در نسخه پیش‌نمایش</h2>
+          <p>
+            در نسخه پیش‌نمایش فعلی (فاز ۳)، هیچ فرم سرورلس فعال یا پایگاه‌داده جمع‌آوری اطلاعات کاربران متصل نیست و داده‌های واردشده در فرم پیش‌نمایش درخواست مشاوره به هیچ سروری ارسال یا ذخیره نمی‌شوند.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-xl font-bold text-ink">۳. اصل محرمانگی و خودداری از ارسال اسناد حساس</h2>
+          <p>
+            توصیه می‌شود پیش از انعقاد رسمی قرارداد مشاوره یا وکالت و بررسی عدم تعارض منافع، از ارسال اسناد محرمانه، اطلاعات هویتی حساس یا مدارک کامل پرونده از طریق فرم‌های عمومی آنلاین خودداری نمایید.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-xl font-bold text-ink">۴. تماس درباره حریم خصوصی</h2>
+          <p>
+            در صورت وجود هرگونه پرسش درباره سیاست حفظ حریم خصوصی، پس از انتشار رسمی می‌توانید از طریق نشانی ارتباطی درج‌شده در صفحه{' '}
+            <a href="/contact" class="font-semibold text-primary underline underline-offset-4">تماس با ما</a>{' '}
+            اقدام فرمایید.
+          </p>
+        </section>
+      </div>
+    </Container>
+  </section>
+</PublicLayout>

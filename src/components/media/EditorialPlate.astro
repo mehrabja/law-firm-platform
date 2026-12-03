@@ -1,0 +1,92 @@
+---
+import type { EditorialPlateVariant } from '@/types/content';
+
+export interface Props {
+  variant?: EditorialPlateVariant;
+  label?: string;
+  sublabel?: string;
+  class?: string;
+}
+
+const {
+  variant = 'architectural-arch',
+  label = 'موسسه حقوقی میزان',
+  sublabel = 'Mizan Legal Editorial',
+  class: className = '',
+} = Astro.props;
+
+const surfaceByVariant: Record<EditorialPlateVariant, string> = {
+  'architectural-arch': 'bg-surface-deep text-ink-inverse',
+  'legal-monograph': 'bg-surface-navy text-ink-inverse',
+  'chambers-grid': 'bg-surface-subtle text-ink',
+  'counsel-seal': 'bg-primary text-ink-inverse',
+};
+
+const isDark = variant !== 'chambers-grid';
+---
+
+<div
+  class:list={[
+    'relative flex h-full w-full flex-col justify-between overflow-hidden p-6 sm:p-8',
+    surfaceByVariant[variant],
+    className,
+  ]}
+  aria-hidden="true"
+>
+  <!-- Subtle architectural SVG linework -->
+  <svg
+    class="pointer-events-none absolute inset-0 h-full w-full opacity-20"
+    viewBox="0 0 400 300"
+    preserveAspectRatio="none"
+    fill="none"
+  >
+    {variant === 'architectural-arch' && (
+      <>
+        <path d="M50 300V125C50 65 95 25 150 25C205 25 250 65 250 125V300" stroke="currentColor" stroke-width="1" />
+        <path d="M150 300V145C150 95 190 55 245 55C300 55 340 95 340 145V300" stroke="currentColor" stroke-width="0.75" />
+        <line x1="0" y1="245" x2="400" y2="245" stroke="currentColor" stroke-width="0.75" />
+      </>
+    )}
+    {variant === 'legal-monograph' && (
+      <>
+        <rect x="24" y="24" width="352" height="252" stroke="currentColor" stroke-width="0.85" />
+        <rect x="38" y="38" width="324" height="224" stroke="currentColor" stroke-width="0.6" />
+        <line x1="200" y1="38" x2="200" y2="262" stroke="currentColor" stroke-width="0.5" />
+      </>
+    )}
+    {variant === 'chambers-grid' && (
+      <>
+        <line x1="80" y1="0" x2="80" y2="300" stroke="currentColor" stroke-width="0.7" />
+        <line x1="200" y1="0" x2="200" y2="300" stroke="currentColor" stroke-width="0.7" />
+        <line x1="320" y1="0" x2="320" y2="300" stroke="currentColor" stroke-width="0.7" />
+        <line x1="0" y1="100" x2="400" y2="100" stroke="currentColor" stroke-width="0.7" />
+        <line x1="0" y1="200" x2="400" y2="200" stroke="currentColor" stroke-width="0.7" />
+      </>
+    )}
+    {variant === 'counsel-seal' && (
+      <>
+        <circle cx="295" cy="145" r="95" stroke="currentColor" stroke-width="0.9" />
+        <circle cx="295" cy="145" r="72" stroke="currentColor" stroke-width="0.6" />
+        <line x1="28" y1="230" x2="372" y2="230" stroke="currentColor" stroke-width="0.75" />
+      </>
+    )}
+  </svg>
+
+  <div class="relative z-10 flex items-center justify-between text-[11px]">
+    <span class:list={['font-semibold tracking-wide', isDark ? 'text-accent-gold' : 'text-accent']}>
+      موسسه حقوقی میزان
+    </span>
+    <span class:list={['font-latin bidi-ltr', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+      {sublabel}
+    </span>
+  </div>
+
+  <div class="relative z-10 space-y-2 border-t pt-4" class:list={[isDark ? 'border-border-inverse' : 'border-border']}>
+    <p class:list={['text-base font-bold sm:text-lg', isDark ? 'text-ink-inverse' : 'text-ink']}>
+      {label}
+    </p>
+    <p class:list={['text-xs', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+      تصویر اختصاصی موسسه پیش از انتشار جایگزین می‌شود
+    </p>
+  </div>
+</div>

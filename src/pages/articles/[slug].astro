@@ -1,0 +1,209 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { LegalArticle } from '@/types/content';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import RichTextBody from '@/components/content/RichTextBody.astro';
+import ArticleTableOfContents from '@/components/content/ArticleTableOfContents.astro';
+import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
+import ArticleCard from '@/components/cards/ArticleCard.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import {
+  extractArticleToc,
+  getCategoryById,
+  getLawyerById,
+  getPracticeAreaById,
+  getPublishedArticles,
+  getRelatedArticles,
+  getTagById,
+} from '@/lib/content';
+import { formatReadingTimeFa } from '@/lib/formatters';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const articles = getPublishedArticles();
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+};
+
+interface Props {
+  article: LegalArticle;
+}
+
+const { article } = Astro.props;
+const category = getCategoryById(article.categoryId);
+const author = getLawyerById(article.authorId);
+const tags = article.tagIds.map((id) => getTagById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+const practiceAreas = article.practiceAreaIds
+  .map((id) => getPracticeAreaById(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const tocItems = extractArticleToc(article.body);
+const relatedArticles = getRelatedArticles(article, 3);
+---
+
+<PublicLayout
+  title={article.seoTitle}
+  description={article.seoDescription}
+  ogType="article"
+>
+  <article>
+    <!-- Editorial Article Header -->
+    <header class="border-b border-border bg-surface-subtle">
+      <Container class="py-12 lg:py-16">
+        <Breadcrumbs
+          items={[
+            { label: 'صفحه اصلی', href: '/' },
+            { label: 'مقالات حقوقی', href: '/articles' },
+            { label: article.title },
+          ]}
+          class="mb-7"
+        />
+
+        <div class="max-w-4xl space-y-5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted sm:text-sm">
+            <span class="font-semibold text-accent">{category?.name ?? 'مقاله حقوقی'}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={article.publishedIso} class="tabular-nums">{article.publishedAt}</time>
+            <span aria-hidden="true">·</span>
+            <span>{formatReadingTimeFa(article.readingMinutes)}</span>
+            {author && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a href={`/lawyers/${author.slug}`} class="font-medium text-primary hover:text-accent">
+                  {author.fullName}
+                </a>
+              </>
+            )}
+          </div>
+
+          <h1 class="text-balance font-bold text-ink" data-hero-title>{article.title}</h1>
+
+          <p class="max-w-3xl text-base leading-8 text-ink-secondary sm:text-lg">
+            {article.subtitle}
+          </p>
+        </div>
+      </Container>
+    </header>
+
+    <!-- Cover Visual -->
+    <section class="border-b border-border bg-canvas py-8 lg:py-10">
+      <Container>
+        <div class="mx-auto max-w-5xl">
+          <div class="aspect-[16/9] overflow-hidden border border-border">
+            <MediaFrame
+              media={article.cover}
+              widths={[640, 1200]}
+              sizes="(max-width: 1024px) 100vw, 1024px"
+              eager
+              class="h-full w-full"
+            />
+          </div>
+        </div>
+      </Container>
+    </section>
+
+    <!-- Main Long-Form Reading Grid with Sticky TOC -->
+    <section class="section-band bg-canvas">
+      <Container>
+        <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <!-- Sidebar TOC & Related Practice Links -->
+          <aside class="space-y-6 lg:col-span-4">
+            <ArticleTableOfContents items={tocItems} />
+
+            {practiceAreas.length > 0 && (
+              <div class="border border-border bg-surface p-6">
+                <p class="text-xs font-semibold tracking-wide text-accent">حوزه‌های تخصصی مرتبط</p>
+                <ul class="mt-3 divide-y divide-border/70">
+                  {practiceAreas.map((area) => (
+                    <li class="py-2.5">
+                      <a
+                        href={`/practice-areas/${area.slug}`}
+                        class="flex items-center justify-between text-sm font-medium text-primary hover:text-accent"
+                      >
+                        <span>{area.title}</span>
+                        <span aria-hidden="true">←</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </aside>
+
+          <!-- Main Body -->
+          <div class="space-y-10 lg:col-span-8">
+            <!-- Key Takeaways Box -->
+            {article.keyTakeaways.length > 0 && (
+              <div class="border border-border bg-surface-subtle p-6 sm:p-8">
+                <p class="text-xs font-semibold tracking-wide text-primary">نکات کلیدی مقاله در یک نگاه</p>
+                <ul class="mt-4 space-y-2.5 text-sm leading-8 text-ink-secondary">
+                  {article.keyTakeaways.map((point) => (
+                    <li class="flex items-start gap-3">
+                      <span aria-hidden="true" class="mt-3 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <RichTextBody blocks={article.body} />
+
+            <!-- Tags Row (Plain Typographic Links, Zero Pills) -->
+            {tags.length > 0 && (
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 text-xs text-ink-muted">
+                <span class="font-semibold text-ink">برچسب‌ها:</span>
+                {tags.map((tag) => (
+                  <span>#{tag.name}</span>
+                ))}
+              </div>
+            )}
+
+            <!-- Legal Disclaimer Notice -->
+            <div class="border border-border-strong bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary sm:text-sm">
+              {article.legalDisclaimer}
+            </div>
+
+            <!-- Author Profile Box -->
+            {author && <AuthorProfileBox lawyer={author} />}
+          </div>
+        </div>
+      </Container>
+    </section>
+  </article>
+
+  <!-- Related Legal Articles -->
+  {relatedArticles.length > 0 && (
+    <section class="section-band border-t border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-xs font-semibold tracking-wide text-accent">مطالعه بیشتر</p>
+            <h2 class="mt-2 text-ink">مقالات تحلیلی مرتبط</h2>
+          </div>
+          <a href="/articles" class="text-sm font-semibold text-primary hover:text-accent">
+            بازگشت به آرشیو مقالات ←
+          </a>
+        </div>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {relatedArticles.map((item) => (
+            <ArticleCard article={item} />
+          ))}
+        </div>
+      </Container>
+    </section>
+  )}
+
+  <CTASection
+    kicker="مشاوره اختصاصی"
+    title="پرسشی درباره انطباق این موضوع با قرارداد یا پرونده خود دارید؟"
+    description="تیم تخصصی موسسه آماده ارزیابی مستندات شما و ارائه راهکار حقوقی متناسب با شرایط اختصاصی پرونده است."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="مشاهده حوزه‌های تخصصی"
+    secondaryHref="/practice-areas"
+  />
+</PublicLayout>

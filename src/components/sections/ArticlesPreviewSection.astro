@@ -1,27 +1,32 @@
 ---
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import ArticleCard from '@/components/cards/ArticleCard.astro';
-import { ARTICLES_PREVIEW } from '@/data/homepage';
+import { getPublishedArticles } from '@/lib/content';
 
-const [leadArticle, ...secondaryArticles] = ARTICLES_PREVIEW;
+const articles = getPublishedArticles().slice(0, 3);
+const [featuredArticle, ...secondaryArticles] = articles;
 ---
 
-<section id="articles" class="section-band border-b border-border bg-surface-subtle">
+<section class="section-band border-b border-border bg-canvas" data-reveal>
   <Container>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
-        kicker="مقالات تخصصی حقوقی"
-        title="تحلیل‌های مستند قراردادی، شرکتی و رویه‌ای"
-        description="یادداشت‌ها و مقالات تحلیلی برای آشنایی مدیران و علاقه‌مندان با مفاهیم کلیدی حقوق تجارت و قراردادها."
+        kicker="مقالات تحلیلی حقوقی"
+        title="پژوهش‌ها و یادداشت‌های تخصصی در حوزه تجارت و قراردادها"
+        description="مطالعه تحلیل‌های ساختاری پیرامون توافق‌نامه‌های سهامداران، شرط داوری، خسارات قراردادی و رویه‌های حقوقی."
       />
-      <SecondaryButton href="/articles">آرشیو مقالات حقوقی</SecondaryButton>
+      <a
+        href="/articles"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+      >
+        <span>مشاهده آرشیو کامل مقالات</span>
+        <span aria-hidden="true">←</span>
+      </a>
     </div>
 
-    <div class="mt-10 space-y-8">
-      {leadArticle && <ArticleCard article={leadArticle} featured={true} />}
-
+    <div class="space-y-8" data-stagger>
+      {featuredArticle && <ArticleCard article={featuredArticle} featured />}
       <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
         {secondaryArticles.map((article) => (
           <ArticleCard article={article} />

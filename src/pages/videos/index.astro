@@ -1,0 +1,137 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import VideoCard from '@/components/cards/VideoCard.astro';
+import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { CATEGORIES } from '@/data/taxonomies';
+import { SITE_CONFIG } from '@/data/site';
+import { getCategoryById, getLawyerById, getPublishedVideos } from '@/lib/content';
+
+const videos = getPublishedVideos();
+const [featuredVideo] = videos;
+const featuredCategory = featuredVideo ? getCategoryById(featuredVideo.categoryId) : undefined;
+const featuredPresenter = featuredVideo ? getLawyerById(featuredVideo.presenterId) : undefined;
+
+const usedCategoryIds = new Set(videos.map((v) => v.categoryId));
+const videoCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
+---
+
+<PublicLayout
+  title={`ویدئوهای آموزشی حقوقی | ${SITE_CONFIG.brandName}`}
+  description="کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک (پیش‌نمایش آماده اتصال به Mux در فاز ۸)."
+>
+  <!-- Media-Focused Dark Featured Showcase Hero -->
+  <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
+    <Container class="py-12 lg:py-20">
+      <Breadcrumbs
+        tone="dark"
+        items={[
+          { label: 'صفحه اصلی', href: '/' },
+          { label: 'ویدئوهای آموزشی' },
+        ]}
+        class="mb-8"
+      />
+
+      {featuredVideo && (
+        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div class="space-y-5 lg:col-span-5">
+            <p class="text-xs font-semibold tracking-wide text-accent-gold">
+              کتابخانه ویدئوهای آموزشی (پیش‌نمایش) · {featuredCategory?.name}
+            </p>
+            <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
+              {featuredVideo.title}
+            </h1>
+            <p class="text-sm leading-8 text-ink-inverse-secondary sm:text-base">
+              {featuredVideo.summary}
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-inverse-muted">
+              <span>ارائه‌دهنده: {featuredPresenter?.fullName}</span>
+              <span aria-hidden="true">·</span>
+              <span class="bidi-ltr">مدت: {featuredVideo.duration}</span>
+            </div>
+            <div class="pt-2">
+              <PrimaryButton href={`/videos/${featuredVideo.slug}`} variant="gold">
+                مشاهده صفحه ویدئو و نکات کلیدی
+              </PrimaryButton>
+            </div>
+          </div>
+
+          <a
+            href={`/videos/${featuredVideo.slug}`}
+            aria-label={`مشاهده صفحه ویدئوی ${featuredVideo.title}`}
+            class="group relative block aspect-video overflow-hidden border border-border-inverse lg:col-span-7"
+          >
+            <MediaFrame
+              media={featuredVideo.cover}
+              widths={[640, 1100]}
+              sizes="(max-width: 1024px) 100vw, 58vw"
+              eager
+              class="h-full w-full"
+              imgClass="opacity-85 transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
+            <span
+              aria-hidden="true"
+              class="absolute start-1/2 top-1/2 inline-flex h-16 w-16 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold bg-primary/90 text-ink-inverse transition-colors group-hover:bg-accent-gold group-hover:text-primary"
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M7 4.5L15.5 10L7 15.5V4.5Z" fill="currentColor" />
+              </svg>
+            </span>
+          </a>
+        </div>
+      )}
+    </Container>
+  </section>
+
+  <!-- Filterable Video Archive -->
+  <section class="section-band bg-canvas" data-reveal>
+    <Container class="space-y-8">
+      <div class="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-semibold tracking-wide text-accent">فهرست نشست‌ها</p>
+          <h2 class="mt-1 text-ink">تمامی ویدئوهای آموزشی</h2>
+        </div>
+        <p class="text-xs text-ink-muted">
+          اتصال پخش‌کننده رسمی Mux و استریم تطبیقی در فاز ۸ پیاده‌سازی می‌شود.
+        </p>
+      </div>
+
+      <ArchiveFilterBar
+        targetGridId="videos-archive-grid"
+        categories={videoCategories}
+        searchPlaceholder="جستجو در عنوان یا موضوع ویدئوهای آموزشی..."
+        initialVisibleCount={6}
+        totalCount={videos.length}
+      />
+
+      <div id="videos-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {videos.map((video) => (
+          <VideoCard video={video} />
+        ))}
+      </div>
+
+      <div
+        data-empty-for="videos-archive-grid"
+        hidden
+        class="border border-border bg-surface p-10 text-center"
+      >
+        <p class="text-base font-bold text-ink">ویدئویی با معیار انتخاب‌شده یافت نشد</p>
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker="مشاوره تخصصی"
+    title="نیاز به بررسی موردی موضوع خود با وکیل متخصص دارید؟"
+    description="ویدئوهای آموزشی برای آشنایی با چارچوب کلی قوانین تهیه شده‌اند؛ برای دریافت نظر حقوقی اختصاصی می‌توانید جلسه مشاوره رزرو کنید."
+    primaryLabel="درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="مشاهده مقالات"
+    secondaryHref="/articles"
+  />
+</PublicLayout>

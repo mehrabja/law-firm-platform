@@ -1,0 +1,306 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { PracticeArea } from '@/types/content';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import FAQAccordion from '@/components/common/FAQAccordion.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import LawyerCard from '@/components/cards/LawyerCard.astro';
+import ArticleCard from '@/components/cards/ArticleCard.astro';
+import VideoCard from '@/components/cards/VideoCard.astro';
+import {
+  getArticleById,
+  getLawyerById,
+  getPublishedPracticeAreas,
+  getVideoById,
+} from '@/lib/content';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const areas = getPublishedPracticeAreas();
+  return areas.map((area) => ({
+    params: { slug: area.slug },
+    props: { area },
+  }));
+};
+
+interface Props {
+  area: PracticeArea;
+}
+
+const { area } = Astro.props;
+const relatedLawyers = area.lawyerIds.map((id) => getLawyerById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+const relatedArticles = area.relatedArticleIds.map((id) => getArticleById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+const relatedVideos = area.relatedVideoIds.map((id) => getVideoById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+const siblingAreas = getPublishedPracticeAreas().filter((item) => item.id !== area.id).slice(0, 3);
+const isDarkHero = area.editorialLayout === 'band';
+---
+
+<PublicLayout title={area.seoTitle} description={area.seoDescription}>
+  <!-- Service Hero with Intentional Layout Variation by Practice Area -->
+  <section
+    class:list={[
+      'border-b',
+      isDarkHero
+        ? 'surface-dark border-border-inverse bg-surface-deep text-ink-inverse'
+        : 'border-border bg-surface-subtle text-ink',
+    ]}
+  >
+    <Container class="py-12 lg:py-20">
+      <Breadcrumbs
+        tone={isDarkHero ? 'dark' : 'light'}
+        items={[
+          { label: 'صفحه اصلی', href: '/' },
+          { label: 'حوزه‌های تخصصی', href: '/practice-areas' },
+          { label: area.title },
+        ]}
+        class="mb-8"
+      />
+
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div class:list={['space-y-5', area.editorialLayout === 'monograph' ? 'lg:col-span-7' : 'lg:col-span-6']}>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span class:list={['tabular-nums font-semibold', isDarkHero ? 'text-accent-gold' : 'text-accent']}>
+              دپارتمان {formatEditorialIndexFa(area.index)}
+            </span>
+            <span aria-hidden="true" class={isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted'}>·</span>
+            <span class:list={['font-latin bidi-ltr', isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+              {area.englishSubtitle}
+            </span>
+          </div>
+
+          <h1 class:list={['text-balance font-bold', isDarkHero ? 'text-ink-inverse' : 'text-ink']} data-hero-title>
+            {area.title}
+          </h1>
+
+          <p class:list={['text-base leading-8 sm:text-lg', isDarkHero ? 'text-ink-inverse-secondary' : 'text-ink-secondary']}>
+            {area.intro}
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <PrimaryButton href="/consultation" variant={isDarkHero ? 'gold' : 'forest'}>
+              درخواست مشاوره در این حوزه
+            </PrimaryButton>
+            <SecondaryButton href="/practice-areas" tone={isDarkHero ? 'dark' : 'light'}>
+              همه حوزه‌های تخصصی
+            </SecondaryButton>
+          </div>
+        </div>
+
+        <div class:list={[area.editorialLayout === 'monograph' ? 'lg:col-span-5' : 'lg:col-span-6']}>
+          <div class:list={['aspect-[16/10] overflow-hidden border', isDarkHero ? 'border-border-inverse' : 'border-border']}>
+            <MediaFrame
+              media={area.cover}
+              widths={[540, 960]}
+              sizes="(max-width: 1024px) 100vw, 48vw"
+              eager
+              class="h-full w-full"
+            />
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Scope of Services + Key Deliverables -->
+  <section class="section-band border-b border-border bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div class="space-y-6 lg:col-span-7">
+          <SectionHeading
+            kicker="دامنه خدمات تخصصی"
+            title="چه اموری در این دپارتمان پوشش داده می‌شود؟"
+          />
+          <ul class="divide-y divide-border border-y border-border">
+            {area.scopeOfServices.map((service, idx) => (
+              <li class="flex items-start gap-4 py-4 text-sm leading-8 text-ink sm:text-base">
+                <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
+                  {formatEditorialIndexFa(idx + 1)}
+                </span>
+                <span>{service}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="border border-border bg-surface p-7 sm:p-8">
+            <p class="text-xs font-semibold tracking-wide text-accent">خروجی‌های ملموس همکاری</p>
+            <h3 class="mt-2 text-lg font-bold text-ink">اسناد و گزارش‌های قابل ارائه</h3>
+            <ul class="mt-5 space-y-3 border-t border-border pt-5">
+              {area.keyDeliverables.map((item) => (
+                <li class="flex items-start gap-3 text-sm leading-7 text-ink-secondary">
+                  <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-primary"></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="mt-6 border-t border-border pt-4 text-xs leading-7 text-ink-muted">
+              توضیح: شرح خدمات این صفحه بخشی از ساختار نمونه پیش‌نمایش است و حدود دقیق خدمات در قرارداد مشاوره مشخص می‌شود.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Matters Handled -->
+  <section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+    <Container>
+      <div class="mb-10 max-w-3xl">
+        <SectionHeading
+          kicker="مصادیق و پرونده‌های مرتبط"
+          title="محورهای کلیدی مشاوره و پیگیری در این حوزه"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-stagger>
+        {area.mattersHandled.map((matter, idx) => (
+          <div class="border border-border bg-surface p-6 sm:p-7">
+            <span class="tabular-nums text-xs font-semibold text-accent">
+              {formatEditorialIndexFa(idx + 1)}
+            </span>
+            <h3 class="mt-3 text-base font-bold text-ink sm:text-lg">{matter.title}</h3>
+            <p class="mt-2.5 text-sm leading-8 text-ink-secondary">{matter.description}</p>
+          </div>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <!-- Firm Approach in this Practice Area -->
+  <section class="section-band border-b border-border bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <SectionHeading
+            kicker="روش کار موسسه"
+            title="سه گام اجرایی در راهبری امور این حوزه"
+          />
+        </div>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3 lg:col-span-8">
+          {area.firmApproach.map((item) => (
+            <div class="border-t-2 border-primary bg-surface-subtle p-6">
+              <span class="tabular-nums text-lg font-bold text-accent">{item.step}</span>
+              <h3 class="mt-3 text-base font-bold text-ink">{item.title}</h3>
+              <p class="mt-2 text-sm leading-7 text-ink-secondary">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Related Lawyers -->
+  {relatedLawyers.length > 0 && (
+    <section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <SectionHeading
+            kicker="وکلای مرتبط (پروفایل نمونه)"
+            title="اعضای متمرکز بر این حوزه تخصصی"
+          />
+          <a href="/lawyers" class="text-sm font-semibold text-primary hover:text-accent">
+            مشاهده همه وکلا ←
+          </a>
+        </div>
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
+          {relatedLawyers.map((lawyer) => (
+            <LawyerCard lawyer={lawyer} layout="horizontal" />
+          ))}
+        </div>
+      </Container>
+    </section>
+  )}
+
+  <!-- Related Articles & Videos -->
+  {(relatedArticles.length > 0 || relatedVideos.length > 0) && (
+    <section class="section-band border-b border-border bg-canvas" data-reveal>
+      <Container class="space-y-14">
+        {relatedArticles.length > 0 && (
+          <div>
+            <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <SectionHeading kicker="مقالات مرتبط" title="پژوهش‌های تحلیلی در این موضوع" />
+              <a href="/articles" class="text-sm font-semibold text-primary hover:text-accent">
+                آرشیو مقالات ←
+              </a>
+            </div>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {relatedArticles.map((article) => (
+                <ArticleCard article={article} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {relatedVideos.length > 0 && (
+          <div>
+            <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <SectionHeading kicker="ویدئوهای آموزشی مرتبط" title="نشست‌های کوتاه در این حوزه" />
+              <a href="/videos" class="text-sm font-semibold text-primary hover:text-accent">
+                کتابخانه ویدئوها ←
+              </a>
+            </div>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {relatedVideos.map((video) => (
+                <VideoCard video={video} />
+              ))}
+            </div>
+          </div>
+        )}
+      </Container>
+    </section>
+  )}
+
+  <!-- Practice-Specific FAQs -->
+  {area.faqs.length > 0 && (
+    <section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div class="lg:col-span-4">
+            <SectionHeading
+              kicker="پرسش‌های پرتکرار این حوزه"
+              title="پاسخ‌های کوتاه و شفاف"
+            />
+          </div>
+          <div class="lg:col-span-8">
+            <FAQAccordion items={area.faqs} defaultOpenFirst={true} />
+          </div>
+        </div>
+      </Container>
+    </section>
+  )}
+
+  <!-- Other Practice Areas Navigation -->
+  <section class="border-b border-border bg-canvas py-12" data-reveal>
+    <Container>
+      <p class="mb-5 text-xs font-semibold tracking-wide text-accent">سایر حوزه‌های تخصصی مرتبط</p>
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {siblingAreas.map((item) => (
+          <a
+            href={`/practice-areas/${item.slug}`}
+            class="group flex items-center justify-between border border-border bg-surface px-5 py-4 hover:border-border-strong"
+          >
+            <span class="text-sm font-bold text-ink group-hover:text-primary">{item.title}</span>
+            <span aria-hidden="true" class="text-primary transition-transform group-hover:-translate-x-1">←</span>
+          </a>
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker={`مشاوره تخصصی در حوزه ${area.title}`}
+    title="آماده بررسی دقیق اسناد و راهکارهای حقوقی شما هستیم"
+    description="برای هماهنگی جلسه مشاوره تخصصی با وکیل مرتبط در این حوزه، درخواست اولیه خود را ثبت کنید یا با دفتر موسسه در تماس باشید."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="تماس با ما"
+    secondaryHref="/contact"
+  />
+</PublicLayout>

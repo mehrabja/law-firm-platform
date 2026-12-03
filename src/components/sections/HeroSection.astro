@@ -1,57 +1,115 @@
 ---
+import { Image } from 'astro:assets';
 import Container from '@/components/common/Container.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import SecondaryButton from '@/components/common/SecondaryButton.astro';
-import { HERO_CONTENT } from '@/data/homepage';
+import { FIRM_STATEMENT, HOMEPAGE_HERO } from '@/data/homepage';
+import { SITE_CONFIG } from '@/data/site';
 ---
 
-<section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
-  <Container class="py-14 sm:py-16 lg:py-20">
-    <div class="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
-      <!-- Text Column -->
-      <div class="flex flex-col justify-center space-y-6 lg:col-span-6 lg:py-6">
+<!-- Section 1: Art-Directed Full-Presence Editorial Hero -->
+<section class="surface-dark relative overflow-hidden border-b border-border-inverse bg-surface-deep text-ink-inverse">
+  <!-- Architectural Background Layer with Controlled Dark Scrim -->
+  <div class="absolute inset-0" aria-hidden="true" data-parallax>
+    <Image
+      src={HOMEPAGE_HERO.image}
+      alt=""
+      widths={[960, 1440, 1920]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+      decoding="sync"
+      class="h-full w-full object-cover object-center opacity-35"
+    />
+    <div
+      class="absolute inset-0 bg-gradient-to-l from-[#102921]/95 via-[#102921]/82 to-[#102921]/55"
+    ></div>
+  </div>
+
+  <Container class="relative z-10 py-16 lg:py-24">
+    <div class="grid grid-cols-1 items-end gap-12 lg:grid-cols-12">
+      <!-- Primary Editorial Headline Column -->
+      <div class="space-y-6 lg:col-span-7">
         <p class="text-xs font-semibold tracking-wide text-accent-gold">
-          {HERO_CONTENT.kicker}
+          {HOMEPAGE_HERO.kicker}
         </p>
 
-        <h1 class="text-balance text-ink-inverse">
-          {HERO_CONTENT.headline}
+        <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
+          {HOMEPAGE_HERO.title}
         </h1>
 
-        <p class="max-w-xl text-base leading-8 text-ink-inverse-secondary sm:text-lg sm:leading-9">
-          {HERO_CONTENT.description}
+        <p class="max-w-2xl text-base leading-8 text-ink-inverse-secondary sm:text-lg">
+          {HOMEPAGE_HERO.subtitle}
         </p>
 
-        <div class="flex flex-wrap items-center gap-4 pt-2">
-          <PrimaryButton href={HERO_CONTENT.primaryCta.href} variant="gold" size="lg">
-            {HERO_CONTENT.primaryCta.label}
+        <div class="flex flex-wrap items-center gap-4 pt-3">
+          <PrimaryButton href={HOMEPAGE_HERO.primaryCta.href} variant="gold" size="lg">
+            {HOMEPAGE_HERO.primaryCta.label}
           </PrimaryButton>
-          <SecondaryButton href={HERO_CONTENT.secondaryCta.href} tone="dark" size="lg">
-            {HERO_CONTENT.secondaryCta.label}
+          <SecondaryButton href={HOMEPAGE_HERO.secondaryCta.href} tone="dark" size="lg">
+            {HOMEPAGE_HERO.secondaryCta.label}
           </SecondaryButton>
         </div>
       </div>
 
-      <!-- Architectural Visual Column -->
-      <div class="flex flex-col lg:col-span-6">
-        <figure class="flex h-full flex-col overflow-hidden border border-border-inverse bg-surface-navy">
-          <div class="aspect-[4/3] flex-1 overflow-hidden lg:aspect-auto lg:min-h-[26rem]">
-            <img
-              src={HERO_CONTENT.image.src}
-              alt={HERO_CONTENT.imageAlt}
-              width={HERO_CONTENT.image.width}
-              height={HERO_CONTENT.image.height}
+      <!-- Layered Architectural Visual Card & Institutional Summary -->
+      <div class="lg:col-span-5">
+        <div class="border border-border-inverse bg-[#102921]/85 p-5 backdrop-blur-xs sm:p-6">
+          <div class="aspect-[16/10] overflow-hidden border border-border-inverse/70" data-image-reveal>
+            <Image
+              src={HOMEPAGE_HERO.image}
+              alt={HOMEPAGE_HERO.imageAlt}
+              widths={[480, 900]}
+              sizes="(max-width: 1024px) 100vw, 40vw"
               loading="eager"
               fetchpriority="high"
-              decoding="async"
-              referrerpolicy="no-referrer"
               class="h-full w-full object-cover object-center"
             />
           </div>
-          <figcaption class="border-t border-border-inverse px-4 py-3 text-xs text-ink-inverse-muted">
-            {HERO_CONTENT.imageCaption}
-          </figcaption>
-        </figure>
+          <div class="mt-4 flex items-start justify-between gap-4 border-t border-border-inverse pt-4">
+            <p class="text-xs leading-6 text-ink-inverse-secondary">
+              {HOMEPAGE_HERO.editorialCaption}
+            </p>
+            <span class="font-latin shrink-0 text-[11px] tracking-wider text-accent-gold bidi-ltr">
+              {SITE_CONFIG.brandEnglish}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Editorial Practice Index Ribbon -->
+    <div class="mt-14 grid grid-cols-1 gap-4 border-t border-border-inverse pt-6 text-xs text-ink-inverse-muted sm:grid-cols-3">
+      <div class="flex items-baseline gap-2.5">
+        <span class="tabular-nums font-semibold text-accent-gold">۰۱</span>
+        <span>مشاوره حاکمیت شرکتی، سهامداران و معاملات کلان</span>
+      </div>
+      <div class="flex items-baseline gap-2.5">
+        <span class="tabular-nums font-semibold text-accent-gold">۰۲</span>
+        <span>نگارش قراردادهای تجاری و نمایندگی در داوری</span>
+      </div>
+      <div class="flex items-baseline gap-2.5">
+        <span class="tabular-nums font-semibold text-accent-gold">۰۳</span>
+        <span>وکالت مستدل در دعاوی مدنی، املاک و مالکیت فکری</span>
+      </div>
+    </div>
+  </Container>
+</section>
+
+<!-- Section 2: Firm Statement Band -->
+<section class="border-b border-border bg-surface py-12 lg:py-16" data-reveal>
+  <Container>
+    <div class="grid grid-cols-1 items-baseline gap-6 lg:grid-cols-12 lg:gap-12">
+      <div class="lg:col-span-3">
+        <p class="text-xs font-semibold tracking-wide text-accent">{FIRM_STATEMENT.kicker}</p>
+      </div>
+      <div class="space-y-4 lg:col-span-9">
+        <p class="text-xl font-bold leading-10 text-primary sm:text-2xl">
+          «{FIRM_STATEMENT.quote}»
+        </p>
+        <p class="max-w-3xl text-sm leading-8 text-ink-secondary sm:text-base">
+          {FIRM_STATEMENT.body}
+        </p>
       </div>
     </div>
   </Container>

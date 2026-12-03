@@ -45,7 +45,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
 
 ---
 
-## 2. Directory Structure (Implemented in Phase 2 + Reserved Locations)
+## 2. Directory Structure (Updated Through Phase 3)
 
 ```text
 /
@@ -54,34 +54,41 @@ The application follows an **Islands + Static-First** architecture. Public pages
 ├── package.json                    # Standardized on npm + package-lock.json
 ├── tsconfig.json                   # Extends astro/tsconfigs/strict with @/* -> ./src/*
 ├── .env.example                    # Env var placeholders (updated for Supabase/Mux/Netlify in Phase 4)
-├── docs/                           # Architecture, audit, roadmap, design-system, phase reports
+├── docs/                           # Architecture, audit, roadmap, design-system, IA, data model, phase reports
 │   ├── architecture.md
 │   ├── project-audit.md
 │   ├── development-roadmap.md
 │   ├── design-system.md
-│   └── phase-02-report.md
-├── public/                         # Static public assets (favicon.svg, fonts/README.md, future robots.txt)
+│   ├── public-site-information-architecture.md
+│   ├── content-data-model.md
+│   ├── phase-02-report.md
+│   ├── phase-02-1-corrections.md
+│   └── phase-03-report.md
+├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
 ├── supabase/                       # (Phase 4) SQL migrations & dev-only seeds
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
-    ├── assets/images/              # Local editorial visual assets imported via Astro asset pipeline
+    ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
     ├── styles/
-    │   ├── tokens.css              # Centralized CSS variables + Tailwind v4 @theme tokens
+    │   ├── tokens.css              # Centralized :root --brand-* variables + Tailwind v4 @theme inline
     │   └── global.css              # @import "tailwindcss"; RTL logical utilities & reduced-motion
+    ├── types/
+    │   └── content.ts              # CMS-ready TypeScript interfaces (Supabase/Tiptap/Mux aligned)
     ├── layouts/
-    │   ├── BaseLayout.astro        # Root <html lang="fa" dir="rtl">, fonts, skip link
+    │   ├── BaseLayout.astro        # Root <html lang="fa" dir="rtl">, PRELAUNCH_MODE noindex, canonical, OG
     │   └── PublicLayout.astro      # SiteHeader + main + SiteFooter
     ├── components/
-    │   ├── common/                 # Container, SectionHeading, PrimaryButton, SecondaryButton, Breadcrumbs, CTASection, FAQAccordion, SiteFooter
-    │   ├── navigation/             # SiteHeader, DesktopNavigation, MobileNavigation, MegaMenu
+    │   ├── common/                 # Container, SectionHeading, PageHero, PrimaryButton, SecondaryButton, Breadcrumbs, CTASection, FAQAccordion, SiteFooter
+    │   ├── navigation/             # SiteHeader (with Phase 2.1 focus trap + inert + resize recovery), DesktopNavigation, MobileNavigation, MegaMenu
     │   ├── cards/                  # ArticleCard, BlogCard, VideoCard, LawyerCard, PracticeAreaCard
-    │   └── sections/               # Homepage sections (Hero, FirmIntro, PracticeAreas, Lawyers, Articles, BlogAndVideos, Faq)
-    ├── data/                       # Typed site & demo datasets (separated for Phase 7 Supabase swap)
-    ├── lib/                        # Pure RTL formatters, route helpers, unit tests (future Supabase repos)
+    │   ├── content/                # RichTextBody, ArticleTableOfContents, AuthorProfileBox, ArchiveFilterBar
+    │   ├── media/                  # MediaFrame, EditorialPlate, VideoPlayerPlaceholder
+    │   ├── conversion/             # ConsultationFormPreview, OfficeCard
+    │   └── sections/               # HeroSection, FirmIntroSection, PracticeAreasSection, TrustPrinciplesSection, LawyersPreviewSection, CredentialsPlaceholderBand, ProcessTimeline, ArticlesPreviewSection, BlogAndVideosSection, PracticeFeatureSpotlight, FaqPreviewSection
+    ├── data/                       # Centralized typed CMS-ready demo datasets (site, homepage, taxonomies, practiceAreas, lawyers, articles, blogPosts, videos, faqs, offices, testimonials)
+    ├── lib/                        # config.ts (PRELAUNCH_MODE), content.ts, contentUtils.ts, formatters.ts, focusTrap.ts + unit tests
     ├── admin/                      # Isolated React 19 location reserved for Phase 5 (/admin CMS)
-    └── pages/
-        ├── index.astro             # Homepage foundation
-        └── [slug].astro            # Phase 2 static route previews (replaced by full Phase 3 pages)
+    └── pages/                      # 42 statically generated public pages (Home, About, Practice Areas + [slug], Lawyers + [slug], Articles + [slug], Blog + [slug], Videos + [slug], FAQs, Contact, Consultation, Offices, Privacy, Disclaimer, Terms, 404)
 ```
 
 ---

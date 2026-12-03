@@ -1,0 +1,260 @@
+---
+import type { Category, Tag } from '@/types/content';
+import { toPersianDigits } from '@/lib/formatters';
+
+export interface Props {
+  targetGridId: string;
+  categories: readonly Category[];
+  tags?: readonly Tag[];
+  searchPlaceholder?: string;
+  initialVisibleCount?: number;
+  totalCount: number;
+}
+
+const {
+  targetGridId,
+  categories,
+  tags = [],
+  searchPlaceholder = 'جستجو در عنوان یا خلاصه مطالب...',
+  initialVisibleCount = 4,
+  totalCount,
+} = Astro.props;
+---
+
+<div
+  class="space-y-5 border border-border bg-surface p-5 sm:p-6"
+  data-archive-filter
+  data-target-grid={targetGridId}
+  data-initial-visible={String(initialVisibleCount)}
+>
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
+    <!-- Search Input -->
+    <div class="lg:col-span-5">
+      <label for={`search-${targetGridId}`} class="sr-only">جستجو در آرشیو</label>
+      <div class="relative">
+        <input
+          id={`search-${targetGridId}`}
+          type="search"
+          data-filter-search
+          placeholder={searchPlaceholder}
+          class="w-full min-h-11 border border-border bg-canvas pe-4 ps-10 text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+        />
+        <svg
+          class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4" />
+          <path d="M11 11L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Category Buttons (Real interactive controls, rectangular architectural styling) -->
+    <div class="flex flex-wrap items-center gap-2 lg:col-span-7" role="group" aria-label="فیلتر بر اساس دسته‌بندی">
+      <button
+        type="button"
+        data-filter-category="all"
+        aria-pressed="true"
+        class="min-h-9 cursor-pointer border border-primary bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse"
+      >
+        همه موضوعات
+      </button>
+      {categories.map((cat) => (
+        <button
+          type="button"
+          data-filter-category={cat.slug}
+          aria-pressed="false"
+          class="min-h-9 cursor-pointer border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-primary"
+        >
+          {cat.name}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {tags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4 text-xs">
+      <span class="font-semibold text-ink-muted">برچسب‌های کلیدی:</span>
+      <button
+        type="button"
+        data-filter-tag="all"
+        aria-pressed="true"
+        class="cursor-pointer font-semibold text-primary underline underline-offset-4"
+      >
+        همه
+      </button>
+      {tags.map((tag) => (
+        <button
+          type="button"
+          data-filter-tag={tag.slug}
+          aria-pressed="false"
+          class="cursor-pointer text-ink-muted hover:text-primary"
+        >
+          #{tag.name}
+        </button>
+      ))}
+    </div>
+  )}
+
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3 text-xs text-ink-muted">
+    <p data-filter-status aria-live="polite">
+      نمایش <span class="tabular-nums font-semibold text-ink">{toPersianDigits(totalCount)}</span> مورد
+    </p>
+    <button
+      type="button"
+      data-filter-reset
+      hidden
+      class="cursor-pointer font-semibold text-primary hover:text-accent"
+    >
+      پاک‌سازی فیلترها
+    </button>
+  </div>
+</div>
+
+<script>
+  const toFa = (n: number) =>
+    String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)] ?? d);
+
+  const filterBars = document.querySelectorAll<HTMLElement>('[data-archive-filter]');
+
+  filterBars.forEach((bar) => {
+    if (bar.dataset.bound === 'true') return;
+    bar.dataset.bound = 'true';
+
+    const gridId = bar.dataset.targetGrid;
+    if (!gridId) return;
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+
+    const initialLimit = Number(bar.dataset.initialVisible ?? '6') || 6;
+    let visibleLimit = initialLimit;
+    let activeCategory = 'all';
+    let activeTag = 'all';
+    let query = '';
+
+    const searchInput = bar.querySelector<HTMLInputElement>('[data-filter-search]');
+    const categoryButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-category]');
+    const tagButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-tag]');
+    const statusEl = bar.querySelector<HTMLElement>('[data-filter-status]');
+    const resetBtn = bar.querySelector<HTMLButtonElement>('[data-filter-reset]');
+    const emptyEl = document.querySelector<HTMLElement>(`[data-empty-for="${gridId}"]`);
+    const loadMoreWrap = document.querySelector<HTMLElement>(`[data-load-more-wrap="${gridId}"]`);
+    const loadMoreBtn = loadMoreWrap?.querySelector<HTMLButtonElement>('[data-load-more-btn]');
+
+    const items = Array.from(grid.querySelectorAll<HTMLElement>('[data-filter-item]'));
+
+    const updateButtonStates = () => {
+      categoryButtons.forEach((btn) => {
+        const isActive = btn.dataset.filterCategory === activeCategory;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.classList.toggle('border-primary', isActive);
+        btn.classList.toggle('bg-primary', isActive);
+        btn.classList.toggle('text-ink-inverse', isActive);
+        btn.classList.toggle('border-border', !isActive);
+        btn.classList.toggle('bg-canvas', !isActive);
+        btn.classList.toggle('text-ink-secondary', !isActive);
+      });
+
+      tagButtons.forEach((btn) => {
+        const isActive = btn.dataset.filterTag === activeTag;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.classList.toggle('font-semibold', isActive);
+        btn.classList.toggle('text-primary', isActive);
+        btn.classList.toggle('underline', isActive);
+        btn.classList.toggle('underline-offset-4', isActive);
+        btn.classList.toggle('text-ink-muted', !isActive);
+      });
+    };
+
+    const applyFilter = () => {
+      const normalizedQuery = query.trim().toLocaleLowerCase('fa');
+      const matched: HTMLElement[] = [];
+
+      items.forEach((item) => {
+        const cat = item.dataset.category ?? '';
+        const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
+        const searchText = item.dataset.searchText ?? '';
+
+        const matchCat = activeCategory === 'all' || cat === activeCategory;
+        const matchTag = activeTag === 'all' || tags.includes(activeTag);
+        const matchQuery = !normalizedQuery || searchText.includes(normalizedQuery);
+
+        if (matchCat && matchTag && matchQuery) {
+          matched.push(item);
+        } else {
+          item.hidden = true;
+        }
+      });
+
+      const isFiltering = activeCategory !== 'all' || activeTag !== 'all' || normalizedQuery.length > 0;
+      const effectiveLimit = isFiltering ? matched.length : visibleLimit;
+
+      matched.forEach((item, index) => {
+        item.hidden = index >= effectiveLimit;
+      });
+
+      const shownCount = Math.min(matched.length, effectiveLimit);
+      if (statusEl) {
+        statusEl.textContent =
+          matched.length === 0
+            ? 'هیچ موردی با معیارهای انتخاب‌شده یافت نشد.'
+            : `نمایش ${toFa(shownCount)} از ${toFa(matched.length)} مورد`;
+      }
+
+      if (emptyEl) {
+        emptyEl.hidden = matched.length > 0;
+      }
+
+      if (resetBtn) {
+        resetBtn.hidden = !isFiltering;
+      }
+
+      if (loadMoreWrap) {
+        loadMoreWrap.hidden = isFiltering || matched.length <= effectiveLimit;
+      }
+    };
+
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value;
+      applyFilter();
+    });
+
+    categoryButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.filterCategory ?? 'all';
+        updateButtonStates();
+        applyFilter();
+      });
+    });
+
+    tagButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = btn.dataset.filterTag ?? 'all';
+        updateButtonStates();
+        applyFilter();
+      });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      activeTag = 'all';
+      query = '';
+      if (searchInput) searchInput.value = '';
+      visibleLimit = initialLimit;
+      updateButtonStates();
+      applyFilter();
+    });
+
+    loadMoreBtn?.addEventListener('click', () => {
+      visibleLimit += initialLimit;
+      applyFilter();
+    });
+
+    updateButtonStates();
+    applyFilter();
+  });
+</script>

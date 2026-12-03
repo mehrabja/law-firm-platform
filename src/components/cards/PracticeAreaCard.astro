@@ -1,40 +1,59 @@
 ---
-import type { PracticeAreaPreview } from '@/data/homepage';
+import type { PracticeArea } from '@/types/content';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 
 export interface Props {
-  area: PracticeAreaPreview;
+  area: PracticeArea;
+  variant?: 'default' | 'compact' | 'dark';
 }
 
-const { area } = Astro.props;
+const { area, variant = 'default' } = Astro.props;
+const href = `/practice-areas/${area.slug}`;
+const isDark = variant === 'dark';
 ---
 
-<article class="group flex h-full flex-col justify-between border border-border bg-surface p-6 transition-colors hover:border-border-strong sm:p-7">
+<article
+  class:list={[
+    'group flex h-full flex-col justify-between border p-6 transition-colors sm:p-7',
+    isDark
+      ? 'border-border-inverse bg-white/[0.03] hover:border-accent-gold/60'
+      : 'border-border bg-surface hover:border-border-strong',
+  ]}
+  data-reveal
+>
   <div class="space-y-4">
-    <div class="flex items-baseline justify-between gap-4 border-b border-border/70 pb-3">
-      <span class="tabular-nums text-xs font-semibold text-accent">
+    <div
+      class:list={[
+        'flex items-baseline justify-between gap-4 border-b pb-3',
+        isDark ? 'border-border-inverse' : 'border-border/70',
+      ]}
+    >
+      <span class:list={['tabular-nums text-xs font-semibold', isDark ? 'text-accent-gold' : 'text-accent']}>
         {formatEditorialIndexFa(area.index)}
       </span>
-      <span class="font-latin text-xs tracking-wide text-ink-muted bidi-ltr">
+      <span class:list={['font-latin text-xs tracking-wide bidi-ltr', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
         {area.englishSubtitle}
       </span>
     </div>
 
-    <h3 class="text-lg font-bold text-ink group-hover:text-primary">
-      <a href={area.href} class="focus-visible:outline-offset-4">
+    <h3 class:list={['text-lg font-bold', isDark ? 'text-ink-inverse group-hover:text-accent-gold' : 'text-ink group-hover:text-primary']}>
+      <a href={href} class="focus-visible:outline-offset-4">
         {area.title}
       </a>
     </h3>
 
-    <p class="text-sm leading-7 text-ink-secondary">
+    <p class:list={['text-sm leading-7', isDark ? 'text-ink-inverse-secondary' : 'text-ink-secondary']}>
       {area.summary}
     </p>
   </div>
 
   <div class="mt-6 pt-4">
     <a
-      href={area.href}
-      class="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:text-accent"
+      href={href}
+      class:list={[
+        'inline-flex items-center gap-2 text-xs font-semibold',
+        isDark ? 'text-accent-gold hover:text-ink-inverse' : 'text-primary hover:text-accent',
+      ]}
     >
       <span>مطالعه جزئیات حوزه</span>
       <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">

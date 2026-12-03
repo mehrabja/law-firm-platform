@@ -1,7 +1,9 @@
 ---
 import Container from './Container.astro';
 import { MAIN_NAVIGATION, SITE_CONFIG } from '@/data/site';
-import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
+import { getPublishedPracticeAreas } from '@/lib/content';
+
+const practiceAreas = getPublishedPracticeAreas();
 ---
 
 <footer class="surface-dark border-t border-border-inverse bg-surface-navy text-ink-inverse">
@@ -23,11 +25,21 @@ import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
         </p>
       </div>
 
-      <!-- Column 2: Main Navigation -->
+      <!-- Column 2: Main & Secondary Navigation -->
       <div class="space-y-4 lg:col-span-2">
         <h2 class="text-sm font-semibold text-accent-gold">دسترسی سریع</h2>
-        <ul class="space-y-2.5 text-sm">
+        <ul class="space-y-2 text-sm">
           {MAIN_NAVIGATION.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+          {SITE_CONFIG.footerSecondaryLinks.map((item) => (
             <li>
               <a
                 href={item.href}
@@ -43,11 +55,11 @@ import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
       <!-- Column 3: Practice Areas -->
       <div class="space-y-4 lg:col-span-3">
         <h2 class="text-sm font-semibold text-accent-gold">حوزه‌های تخصصی</h2>
-        <ul class="space-y-2.5 text-sm">
-          {PRACTICE_AREAS_PREVIEW.map((area) => (
+        <ul class="space-y-2 text-sm">
+          {practiceAreas.map((area) => (
             <li>
               <a
-                href={area.href}
+                href={`/practice-areas/${area.slug}`}
                 class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
               >
                 {area.title}
@@ -84,7 +96,7 @@ import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
         </address>
 
         <div class="pt-2">
-          <p class="mb-2 text-xs font-medium text-ink-inverse-muted">شبکه‌های ارتباطی</p>
+          <p class="mb-2 text-xs font-medium text-ink-inverse-muted">پیوندهای تکمیلی</p>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             {SITE_CONFIG.socialLinks.map((social, idx) => (
               <>

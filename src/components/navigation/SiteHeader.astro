@@ -31,14 +31,15 @@ const { currentPath } = Astro.props;
 
     <!-- Zone 3: Consultation CTA + Mobile Menu Trigger -->
     <div class="flex items-center gap-3 shrink-0">
-      <PrimaryButton
-        href={SITE_CONFIG.consultationCta.href}
-        variant="forest"
-        size="sm"
-        class="hidden sm:inline-flex"
-      >
-        {SITE_CONFIG.consultationCta.label}
-      </PrimaryButton>
+      <div class="hidden sm:block">
+        <PrimaryButton
+          href={SITE_CONFIG.consultationCta.href}
+          variant="forest"
+          size="sm"
+        >
+          {SITE_CONFIG.consultationCta.label}
+        </PrimaryButton>
+      </div>
 
       <button
         type="button"

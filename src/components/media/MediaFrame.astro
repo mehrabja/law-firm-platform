@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import type { MediaAsset } from '@/types/content';
+import EditorialPlate from './EditorialPlate.astro';
+
+export interface Props {
+  media: MediaAsset;
+  widths?: number[];
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+  imgClass?: string;
+}
+
+const {
+  media,
+  widths = [480, 800, 1200],
+  sizes = '(max-width: 768px) 100vw, 50vw',
+  eager = false,
+  class: className = '',
+  imgClass = '',
+} = Astro.props;
+---
+
+<div class:list={['relative overflow-hidden bg-surface-subtle', className]} data-image-reveal>
+  {media.image ? (
+    <Image
+      src={media.image}
+      alt={media.alt}
+      widths={widths}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding={eager ? 'sync' : 'async'}
+      class:list={[
+        'h-full w-full object-cover',
+        media.position ?? 'object-center',
+        imgClass,
+      ]}
+    />
+  ) : (
+    <EditorialPlate
+      variant={media.plateVariant ?? 'architectural-arch'}
+      label={media.plateLabel ?? media.alt}
+      sublabel={media.plateSublabel}
+    />
+  )}
+</div>

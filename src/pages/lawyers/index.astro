@@ -1,0 +1,48 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import LawyerCard from '@/components/cards/LawyerCard.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { CONSULTATION_CTA } from '@/data/homepage';
+import { SITE_CONFIG } from '@/data/site';
+import { getPublishedLawyers } from '@/lib/content';
+
+const lawyers = getPublishedLawyers();
+---
+
+<PublicLayout
+  title={`وکلا و مشاوران حقوقی (پروفایل‌های نمونه) | ${SITE_CONFIG.brandName}`}
+  description="معرفی ساختار تیم تخصصی وکلا و مشاوران حقوقی موسسه میزان در نسخه پیش‌نمایش."
+>
+  <PageHero
+    tone="subtle"
+    kicker="تیم حقوقی (نسخه پیش‌نمایش)"
+    title="وکلا و مشاوران تخصصی موسسه"
+    description="تمامی نام‌ها، تصاویر و سوابق درج‌شده در این دایرکتوری صرفاً پروفایل‌های نمونه ساختاری (Demo) هستند و پیش از انتشار رسمی با اطلاعات مستند و شماره پروانه واقعی اعضای موسسه جایگزین خواهند شد."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'وکلا' },
+    ]}
+  />
+
+  <section class="section-band bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
+        {lawyers.map((lawyer) => (
+          <LawyerCard lawyer={lawyer} layout="horizontal" />
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker={CONSULTATION_CTA.kicker}
+    title="هماهنگی جلسه مشاوره با وکیل متمرکز بر موضوع شما"
+    description="بر اساس حوزه پرونده یا قرارداد شما، جلسه مشاوره با عضو مرتبط در دپارتمان تخصصی برنامه‌ریزی خواهد شد."
+    primaryLabel={CONSULTATION_CTA.primaryLabel}
+    primaryHref={CONSULTATION_CTA.primaryHref}
+    secondaryLabel="مشاهده حوزه‌های تخصصی"
+    secondaryHref="/practice-areas"
+  />
+</PublicLayout>

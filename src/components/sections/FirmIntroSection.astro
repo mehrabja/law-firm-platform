@@ -1,57 +1,59 @@
 ---
+import { Image } from 'astro:assets';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import { FIRM_INTRO } from '@/data/homepage';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 ---
 
-<section id="about" class="section-band border-b border-border bg-canvas">
+<section class="section-band border-b border-border bg-surface-subtle" data-reveal>
   <Container>
-    <div class="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-14">
-      <div class="flex flex-col justify-between space-y-8 lg:col-span-7">
-        <div class="space-y-6">
-          <SectionHeading
-            kicker={FIRM_INTRO.kicker}
-            title={FIRM_INTRO.title}
-          />
+    <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+      <div class="space-y-7 lg:col-span-6">
+        <SectionHeading kicker={FIRM_INTRO.kicker} title={FIRM_INTRO.title} />
 
-          <div class="editorial-prose space-y-4 text-base leading-8 text-ink-secondary">
-            {FIRM_INTRO.paragraphs.map((paragraph) => (
-              <p>{paragraph}</p>
+        <div class="space-y-4 text-base leading-8 text-ink-secondary">
+          {FIRM_INTRO.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+
+        <div class="border-t border-border pt-7">
+          <p class="mb-5 text-xs font-semibold tracking-wide text-primary">
+            رویکرد حرفه‌ای در پذیرش و راهبری پرونده‌ها
+          </p>
+          <div class="space-y-5" data-stagger>
+            {FIRM_INTRO.principles.map((item) => (
+              <div class="flex items-start gap-4">
+                <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
+                  {formatEditorialIndexFa(item.index)}
+                </span>
+                <div class="space-y-1">
+                  <h3 class="text-base font-bold text-ink">{item.title}</h3>
+                  <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
-
-        <ol class="grid grid-cols-1 gap-6 border-t border-border pt-7 sm:grid-cols-3">
-          {FIRM_INTRO.pillars.map((pillar) => (
-            <li class="space-y-2">
-              <span class="tabular-nums text-xs font-semibold text-accent">
-                {formatEditorialIndexFa(pillar.index)}
-              </span>
-              <h3 class="text-base font-bold text-ink">{pillar.title}</h3>
-              <p class="text-xs leading-6 text-ink-secondary">{pillar.detail}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div>
-          <SecondaryButton href="/about">آشنایی بیشتر با موسسه</SecondaryButton>
-        </div>
       </div>
 
-      <div class="lg:col-span-5">
-        <figure class="h-full overflow-hidden border border-border bg-surface">
-          <img
-            src={FIRM_INTRO.image.src}
-            alt={FIRM_INTRO.imageAlt}
-            width={FIRM_INTRO.image.width}
-            height={FIRM_INTRO.image.height}
-            loading="lazy"
-            decoding="async"
-            referrerpolicy="no-referrer"
-            class="h-full min-h-[20rem] w-full object-cover object-left"
-          />
+      <div class="lg:col-span-6">
+        <figure class="space-y-3" data-image-reveal>
+          <div class="aspect-[4/3] overflow-hidden border border-border bg-surface">
+            <Image
+              src={FIRM_INTRO.image}
+              alt={FIRM_INTRO.imageAlt}
+              widths={[540, 960]}
+              sizes="(max-width: 1024px) 100vw, 48vw"
+              loading="lazy"
+              class="h-full w-full object-cover object-center"
+            />
+          </div>
+          <figcaption class="flex items-center justify-between text-xs text-ink-muted">
+            <span>فضای جلسات مشاوره حقوقی و بررسی اسناد (تصویر نمونه)</span>
+            <span class="font-latin bidi-ltr">Advisory Chambers</span>
+          </figcaption>
         </figure>
       </div>
     </div>

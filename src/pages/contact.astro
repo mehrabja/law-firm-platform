@@ -1,0 +1,126 @@
+---
+import { Image } from 'astro:assets';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import { SITE_CONFIG } from '@/data/site';
+import officeMeetingImg from '@/assets/images/firm_office_meeting_1796300256883.jpg';
+---
+
+<PublicLayout
+  title={`تماس با ما | ${SITE_CONFIG.brandName}`}
+  description="راه‌های ارتباطی نمونه، ساعات پاسخ‌گویی و نحوه هماهنگی جلسه مشاوره با موسسه حقوقی میزان."
+>
+  <PageHero
+    tone="dark"
+    kicker="ارتباط با دبیرخانه"
+    title="راه‌های ارتباطی و هماهنگی جلسات مشاوره"
+    description="تمامی جلسات مشاوره حضوری، تلفنی و آنلاین با تعیین وقت قبلی برگزار می‌شود. اطلاعات تماس درج‌شده در این نسخه پیش‌نمایش صرفاً نمونه (Placeholder) هستند."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'تماس با ما' },
+    ]}
+  />
+
+  <section class="section-band border-b border-border bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <!-- Structured Contact Details -->
+        <div class="space-y-8 lg:col-span-6">
+          <div class="border border-border-strong bg-surface-subtle p-5 text-xs leading-7 text-ink-secondary">
+            <span class="font-semibold text-primary">اطلاعیه پیش‌نمایش: </span>
+            شماره تلفن، ایمیل و نشانی زیر صرفاً مقادیر نمونه هستند و پیش از انتشار رسمی با اطلاعات قطعی موسسه جایگزین خواهند شد.
+          </div>
+
+          <dl class="divide-y divide-border border-y border-border">
+            <div class="py-5">
+              <dt class="text-xs font-semibold text-accent">تلفن دبیرخانه (نمونه)</dt>
+              <dd class="mt-2 text-lg font-bold text-ink">
+                <a href={SITE_CONFIG.contact.phoneHref} class="bidi-ltr hover:text-primary">
+                  {SITE_CONFIG.contact.phoneDisplay}
+                </a>
+              </dd>
+            </div>
+
+            <div class="py-5">
+              <dt class="text-xs font-semibold text-accent">پست الکترونیک رسمی (نمونه)</dt>
+              <dd class="mt-2 text-lg font-bold text-ink">
+                <a href={`mailto:${SITE_CONFIG.contact.email}`} class="bidi-ltr hover:text-primary">
+                  {SITE_CONFIG.contact.email}
+                </a>
+              </dd>
+            </div>
+
+            <div class="py-5">
+              <dt class="text-xs font-semibold text-accent">نشانی دفتر مرکزی (نمونه)</dt>
+              <dd class="mt-2 text-sm leading-8 text-ink-secondary sm:text-base">
+                {SITE_CONFIG.contact.address}
+              </dd>
+            </div>
+
+            <div class="py-5">
+              <dt class="text-xs font-semibold text-accent">ساعات پاسخ‌گویی</dt>
+              <dd class="mt-2 text-sm leading-8 text-ink-secondary sm:text-base">
+                {SITE_CONFIG.contact.hours}
+              </dd>
+            </div>
+          </dl>
+
+          <div id="social" class="space-y-3">
+            <p class="text-xs font-semibold text-primary">کانال‌های ارتباطی و محتوایی</p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <a href="/offices" class="font-semibold text-primary hover:text-accent">مشاهده دفاتر (نمونه)</a>
+              <span aria-hidden="true" class="text-ink-muted">·</span>
+              <a href="/videos" class="font-semibold text-primary hover:text-accent">ویدئوهای آموزشی</a>
+              <span aria-hidden="true" class="text-ink-muted">·</span>
+              <a href="/faqs" class="font-semibold text-primary hover:text-accent">پرسش‌های متداول</a>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <PrimaryButton href="/consultation" size="lg">
+              رفتن به فرم درخواست مشاوره
+            </PrimaryButton>
+            <SecondaryButton href="/offices" size="lg">
+              مشاهده صفحه دفاتر
+            </SecondaryButton>
+          </div>
+        </div>
+
+        <!-- Architectural Visual & Appointment Etiquette (No external map API) -->
+        <div class="space-y-6 lg:col-span-6">
+          <div class="aspect-[4/3] overflow-hidden border border-border bg-surface-subtle" data-image-reveal>
+            <Image
+              src={officeMeetingImg}
+              alt="اتاق مشاوره نمونه موسسه حقوقی میزان"
+              widths={[540, 960]}
+              sizes="(max-width: 1024px) 100vw, 48vw"
+              loading="eager"
+              class="h-full w-full object-cover object-center"
+            />
+          </div>
+
+          <div class="border border-border bg-surface p-6 sm:p-7">
+            <h2 class="text-lg font-bold text-ink">نکات مهم پیش از تماس یا مراجعه</h2>
+            <ul class="mt-4 space-y-3 text-sm leading-7 text-ink-secondary">
+              <li class="flex items-start gap-2.5">
+                <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                <span>پیش از برقراری ارتباط رسمی و تایید عدم تعارض منافع، از ارسال اسناد محرمانه خودداری کنید.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                <span>پذیرش مراجعین حضوری صرفاً با هماهنگی و تعیین وقت قبلی امکان‌پذیر است.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                <span>امکان برگزاری جلسات مشاوره آنلاین برای شرکت‌ها و موکلین خارج از تهران وجود دارد.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+</PublicLayout>

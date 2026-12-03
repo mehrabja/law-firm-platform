@@ -1,361 +1,169 @@
-import type { ImageMetadata } from 'astro';
-import conferenceSuiteImg from '@/assets/images/firm_conference_suite_1796300510418.jpg';
-import lawLibraryImg from '@/assets/images/hero_law_architecture_1796300510316.jpg';
-import lawyerOneImg from '@/assets/images/lawyer_portrait_one_1796300512497.jpg';
-import lawyerTwoImg from '@/assets/images/lawyer_portrait_two_1796300512789.jpg';
-import editorialDeskImg from '@/assets/images/article_legal_editorial_1796300513983.jpg';
+import heroArchitecture from '@/assets/images/hero_law_architecture_1796300256745.jpg';
+import firmConferenceSuite from '@/assets/images/firm_conference_suite_1796300510418.jpg';
+import firmOfficeMeeting from '@/assets/images/firm_office_meeting_1796300256883.jpg';
 
-export interface PracticeAreaPreview {
-  readonly id: string;
-  readonly index: number;
-  readonly title: string;
-  readonly englishSubtitle: string;
-  readonly summary: string;
-  readonly href: string;
-  readonly isDemo: true;
-}
-
-export interface LawyerPreview {
-  readonly id: string;
-  readonly fullName: string;
-  readonly role: string;
-  readonly focusAreas: readonly string[];
-  readonly bio: string;
-  readonly image: ImageMetadata;
-  readonly imageAlt: string;
-  readonly href: string;
-  readonly isDemo: true;
-}
-
-export interface ArticlePreview {
-  readonly id: string;
-  readonly title: string;
-  readonly excerpt: string;
-  readonly category: string;
-  readonly publishedAt: string;
-  readonly readingMinutes: number;
-  readonly authorName: string;
-  readonly image: ImageMetadata;
-  readonly imageAlt: string;
-  readonly imagePosition?: string;
-  readonly href: string;
-  readonly isDemo: true;
-}
-
-export interface BlogPreview {
-  readonly id: string;
-  readonly title: string;
-  readonly excerpt: string;
-  readonly category: string;
-  readonly publishedAt: string;
-  readonly readingMinutes: number;
-  readonly href: string;
-  readonly isDemo: true;
-}
-
-export interface VideoPreview {
-  readonly id: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly category: string;
-  readonly duration: string;
-  readonly speaker: string;
-  readonly image: ImageMetadata;
-  readonly imageAlt: string;
-  readonly imagePosition?: string;
-  readonly href: string;
-  readonly isDemo: true;
-}
-
-export interface FaqPreviewItem {
-  readonly id: string;
-  readonly question: string;
-  readonly answer: string;
-}
-
-export const HERO_CONTENT = {
-  kicker: 'محتوای نمایشی · پایه طراحی فاز ۲',
-  headline: 'مشاوره حقوقی دقیق و وکالت تخصصی برای تصمیم‌های کلان تجاری و حقوقی',
-  description:
-    'در موسسه حقوقی میزان (نمونه)، تمرکز بر تحلیل مستند قوانین، تنظیم قراردادهای بازدارنده و همراهی شفاف و محرمانه با شرکت‌ها، مدیران و اشخاص حقیقی در پرونده‌های حساس است.',
+export const HOMEPAGE_HERO = {
+  kicker: 'موسسه حقوقی و مشاوره تخصصی (نسخه پیش‌نمایش)',
+  title: 'همراهی حقوقی دقیق برای تصمیم‌های کلان تجاری، قراردادی و مدنی',
+  subtitle:
+    'در موسسه حقوقی میزان، مشاوره پیشگیرانه، تنظیم ساختاریافته قراردادها و وکالت مستدل در محاکم و داوری با تکیه بر شفافیت، امانت‌داری و تسلط بر رویه حقوقی ارائه می‌شود.',
   primaryCta: {
-    label: 'درخواست وقت مشاوره',
+    label: 'درخواست مشاوره تخصصی',
     href: '/consultation',
   },
   secondaryCta: {
     label: 'مشاهده حوزه‌های تخصصی',
     href: '/practice-areas',
   },
-  image: conferenceSuiteImg,
-  imageAlt: 'فضای جلسه و مشاوره حقوقی رسمی با میز چوبی و نور طبیعی روز',
-  imageCaption: 'تصویر نمایشی از فضای مشاوره و نشست‌های حقوقی (محتوای نمونه)',
+  image: heroArchitecture,
+  imageAlt: 'نمای معماری کتابخانه حقوقی و تالار جلسات موسسه با پنجره‌های قوسی و نور طبیعی',
+  editorialCaption: 'معماری مشاوره حقوقی ساختاریافته — شفافیت در تحلیل، دقت در نگارش، استحکام در دفاع',
+} as const;
+
+export const FIRM_STATEMENT = {
+  kicker: 'بیانیه رویکرد موسسه',
+  quote:
+    'خدمات حقوقی مؤثر نه در پیچیده‌گویی، بلکه در شفاف کردن مسیر تصمیم‌گیری، مهار پیشینی ریسک‌ها و دفاع مستند از حقوق موکل معنا پیدا می‌کند.',
+  body:
+    'ما پرونده‌ها و معاملات را صرفاً از زاویه متن ماده قانونی نگاه نمی‌کنیم؛ بلکه پیوند میان الزامات حقوقی، واقعیت‌های اقتصادی و پایداری بلندمدت کسب‌وکار یا دارایی موکل را مبنای تحلیل قرار می‌دهیم.',
 } as const;
 
 export const FIRM_INTRO = {
-  kicker: 'رویکرد حرفه‌ای',
-  title: 'دقت در تحلیل، شفافیت در فرایند و حفظ کامل محرمانگی',
+  kicker: 'درباره موسسه حقوقی میزان',
+  title: 'نظم تحلیلی، پاسخ‌گویی شفاف و تمرکز تخصصی بر مسائل حساس',
   paragraphs: [
-    'این بخش به عنوان ساختار پایه معرفی موسسه طراحی شده است. در نسخه نهایی، تاریخچه مستند، ساختار شرکا و رویکرد اختصاصی دفتر وکالت جایگزین این متن نمونه خواهد شد.',
-    'در معاملات پیچیده شرکتی و دعاوی تجاری، پیشگیری حقوقی از طریق قراردادنویسی دقیق و ارزیابی ریسک پیش از اقدام، همواره کارآمدتر از ورود پرهزینه به اختلافات طولانی است. از این رو تمامی پرونده‌ها با رویکرد مستندسازی، گزارش‌دهی مرحله‌ای و پایبندی به اصول اخلاق حرفه‌ای پیگیری می‌شوند.',
+    'موسسه حقوقی میزان با هدف ارائه خدمات حقوقی ساختاریافته برای مدیران، شرکت‌های تجاری، سرمایه‌گذاران و اشخاص حقیقی در موضوعات پیچیده قراردادی و مدنی شکل گرفته است.',
+    'به‌جای راهکارهای کلی و شتاب‌زده، هر موضوع ابتدا با بررسی کامل مستندات، ارزیابی صادقانه ریسک‌ها و ترسیم گزینه‌های عملی تحلیل می‌شود تا موکل با دیدی روشن تصمیم بگیرد.',
   ],
-  pillars: [
+  principles: [
     {
       index: 1,
-      title: 'تحلیل مستند پیش از اقدام',
-      detail: 'بررسی دقیق اسناد، مقررات جاری و ریسک‌های احتمالی پیش از ارائه راهکار حقوقی.',
+      title: 'تحلیل پیشگیرانه و دقیق',
+      description: 'شناسایی گلوگاه‌های حقوقی پیش از امضای قرارداد یا ورود به فرآیندهای پرهزینه دادرسی.',
     },
     {
       index: 2,
-      title: 'حفظ محرمانگی اطلاعات موکلین',
-      detail: 'مدیریت امن مکاتبات و اسناد پرونده در چارچوب تعهدات اخلاق حرفه‌ای وکالت.',
+      title: 'گزارش‌دهی شفاف و زمان‌بندی‌شده',
+      description: 'ارائه تصویر واقع‌بینانه از وضعیت پرونده، مراحل پیش‌رو و ریسک‌ها بدون وعده‌های غیرحرفه‌ای.',
     },
     {
       index: 3,
-      title: 'گزارش‌دهی شفاف و منظم',
-      detail: 'اطلاع‌رسانی روشن از مراحل پیگیری، زمان‌بندی‌ها و گزینه‌های حقوقی پیش‌رو.',
+      title: 'امانت‌داری و حفظ محرمانگی',
+      description: 'صیانت کامل از اسناد، اطلاعات تجاری و اسرار حرفه‌ای مراجعین در تمامی مراحل همکاری.',
     },
   ],
-  image: lawLibraryImg,
-  imageAlt: 'کتابخانه حقوقی با قفسه‌های چوبی و مجموعه قوانین و رویه‌های قضایی',
+  image: firmConferenceSuite,
+  imageAlt: 'فضای اتاق جلسات موسسه حقوقی با میز چوبی گردو و نورپردازی آرام',
 } as const;
 
-export const PRACTICE_AREAS_PREVIEW: readonly PracticeAreaPreview[] = [
+export const WHY_CHOOSE_PILLARS = [
   {
-    id: 'corporate',
     index: 1,
-    title: 'حقوق شرکت‌ها و حاکمیت شرکتی',
-    englishSubtitle: 'Corporate & Governance',
-    summary:
-      'مشاوره در ساختاردهی شرکت‌ها، تنظیم توافق‌نامه سهامداران، صورت‌جلسات هیئت‌مدیره و فرایندهای ادغام و تملک.',
-    href: '/practice-areas',
-    isDemo: true,
+    title: 'تخصص‌محوری واقعی به‌جای عموم‌گرایی',
+    description:
+      'تفکیک موضوعات شرکتی، قراردادی، داوری، ملکی و مالکیت فکری به تیم‌های متمرکز برای حفظ عمق تحلیل.',
   },
   {
-    id: 'contracts',
     index: 2,
-    title: 'تنظیم و بازبینی قراردادهای تجاری',
-    englishSubtitle: 'Commercial Contracts',
-    summary:
-      'نگارش و بررسی دقیق قراردادهای پیمانکاری، سرمایه‌گذاری، مشارکت، نمایندگی و قراردادهای دوزبانه بازرگانی.',
-    href: '/practice-areas',
-    isDemo: true,
+    title: 'نگارش حقوقی روشن و قابل اجرا',
+    description:
+      'تدوین قراردادها و لوایح با ادبیات دقیق فارسی، ساختار منطقی و قابلیت استناد در محاکم و مراکز داوری.',
   },
   {
-    id: 'litigation',
     index: 3,
-    title: 'دعاوی حقوقی و بازرگانی',
-    englishSubtitle: 'Civil & Commercial Litigation',
-    summary:
-      'تنظیم لوایح مستدل، دفاع از حقوق موکلین در محاکم بدوی و تجدیدنظر و پیگیری اجرای احکام.',
-    href: '/practice-areas',
-    isDemo: true,
+    title: 'صداقت در ارزیابی شانس موفقیت',
+    description:
+      'پرهیز از تضمین‌های غیرواقعی؛ بیان شفاف نقاط قوت، ضعف ادله و گزینه‌های جایگزین حل اختلاف.',
   },
   {
-    id: 'arbitration',
     index: 4,
-    title: 'داوری داخلی و بین‌المللی',
-    englishSubtitle: 'Commercial Arbitration',
-    summary:
-      'طراحی شروط داوری کارآمد در قراردادها و نمایندگی در فرایندهای داوری سازمانی و موردی.',
-    href: '/practice-areas',
-    isDemo: true,
-  },
-  {
-    id: 'real-estate',
-    index: 5,
-    title: 'حقوق املاک و پروژه‌های ساختمانی',
-    englishSubtitle: 'Real Estate & Construction',
-    summary:
-      'مشاوره در قراردادهای مشارکت در ساخت، پیش‌فروش، دعاوی ملکی و تطبیق اسناد ثبتی و شهرداری.',
-    href: '/practice-areas',
-    isDemo: true,
-  },
-  {
-    id: 'ip-tech',
-    index: 6,
-    title: 'مالکیت فکری و کسب‌وکارهای فناورانه',
-    englishSubtitle: 'IP & Technology Law',
-    summary:
-      'حفاظت از علائم تجاری و مالکیت نرم‌افزار، قراردادهای محرمانگی (NDA) و ساختار حقوقی جذب سرمایه.',
-    href: '/practice-areas',
-    isDemo: true,
+    title: 'پاسخ‌گویی منظم به مدیران و موکلین',
+    description:
+      'ارائه خلاصه مکتوب جلسات، نقشه اقدام مرحله‌ای و اطلاع‌رسانی منظم از پیشرفت امور در جریان.',
   },
 ] as const;
 
-export const LAWYERS_PREVIEW: readonly LawyerPreview[] = [
+export const LEGAL_PROCESS_STEPS = [
   {
-    id: 'demo-counsel-1',
-    fullName: 'وکیل نمونه اول (پروفایل نمایشی)',
-    role: 'مشاور ارشد حقوق شرکت‌ها و قراردادها',
-    focusAreas: ['حقوق شرکت‌ها', 'قراردادهای تجاری', 'داوری'],
-    bio: 'متن معرفی نمونه برای نمایش ساختار کارت پروفایل وکیل. اطلاعات حقیقی، شماره پروانه و سوابق تحصیلی پس از تأیید رسمی درج خواهد شد.',
-    image: lawyerOneImg,
-    imageAlt: 'تصویر نمایشی وکیل ارشد مرد در فضای اداری رسمی',
-    href: '/lawyers',
-    isDemo: true,
+    index: 1,
+    stepLabel: 'مرحله اول',
+    title: 'دریافت موضوع و بررسی اولیه تعارض منافع',
+    description:
+      'خلاصه غیرمحرمانه موضوع و نوع نیاز حقوقی بررسی شده و پیش از هرگونه افشای اسناد، عدم تعارض منافع کنترل می‌شود.',
   },
   {
-    id: 'demo-counsel-2',
-    fullName: 'وکیل نمونه دوم (پروفایل نمایشی)',
-    role: 'متخصص دعاوی تجاری و مالکیت فکری',
-    focusAreas: ['دعاوی بازرگانی', 'مالکیت فکری', 'املاک و ساخت'],
-    bio: 'متن معرفی نمونه برای نمایش ترازبندی راست‌به‌چپ پروفایل اعضا. این پروفایل صرفاً نمایشی بوده و فاقد ادعای سابقه واقعی است.',
-    image: lawyerTwoImg,
-    imageAlt: 'تصویر نمایشی وکیل ارشد زن در دفتر حقوقی',
-    href: '/lawyers',
-    isDemo: true,
-  },
-] as const;
-
-export const ARTICLES_PREVIEW: readonly ArticlePreview[] = [
-  {
-    id: 'shareholder-agreement-guide',
-    title: 'بندهای کلیدی توافق‌نامه سهامداران برای پیشگیری از بن‌بست مدیریتی',
-    excerpt:
-      'بررسی ساختار سازوکارهای رأی‌گیری، حق تقدم انتقال سهام و راهکارهای حل اختلاف میان شرکای تجاری در شرکت‌های سهامی خاص.',
-    category: 'حقوق شرکت‌ها',
-    publishedAt: '۱۴ آبان ۱۴۰۴',
-    readingMinutes: 7,
-    authorName: 'تحریریه حقوقی (نمونه)',
-    image: editorialDeskImg,
-    imageAlt: 'اسناد قراردادی، خودنویس برنزی و کتاب قانون روی میز سنگی',
-    href: '/articles',
-    isDemo: true,
+    index: 2,
+    stepLabel: 'مرحله دوم',
+    title: 'جلسه مشاوره تخصصی و تحلیل مستندات',
+    description:
+      'قراردادها، مکاتبات و تاریخچه موضوع در جلسه حضوری یا آنلاین با وکیل حوزه مرتبط به‌دقت واکاوی می‌شوند.',
   },
   {
-    id: 'arbitration-clause-drafting',
-    title: 'اصول نگارش شرط داوری معتبر در قراردادهای پیمانکاری و بازرگانی',
-    excerpt:
-      'خطاهای رایج در تعیین مرجع داوری، قانون حاکم و نحوه ابلاغ که می‌تواند موجب بی‌اعتباری یا اطاله اجرای رأی داور شود.',
-    category: 'داوری و قراردادها',
-    publishedAt: '۲ آبان ۱۴۰۴',
-    readingMinutes: 6,
-    authorName: 'تحریریه حقوقی (نمونه)',
-    image: conferenceSuiteImg,
-    imageAlt: 'اتاق جلسات و مذاکره حقوقی برای بررسی اسناد قراردادی',
-    href: '/articles',
-    isDemo: true,
+    index: 3,
+    stepLabel: 'مرحله سوم',
+    title: 'تدوین نقشه اقدام و حدود همکاری شفاف',
+    description:
+      'گزینه‌های حقوقی (مذاکره، اصلاح قرارداد، داوری یا طرح دعوا)، مراحل اجرایی و چارچوب حق‌الوکاله به‌صورت شفاف مشخص می‌شود.',
   },
   {
-    id: 'force-majeure-clauses',
-    title: 'تفکیک فورس‌ماژور و تغییر بنیادین اوضاع و احوال (Hardship) در قراردادها',
-    excerpt:
-      'تحلیل تطبیقی آثار حقوقی تعلیق تعهدات، تعدیل قرارداد و الزامات اخطار کتبی هنگام بروز موانع خارج از اراده طرفین.',
-    category: 'حقوق قراردادها',
-    publishedAt: '۱۸ مهر ۱۴۰۴',
-    readingMinutes: 8,
-    authorName: 'تحریریه حقوقی (نمونه)',
-    image: lawLibraryImg,
-    imageAlt: 'قفسه‌های کتب حقوقی و منابع تحلیلی در کتابخانه موسسه',
-    imagePosition: 'object-left',
-    href: '/articles',
-    isDemo: true,
+    index: 4,
+    stepLabel: 'مرحله چهارم',
+    title: 'اجرای دقیق، دفاع مستدل و گزارش‌دهی مستمر',
+    description:
+      'پیگیری منظم پرونده یا مذاکرات تا حصول نتیجه نهایی همراه با ارائه گزارش‌های دوره‌ای به موکل.',
   },
 ] as const;
 
-export const BLOG_PREVIEW: readonly BlogPreview[] = [
-  {
-    id: 'blog-1',
-    title: 'چک‌لیست حقوقی پیش از امضای قراردادهای مشارکت در ساخت',
-    excerpt:
-      'مواردی که مالکین و سازندگان باید پیش از تنظیم مبایعه‌نامه یا قرارداد مشارکت درباره تضامین، زمان‌بندی و تقسیم‌نامه بررسی کنند.',
-    category: 'نکات کاربردی املاک',
-    publishedAt: '۲۰ آبان ۱۴۰۴',
-    readingMinutes: 4,
-    href: '/blog',
-    isDemo: true,
-  },
-  {
-    id: 'blog-2',
-    title: 'نکات ضروری درباره اعتبار اسناد الکترونیکی و امضای دیجیتال در دادرسی',
-    excerpt:
-      'مروری کوتاه بر جایگاه مکاتبات رسمی، پیام‌رسان‌ها و قراردادهای الکترونیکی به عنوان ادله اثبات دعوا در رویه جاری.',
-    category: 'تازه‌های مقرراتی',
-    publishedAt: '۹ آبان ۱۴۰۴',
-    readingMinutes: 5,
-    href: '/blog',
-    isDemo: true,
-  },
-  {
-    id: 'blog-3',
-    title: 'چگونه از اطلاعات محرمانه تجاری در مذاکرات اولیه سرمایه‌گذاری محافظت کنیم؟',
-    excerpt:
-      'چارچوب کاربردی برای تنظیم توافق‌نامه عدم افشا (NDA) و تعیین دامنه اطلاعات محرمانه پیش از ارائه اسناد مالی.',
-    category: 'حقوق استارتاپ‌ها',
-    publishedAt: '۲۷ مهر ۱۴۰۴',
-    readingMinutes: 4,
-    href: '/blog',
-    isDemo: true,
-  },
-] as const;
-
-export const VIDEOS_PREVIEW: readonly VideoPreview[] = [
-  {
-    id: 'video-1',
-    title: 'آشنایی با ریسک‌های رایج در قراردادهای تجاری دوزبانه',
-    summary:
-      'تشریح نحوه تعیین متن حاکم (Prevailing Language)، قانون حاکم و مرجع حل اختلاف در معاملات فرامرزی.',
-    category: 'قراردادها و تجارت',
-    duration: '۱۲:۴۰',
-    speaker: 'سخنران نمونه (محتوای نمایشی)',
-    image: editorialDeskImg,
-    imageAlt: 'پیش‌نمایش ویدئوی آموزشی قراردادهای تجاری',
-    href: '/videos',
-    isDemo: true,
-  },
-  {
-    id: 'video-2',
-    title: 'مراحل تنظیم و پیگیری دادخواست حقوقی از مشاوره تا اجرا',
-    summary:
-      'توضیح گام‌به‌گام فرایند ارزیابی اسناد، ارسال اظهارنامه، تقدیم دادخواست و نکات مهم در جلسات رسیدگی.',
-    category: 'آیین دادرسی مدنی',
-    duration: '۰۹:۱۵',
-    speaker: 'سخنران نمونه (محتوای نمایشی)',
-    image: conferenceSuiteImg,
-    imageAlt: 'پیش‌نمایش ویدئوی آموزشی مراحل دادرسی حقوقی',
-    href: '/videos',
-    isDemo: true,
-  },
-] as const;
-
-export const FAQS_PREVIEW: readonly FaqPreviewItem[] = [
-  {
-    id: 'faq-1',
-    question: 'روند تعیین وقت و برگزاری جلسه مشاوره حقوقی چگونه است؟',
-    answer:
-      'پس از ثبت درخواست اولیه از طریق صفحه مشاوره یا تماس با دفتر، هماهنگی زمان جلسه (حضوری یا آنلاین) انجام می‌شود. توصیه می‌شود خلاصه‌ای از موضوع را مطرح کرده و از ارسال اسناد محرمانه پیش از تأیید رسمی خودداری کنید.',
-  },
-  {
-    id: 'faq-2',
-    question: 'آیا مطالعه مقالات و ویدئوهای سایت جایگزین مشاوره اختصاصی است؟',
-    answer:
-      'خیر. تمامی مقالات، یادداشت‌ها و ویدئوهای آموزشی صرفاً برای افزایش آگاهی عمومی منتشر می‌شوند و هر پرونده حقوقی نیازمند بررسی اختصاصی اسناد و شرایط واقعی خود توسط وکیل است.',
-  },
-  {
-    id: 'faq-3',
-    question: 'آیا امکان همکاری مستمر به عنوان مشاور حقوقی شرکت‌ها وجود دارد؟',
-    answer:
-      'بله، در ساختار خدمات شرکتی می‌توان همکاری را به‌صورت مشاوره موردی (برای یک قرارداد یا پرونده مشخص) یا قرارداد مشاوره حقوقی مستمر ماهانه تعریف کرد.',
-  },
-  {
-    id: 'faq-4',
-    question: 'اطلاعات و اسناد ارائه‌شده در جلسات مشاوره چگونه محافظت می‌شود؟',
-    answer:
-      'حفظ اسرار موکلین و مراجعین از اصول بنیادین حرفه وکالت است و کلیه اطلاعات ارائه‌شده در فرایند ارزیابی و مشاوره به‌صورت کاملاً محرمانه نگهداری می‌شود.',
-  },
-] as const;
-
-export const FINAL_CTA_CONTENT = {
-  kicker: 'هماهنگی جلسه مشاوره',
-  title: 'پیش از اتخاذ تصمیم‌های مهم حقوقی و قراردادی، با اطمینان مشورت کنید',
+export const PRACTICE_SPOTLIGHT = {
+  kicker: 'تمرکز ویژه موسسه',
+  title: 'حاکمیت شرکتی و معماری قراردادهای کلان تجاری',
   description:
-    'برای بررسی اولیه موضوع حقوقی، تنظیم قرارداد یا دریافت وقت مشاوره تخصصی (حضوری یا آنلاین) با دفتر تماس بگیرید یا درخواست خود را ثبت نمایید.',
-  primaryAction: {
-    label: 'ثبت درخواست مشاوره',
-    href: '/consultation',
+    'در معاملات با ارزش بالا و ساختارهای چندسهامداری، کوچک‌ترین ابهام در شرط خروج، وجه التزام یا صلاحیت داوری می‌تواند آینده یک کسب‌وکار را دگرگون کند. تیم شرکتی و قراردادی ما با ترکیبی از نگاه تجاری و دقت حقوقی، از مرحله مذاکره تا اجرا در کنار هیئت‌مدیره می‌ایستد.',
+  highlights: [
+    'ارزیابی حقوقی پیش از سرمایه‌گذاری و ادغام (Legal Due Diligence)',
+    'تنظیم توافق‌نامه سهامداران و اصلاح ساختار تصمیم‌گیری هیئت‌مدیره',
+    'طراحی زنجیره قراردادهای پیمانکاری، تامین و شروط داوری قابل اجرا',
+  ],
+  primaryCta: {
+    label: 'بررسی جزئیات حقوق شرکت‌ها',
+    href: '/practice-areas/corporate-law',
   },
-  secondaryAction: {
-    label: 'اطلاعات تماس دفتر',
-    href: '/contact',
+  secondaryCta: {
+    label: 'مشاهده قراردادهای تجاری',
+    href: '/practice-areas/commercial-contracts',
   },
+  image: firmOfficeMeeting,
+  imageAlt: 'اتاق مشاوره اختصاصی موسسه برای جلسات هیئت‌مدیره و قراردادهای کلان',
+} as const;
+
+export const ABOUT_TIMELINE_DEMO = [
+  {
+    period: 'بنیان ساختاری (نمونه)',
+    title: 'شکل‌گیری هسته مشاوره قراردادها و دعاوی مدنی',
+    description:
+      'این نقطه زمانی یک ساختار نمایشی (Demo) است که محل درج تاریخچه واقعی تاسیس موسسه را در نسخه نهایی نشان می‌دهد.',
+  },
+  {
+    period: 'توسعه تخصصی (نمونه)',
+    title: 'ایجاد دپارتمان‌های مجزا برای شرکت‌ها، داوری و املاک',
+    description:
+      'سازمان‌دهی خدمات حقوقی بر اساس حوزه‌های تخصصی به‌منظور افزایش عمق پژوهش و انسجام در دفاع از پرونده‌ها.',
+  },
+  {
+    period: 'فاز انتشار دانش حقوقی (نمونه)',
+    title: 'راه‌اندازی بخش مقالات تحلیلی، وبلاگ و نشست‌های آموزشی',
+    description:
+      'ارائه محتوای ساختاریافته و شفاف برای ارتقای آگاهی حقوقی مدیران، کارآفرینان و مراجعین.',
+  },
+] as const;
+
+export const CONSULTATION_CTA = {
+  kicker: 'گام نخست برای تصمیم‌گیری مطمئن',
+  title: 'پیش از امضای قرارداد یا اقدام حقوقی، با دیدی شفاف مشورت کنید',
+  description:
+    'برای هماهنگی جلسه مشاوره تخصصی در حوزه شرکت‌ها، قراردادها، داوری، املاک یا مالکیت فکری، می‌توانید درخواست اولیه خود را ثبت کرده یا از طریق راه‌های ارتباطی با دبیرخانه در تماس باشید.',
+  primaryLabel: 'ثبت درخواست مشاوره',
+  primaryHref: '/consultation',
+  secondaryLabel: 'تماس با دفتر موسسه',
+  secondaryHref: '/contact',
 } as const;

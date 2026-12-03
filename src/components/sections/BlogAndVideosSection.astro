@@ -1,45 +1,62 @@
 ---
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import BlogCard from '@/components/cards/BlogCard.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
-import { BLOG_PREVIEW, VIDEOS_PREVIEW } from '@/data/homepage';
+import { getPublishedBlogPosts, getPublishedVideos } from '@/lib/content';
+
+const blogPosts = getPublishedBlogPosts().slice(0, 3);
+const videos = getPublishedVideos().slice(0, 2);
 ---
 
-<section id="blog" class="section-band border-b border-border bg-canvas">
+<section class="section-band border-b border-border bg-surface-subtle" data-reveal>
   <Container>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-      <SectionHeading
-        kicker="وبلاگ و تازه‌های حقوقی"
-        title="یادداشت‌های کوتاه و نکات کاربردی"
-      />
-      <SecondaryButton href="/blog">مشاهده همه مطالب وبلاگ</SecondaryButton>
-    </div>
+    <div class="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
+      <!-- Editorial Blog Column -->
+      <div class="lg:col-span-5">
+        <div class="mb-8 flex items-end justify-between gap-4">
+          <SectionHeading
+            kicker="وبلاگ و تازه‌های کاربردی"
+            title="یادداشت‌های کوتاه برای مدیران"
+          />
+          <a
+            href="/blog"
+            class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
+          >
+            <span>همه مطالب</span>
+            <span aria-hidden="true">←</span>
+          </a>
+        </div>
 
-    <div class="mt-10 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-3">
-      {BLOG_PREVIEW.map((post) => (
-        <BlogCard post={post} />
-      ))}
-    </div>
-  </Container>
-</section>
+        <div class="border-b border-border" data-stagger>
+          {blogPosts.map((post) => (
+            <BlogCard post={post} variant="list" />
+          ))}
+        </div>
+      </div>
 
-<section id="videos" class="section-band border-b border-border bg-surface-subtle">
-  <Container>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-      <SectionHeading
-        kicker="ویدئوهای آموزشی · آماده اتصال به Mux در فاز ۸"
-        title="نشست‌ها و آموزش‌های کوتاه حقوقی"
-        description="کارت‌های پیش‌نمایش ویدئویی بدون پخش‌کننده خارجی در فاز ۲؛ استریم رسمی از طریق Mux در فاز ۸ متصل خواهد شد."
-      />
-      <SecondaryButton href="/videos">کتابخانه ویدئوها</SecondaryButton>
-    </div>
+      <!-- Educational Video Library Column -->
+      <div class="lg:col-span-7">
+        <div class="mb-8 flex items-end justify-between gap-4">
+          <SectionHeading
+            kicker="ویدئوهای آموزشی (پیش‌نمایش)"
+            title="نشست‌های کوتاه حقوقی"
+          />
+          <a
+            href="/videos"
+            class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
+          >
+            <span>کتابخانه ویدئو</span>
+            <span aria-hidden="true">←</span>
+          </a>
+        </div>
 
-    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
-      {VIDEOS_PREVIEW.map((video) => (
-        <VideoCard video={video} />
-      ))}
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2" data-stagger>
+          {videos.map((video) => (
+            <VideoCard video={video} />
+          ))}
+        </div>
+      </div>
     </div>
   </Container>
 </section>

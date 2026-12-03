@@ -1,9 +1,15 @@
 ---
-import type { FaqPreviewItem } from '@/data/homepage';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 
+export interface AccordionFaqItem {
+  readonly id: string;
+  readonly question: string;
+  readonly answer: string;
+  readonly practiceAreaSlug?: string;
+}
+
 export interface Props {
-  items: readonly FaqPreviewItem[];
+  items: readonly AccordionFaqItem[];
   defaultOpenFirst?: boolean;
   class?: string;
 }
@@ -58,9 +64,20 @@ const { items, defaultOpenFirst = true, class: className = '' } = Astro.props;
           aria-labelledby={triggerId}
           data-faq-panel
           hidden={!isInitiallyOpen}
-          class="pb-5 pe-10 ps-8 text-sm leading-8 text-ink-secondary sm:text-base"
+          class="space-y-3 pb-5 pe-10 ps-8 text-sm leading-8 text-ink-secondary sm:text-base"
         >
           <p class="max-w-3xl">{item.answer}</p>
+          {item.practiceAreaSlug && (
+            <p class="pt-1">
+              <a
+                href={`/practice-areas/${item.practiceAreaSlug}`}
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
+              >
+                <span>مطالعه صفحه حوزه تخصصی مرتبط</span>
+                <span aria-hidden="true">←</span>
+              </a>
+            </p>
+          )}
         </div>
       </div>
     );
@@ -71,6 +88,9 @@ const { items, defaultOpenFirst = true, class: className = '' } = Astro.props;
   const accordions = document.querySelectorAll<HTMLElement>('[data-faq-accordion]');
 
   accordions.forEach((accordion) => {
+    if (accordion.dataset.faqBound === 'true') return;
+    accordion.dataset.faqBound = 'true';
+
     const triggers = accordion.querySelectorAll<HTMLButtonElement>('[data-faq-trigger]');
 
     triggers.forEach((trigger) => {

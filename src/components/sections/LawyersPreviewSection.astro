@@ -1,25 +1,32 @@
 ---
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import LawyerCard from '@/components/cards/LawyerCard.astro';
-import { LAWYERS_PREVIEW } from '@/data/homepage';
+import { getPublishedLawyers } from '@/lib/content';
+
+const lawyers = getPublishedLawyers().slice(0, 2);
 ---
 
-<section id="lawyers" class="section-band border-b border-border bg-canvas">
+<section class="section-band bg-canvas" data-reveal>
   <Container>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
-        kicker="تیم حقوقی · پیش‌نمایش نمایشی"
-        title="ساختار معرفی وکلا و مشاوران ارشد"
-        description="پروفایل‌های زیر صرفاً نمونه طراحی (Demo) برای نمایش ساختار معرفی اعضای تیم هستند و هیچ ادعای رسمی یا سابقه واقعی مطرح نمی‌کنند."
+        kicker="تیم حقوقی (پروفایل‌های نمونه)"
+        title="آشنایی با ساختار وکلا و مشاوران تخصصی"
+        description="پروفایل‌های نمایش‌داده‌شده در نسخه پیش‌نمایش صرفاً نمونه ساختاری هستند و پیش از انتشار رسمی با اطلاعات واقعی اعضای موسسه جایگزین می‌شوند."
       />
-      <SecondaryButton href="/lawyers">مشاهده دایرکتوری وکلا</SecondaryButton>
+      <a
+        href="/lawyers"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+      >
+        <span>مشاهده تمامی اعضای تیم</span>
+        <span aria-hidden="true">←</span>
+      </a>
     </div>
 
-    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-      {LAWYERS_PREVIEW.map((lawyer) => (
-        <LawyerCard lawyer={lawyer} />
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
+      {lawyers.map((lawyer) => (
+        <LawyerCard lawyer={lawyer} layout="horizontal" />
       ))}
     </div>
   </Container>

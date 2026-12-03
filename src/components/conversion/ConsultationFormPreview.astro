@@ -1,0 +1,266 @@
+---
+import { getPublishedPracticeAreas } from '@/lib/content';
+
+const practiceAreas = getPublishedPracticeAreas();
+---
+
+<div class="border border-border bg-surface p-6 sm:p-8 lg:p-10" data-consultation-form-wrapper>
+  <!-- Honest Prelaunch Notice -->
+  <div class="mb-8 border border-border-strong bg-surface-subtle p-5 text-xs leading-7 text-ink-secondary sm:text-sm">
+    <p class="font-semibold text-primary">توجه: فرم پیش‌نمایش طراحی و اعتبارسنجی (فاز ۳)</p>
+    <p class="mt-1.5">
+      این فرم در نسخه پیش‌نمایش صرفاً برای ارزیابی ساختار و اعتبارسنجی ورودی‌ها فعال است و در حال حاضر هیچ داده‌ای به سرور ارسال یا در پایگاه‌داده ذخیره نمی‌شود. اتصال رسمی و امن فرم در فاز ۹ انجام خواهد شد. لطفاً از وارد کردن اسرار یا مدارک محرمانه پرونده خودداری فرمایید.
+    </p>
+  </div>
+
+  <form novalidate class="space-y-6" data-consultation-form>
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <!-- 1. Full Name -->
+      <div class="space-y-2">
+        <label for="consult-fullname" class="block text-sm font-semibold text-ink">
+          نام و نام خانوادگی <span class="text-accent">*</span>
+        </label>
+        <input
+          id="consult-fullname"
+          name="fullName"
+          type="text"
+          autocomplete="name"
+          required
+          placeholder="مثال: علیرضا محمدی"
+          class="w-full min-h-12 border border-border bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+        />
+        <p id="err-fullName" data-field-error="fullName" class="text-xs text-red-700" hidden></p>
+      </div>
+
+      <!-- 2. Phone Number -->
+      <div class="space-y-2">
+        <label for="consult-phone" class="block text-sm font-semibold text-ink">
+          شماره تماس <span class="text-accent">*</span>
+        </label>
+        <input
+          id="consult-phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          required
+          dir="ltr"
+          placeholder="+98 912 000 0000"
+          class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+        />
+        <p id="err-phone" data-field-error="phone" class="text-xs text-red-700" hidden></p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <!-- 3. Optional Email -->
+      <div class="space-y-2">
+        <label for="consult-email" class="block text-sm font-semibold text-ink">
+          نشانی ایمیل <span class="text-xs font-normal text-ink-muted">(اختیاری)</span>
+        </label>
+        <input
+          id="consult-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          dir="ltr"
+          placeholder="name@company.ir"
+          class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+        />
+        <p id="err-email" data-field-error="email" class="text-xs text-red-700" hidden></p>
+      </div>
+
+      <!-- 4. Practice Area Select -->
+      <div class="space-y-2">
+        <label for="consult-practice" class="block text-sm font-semibold text-ink">
+          حوزه تخصصی مرتبط <span class="text-accent">*</span>
+        </label>
+        <select
+          id="consult-practice"
+          name="practiceArea"
+          required
+          class="w-full min-h-12 border border-border bg-canvas px-4 text-sm text-ink focus:border-primary"
+        >
+          <option value="">انتخاب حوزه تخصصی...</option>
+          {practiceAreas.map((area) => (
+            <option value={area.slug}>{area.title}</option>
+          ))}
+          <option value="other">سایر موضوعات حقوقی و قراردادی</option>
+        </select>
+        <p id="err-practiceArea" data-field-error="practiceArea" class="text-xs text-red-700" hidden></p>
+      </div>
+    </div>
+
+    <!-- 5. Preferred Contact Method -->
+    <fieldset class="space-y-3">
+      <legend class="text-sm font-semibold text-ink">
+        روش ترجیحی تماس و هماهنگی <span class="text-accent">*</span>
+      </legend>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+          <input type="radio" name="contactMethod" value="phone" checked class="accent-primary" />
+          <span>تماس تلفنی</span>
+        </label>
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+          <input type="radio" name="contactMethod" value="online-meeting" class="accent-primary" />
+          <span>جلسه آنلاین تصویری</span>
+        </label>
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+          <input type="radio" name="contactMethod" value="in-person" class="accent-primary" />
+          <span>مشاوره حضوری در دفتر</span>
+        </label>
+      </div>
+      <p id="err-contactMethod" data-field-error="contactMethod" class="text-xs text-red-700" hidden></p>
+    </fieldset>
+
+    <!-- 6. Non-confidential Summary -->
+    <div class="space-y-2">
+      <label for="consult-summary" class="block text-sm font-semibold text-ink">
+        خلاصه کوتاه و غیرمحرمانه موضوع <span class="text-accent">*</span>
+      </label>
+      <textarea
+        id="consult-summary"
+        name="summary"
+        rows="5"
+        required
+        placeholder="لطفاً بدون درج اطلاعات محرمانه یا مدارک حساس، موضوع کلی درخواست مشاوره را شرح دهید..."
+        class="w-full border border-border bg-canvas p-4 text-sm leading-7 text-ink placeholder:text-ink-muted focus:border-primary"
+      ></textarea>
+      <p id="err-summary" data-field-error="summary" class="text-xs text-red-700" hidden></p>
+    </div>
+
+    <!-- 7. Confidentiality & Disclaimer Notice Checkbox -->
+    <div class="space-y-2">
+      <label class="flex cursor-pointer items-start gap-3 text-xs leading-7 text-ink-secondary sm:text-sm">
+        <input
+          id="consult-confidentiality"
+          name="confidentialityAccepted"
+          type="checkbox"
+          required
+          class="mt-1.5 h-4 w-4 shrink-0 accent-primary"
+        />
+        <span>
+          می‌پذیرم که تکمیل این فرم به منزله ایجاد رابطه وکیل و موکل نیست، از ارسال اطلاعات محرمانه در این مرحله خودداری کرده‌ام و{' '}
+          <a href="/legal-disclaimer" class="font-semibold text-primary underline underline-offset-4 hover:text-accent">
+            سلب مسئولیت حقوقی
+          </a>{' '}
+          و{' '}
+          <a href="/privacy-policy" class="font-semibold text-primary underline underline-offset-4 hover:text-accent">
+            حریم خصوصی
+          </a>{' '}
+          را مطالعه نموده‌ام.
+        </span>
+      </label>
+      <p
+        id="err-confidentialityAccepted"
+        data-field-error="confidentialityAccepted"
+        class="text-xs text-red-700"
+        hidden
+      ></p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+      <button
+        type="submit"
+        class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover"
+      >
+        بررسی و پیش‌نمایش فرم
+      </button>
+      <span class="text-xs text-ink-muted">
+        ارسال واقعی سرورلس در فاز ۹ فعال می‌شود.
+      </span>
+    </div>
+
+    <!-- Honest Preview Feedback Region (Never fakes real submission) -->
+    <div
+      data-preview-result
+      role="status"
+      aria-live="polite"
+      hidden
+      class="border border-primary/40 bg-surface-subtle p-5 text-sm leading-8 text-ink"
+    >
+      <p class="font-bold text-primary">اعتبارسنجی فرم در حالت پیش‌نمایش با موفقیت بررسی شد</p>
+      <p class="mt-1.5 text-xs leading-7 text-ink-secondary sm:text-sm">
+        تمامی فیلدهای الزامی شما معتبر هستند؛ اما همان‌گونه که اعلام شده، این نسخه صرفاً پیش‌نمایش عمومی (فاز ۳) است و هیچ درخواستی به سرور ارسال یا ذخیره نشده است. پس از پیاده‌سازی زیرساخت سرورلس در فاز ۹، ثبت واقعی درخواست مشاوره فعال خواهد شد.
+      </p>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { validateConsultationForm } from '@/lib/contentUtils';
+
+  const form = document.querySelector<HTMLFormElement>('[data-consultation-form]');
+  const resultBox = document.querySelector<HTMLElement>('[data-preview-result]');
+
+  if (form && resultBox && form.dataset.bound !== 'true') {
+    form.dataset.bound = 'true';
+
+    const fieldNames = [
+      'fullName',
+      'phone',
+      'email',
+      'practiceArea',
+      'contactMethod',
+      'summary',
+      'confidentialityAccepted',
+    ] as const;
+
+    const clearErrors = () => {
+      fieldNames.forEach((field) => {
+        const el = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+        const input = form.querySelector<HTMLElement>(`[name="${field}"]`);
+        if (el) {
+          el.textContent = '';
+          el.hidden = true;
+        }
+        if (input) {
+          input.removeAttribute('aria-invalid');
+          input.removeAttribute('aria-describedby');
+        }
+      });
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      clearErrors();
+      resultBox.hidden = true;
+
+      const data = new FormData(form);
+      const validation = validateConsultationForm({
+        fullName: String(data.get('fullName') ?? ''),
+        phone: String(data.get('phone') ?? ''),
+        email: String(data.get('email') ?? ''),
+        practiceArea: String(data.get('practiceArea') ?? ''),
+        contactMethod: String(data.get('contactMethod') ?? ''),
+        summary: String(data.get('summary') ?? ''),
+        confidentialityAccepted: data.get('confidentialityAccepted') === 'on',
+      });
+
+      if (!validation.valid) {
+        let firstInvalid: HTMLElement | null = null;
+        for (const field of fieldNames) {
+          const msg = validation.errors[field];
+          if (!msg) continue;
+          const errEl = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+          const inputEl = form.querySelector<HTMLElement>(`[name="${field}"]`);
+          if (errEl) {
+            errEl.textContent = msg;
+            errEl.hidden = false;
+          }
+          if (inputEl) {
+            inputEl.setAttribute('aria-invalid', 'true');
+            inputEl.setAttribute('aria-describedby', `err-${field}`);
+            if (!firstInvalid) firstInvalid = inputEl;
+          }
+        }
+        if (firstInvalid) {
+          firstInvalid.focus();
+        }
+        return;
+      }
+
+      resultBox.hidden = false;
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+</script>

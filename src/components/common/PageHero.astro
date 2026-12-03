@@ -1,0 +1,72 @@
+---
+import Container from './Container.astro';
+import Breadcrumbs, { type BreadcrumbItem } from './Breadcrumbs.astro';
+
+export interface Props {
+  kicker?: string;
+  title: string;
+  description?: string;
+  breadcrumbs: readonly BreadcrumbItem[];
+  tone?: 'light' | 'subtle' | 'dark' | 'navy';
+  demoBadgeText?: string;
+  compact?: boolean;
+}
+
+const {
+  kicker,
+  title,
+  description,
+  breadcrumbs,
+  tone = 'subtle',
+  demoBadgeText,
+  compact = false,
+} = Astro.props;
+
+const isDark = tone === 'dark' || tone === 'navy';
+const bgClass =
+  tone === 'dark'
+    ? 'surface-dark bg-surface-deep text-ink-inverse border-border-inverse'
+    : tone === 'navy'
+      ? 'surface-dark bg-surface-navy text-ink-inverse border-border-inverse'
+      : tone === 'light'
+        ? 'bg-canvas text-ink border-border'
+        : 'bg-surface-subtle text-ink border-border';
+---
+
+<section class:list={['border-b', bgClass]} data-reveal>
+  <Container class={compact ? 'py-12 lg:py-16' : 'py-14 lg:py-20'}>
+    <Breadcrumbs items={breadcrumbs} tone={isDark ? 'dark' : 'light'} class="mb-7" />
+
+    <div class="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+      <div class="space-y-4 lg:col-span-8">
+        {kicker && (
+          <p class:list={['text-xs font-semibold tracking-wide', isDark ? 'text-accent-gold' : 'text-accent']}>
+            {kicker}
+          </p>
+        )}
+
+        <h1 class:list={['text-balance font-bold', isDark ? 'text-ink-inverse' : 'text-ink']} data-hero-title>
+          {title}
+        </h1>
+
+        {description && (
+          <p class:list={['max-w-3xl text-base leading-8 sm:text-lg', isDark ? 'text-ink-inverse-secondary' : 'text-ink-secondary']}>
+            {description}
+          </p>
+        )}
+
+        {demoBadgeText && (
+          <p class:list={['pt-1 text-xs leading-7', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+            {demoBadgeText}
+          </p>
+        )}
+      </div>
+
+      {Astro.slots.has('aside') && (
+        <div class="lg:col-span-4 lg:flex lg:justify-end">
+          <slot name="aside" />
+        </div>
+      )}
+    </div>
+  </Container>
+</section>

@@ -1,0 +1,220 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { Lawyer } from '@/types/content';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import ArticleCard from '@/components/cards/ArticleCard.astro';
+import VideoCard from '@/components/cards/VideoCard.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import {
+  getArticlesByAuthor,
+  getPracticeAreaById,
+  getPublishedLawyers,
+  getVideosByPresenter,
+} from '@/lib/content';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const lawyers = getPublishedLawyers();
+  return lawyers.map((lawyer) => ({
+    params: { slug: lawyer.slug },
+    props: { lawyer },
+  }));
+};
+
+interface Props {
+  lawyer: Lawyer;
+}
+
+const { lawyer } = Astro.props;
+const practiceAreas = lawyer.practiceAreaIds
+  .map((id) => getPracticeAreaById(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const authoredArticles = getArticlesByAuthor(lawyer.id);
+const presentedVideos = getVideosByPresenter(lawyer.id);
+---
+
+<PublicLayout title={lawyer.seoTitle} description={lawyer.seoDescription}>
+  <!-- Large Portrait Institutional Header -->
+  <section class="border-b border-border bg-surface-subtle">
+    <Container class="py-12 lg:py-20">
+      <Breadcrumbs
+        items={[
+          { label: 'صفحه اصلی', href: '/' },
+          { label: 'وکلا', href: '/lawyers' },
+          { label: lawyer.fullName },
+        ]}
+        class="mb-8"
+      />
+
+      <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+        <div class="lg:col-span-4">
+          <div class="aspect-[4/5] overflow-hidden border border-border bg-surface">
+            <MediaFrame
+              media={lawyer.portrait}
+              widths={[400, 760]}
+              sizes="(max-width: 1024px) 100vw, 33vw"
+              eager
+              class="h-full w-full"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-6 lg:col-span-8">
+          <div class="space-y-3 border-b border-border pb-6">
+            <p class="text-xs font-semibold tracking-wide text-accent">{lawyer.seniorityLabel}</p>
+            <h1 class="text-balance font-bold text-ink" data-hero-title>{lawyer.fullName}</h1>
+            <p class="font-latin text-sm text-ink-muted bidi-ltr">{lawyer.englishName}</p>
+            <p class="text-sm font-medium text-primary">{lawyer.role}</p>
+          </div>
+
+          <!-- Clear Demo Disclosure -->
+          <div class="border border-border-strong bg-surface p-4 text-xs leading-7 text-ink-secondary">
+            <span class="font-semibold text-primary">اطلاعیه نسخه پیش‌نمایش: </span>
+            این صفحه یک پروفایل نمونه ساختاری (Demo) است و هیچ شماره پروانه یا سابقه واقعی جعل نشده است. تمامی بخش‌های زیر آماده دریافت اطلاعات رسمی و تاییدشده وکیل هستند.
+          </div>
+
+          <div class="space-y-4 text-base leading-9 text-ink-secondary">
+            {lawyer.fullBio.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-6 border-t border-border pt-6 text-sm">
+            <div>
+              <span class="text-xs text-ink-muted">زبان‌های کاری: </span>
+              <span class="font-medium text-ink">{lawyer.languages.join(' · ')}</span>
+            </div>
+            <PrimaryButton href="/consultation">
+              درخواست مشاوره مرتبط
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Practice Areas, Education, Experience, Memberships -->
+  <section class="section-band border-b border-border bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <!-- Practice Focus Sidebar -->
+        <div class="space-y-8 lg:col-span-4">
+          <div class="border border-border bg-surface p-6">
+            <h2 class="text-base font-bold text-ink">حوزه‌های تمرکز تخصصی</h2>
+            <ul class="mt-4 divide-y divide-border/70">
+              {practiceAreas.map((area) => (
+                <li class="py-3">
+                  <a
+                    href={`/practice-areas/${area.slug}`}
+                    class="flex items-center justify-between text-sm font-medium text-primary hover:text-accent"
+                  >
+                    <span>{area.title}</span>
+                    <span aria-hidden="true">←</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="border border-border bg-surface p-6">
+            <h2 class="text-base font-bold text-ink">عضویت‌ها و صلاحیت‌ها (نمونه)</h2>
+            <ul class="mt-4 space-y-3 text-xs leading-7 text-ink-secondary sm:text-sm">
+              {lawyer.memberships.map((item) => (
+                <li class="flex items-start gap-2.5">
+                  <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <!-- Education & Experience Main Column -->
+        <div class="space-y-10 lg:col-span-8">
+          <div class="space-y-5">
+            <h2 class="border-b border-border pb-3 text-xl font-bold text-ink">
+              سوابق اجرایی و حرفه‌ای (ساختار نمونه)
+            </h2>
+            <div class="space-y-5">
+              {lawyer.experience.map((exp) => (
+                <div class="border border-border bg-surface p-6">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 class="text-base font-bold text-ink">{exp.role}</h3>
+                    <span class="text-xs font-medium text-accent">{exp.period}</span>
+                  </div>
+                  <p class="mt-2 text-sm leading-8 text-ink-secondary">{exp.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div class="space-y-5">
+            <h2 class="border-b border-border pb-3 text-xl font-bold text-ink">
+              تحصیلات دانشگاهی (ساختار نمونه)
+            </h2>
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {lawyer.education.map((edu) => (
+                <div class="border border-border bg-surface-subtle p-6">
+                  <h3 class="text-base font-bold text-ink">{edu.degree}</h3>
+                  <p class="mt-1 text-sm text-primary">{edu.institution}</p>
+                  <p class="mt-2 text-xs leading-6 text-ink-muted">{edu.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Selected Publications & Videos -->
+  {(authoredArticles.length > 0 || presentedVideos.length > 0) && (
+    <section class="section-band bg-surface-subtle" data-reveal>
+      <Container class="space-y-14">
+        {authoredArticles.length > 0 && (
+          <div>
+            <SectionHeading
+              kicker="مقالات و یادداشت‌های تالیفی (نمونه)"
+              title="نوشته‌های منتشرشده توسط این عضو"
+              class="mb-8"
+            />
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {authoredArticles.map((article) => (
+                <ArticleCard article={article} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {presentedVideos.length > 0 && (
+          <div>
+            <SectionHeading
+              kicker="نشست‌های آموزشی (نمونه)"
+              title="ویدئوهای ارائه‌شده"
+              class="mb-8"
+            />
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {presentedVideos.map((video) => (
+                <VideoCard video={video} />
+              ))}
+            </div>
+          </div>
+        )}
+      </Container>
+    </section>
+  )}
+
+  <CTASection
+    kicker="هماهنگی جلسه مشاوره"
+    title="نیاز به بررسی تخصصی موضوع حقوقی خود دارید؟"
+    description="می‌توانید درخواست اولیه مشاوره را ثبت کرده یا از طریق صفحه تماس با دبیرخانه موسسه ارتباط برقرار کنید."
+    primaryLabel="درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="بازگشت به فهرست وکلا"
+    secondaryHref="/lawyers"
+  />
+</PublicLayout>

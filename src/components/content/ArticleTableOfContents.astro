@@ -1,0 +1,37 @@
+---
+import type { TocItem } from '@/lib/content';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export interface Props {
+  items: readonly TocItem[];
+  title?: string;
+}
+
+const { items, title = 'فهرست مطالب مقاله' } = Astro.props;
+---
+
+{items.length > 0 && (
+  <nav
+    aria-label={title}
+    class="border border-border bg-surface p-6 lg:sticky lg:top-24"
+  >
+    <p class="border-b border-border pb-3 text-xs font-semibold tracking-wide text-accent">
+      {title}
+    </p>
+    <ol class="mt-4 space-y-3">
+      {items.map((item, idx) => (
+        <li class={item.level === 3 ? 'ps-5' : ''}>
+          <a
+            href={`#${item.id}`}
+            class="group flex items-baseline gap-2.5 text-xs leading-6 text-ink-secondary hover:text-primary sm:text-sm"
+          >
+            <span class="tabular-nums text-[11px] font-semibold text-accent">
+              {formatEditorialIndexFa(idx + 1)}
+            </span>
+            <span class="group-hover:underline underline-offset-4">{item.text}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}

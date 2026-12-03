@@ -1,0 +1,97 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import ArticleCard from '@/components/cards/ArticleCard.astro';
+import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { CATEGORIES, TAGS } from '@/data/taxonomies';
+import { SITE_CONFIG } from '@/data/site';
+import { getPublishedArticles } from '@/lib/content';
+
+const articles = getPublishedArticles();
+const [leadArticle] = articles;
+
+const usedCategoryIds = new Set(articles.map((a) => a.categoryId));
+const articleCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
+
+const usedTagIds = new Set(articles.flatMap((a) => a.tagIds));
+const articleTags = TAGS.filter((tag) => usedTagIds.has(tag.id));
+---
+
+<PublicLayout
+  title={`مقالات حقوقی و یادداشت‌های تحلیلی | ${SITE_CONFIG.brandName}`}
+  description="آرشیو مقالات تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری (محتوای نمونه)."
+>
+  <PageHero
+    tone="subtle"
+    kicker="نشریات و مقالات تخصصی"
+    title="مقالات تحلیلی و پژوهش‌های حقوقی"
+    description="مجموعه‌ای از نوشتارهای ساختاریافته درباره حاکمیت شرکتی، شروط کلیدی قراردادها، داوری و صیانت از دارایی‌های مادی و فکری. مطالب منتشرشده جنبه آموزشی و اطلاع‌رسانی عمومی دارند."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'مقالات حقوقی' },
+    ]}
+  />
+
+  <!-- Featured Lead Publication -->
+  {leadArticle && (
+    <section class="border-b border-border bg-canvas py-12 lg:py-16" data-reveal>
+      <Container>
+        <p class="mb-5 text-xs font-semibold tracking-wide text-accent">مقاله برگزیده تحریریه</p>
+        <ArticleCard article={leadArticle} featured />
+      </Container>
+    </section>
+  )}
+
+  <!-- Searchable & Filterable Archive -->
+  <section class="section-band bg-canvas" data-reveal>
+    <Container class="space-y-8">
+      <ArchiveFilterBar
+        targetGridId="articles-archive-grid"
+        categories={articleCategories}
+        tags={articleTags}
+        searchPlaceholder="جستجو در عنوان یا چکیده مقالات حقوقی..."
+        initialVisibleCount={4}
+        totalCount={articles.length}
+      />
+
+      <div id="articles-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2">
+        {articles.map((article) => (
+          <ArticleCard article={article} />
+        ))}
+      </div>
+
+      <div
+        data-empty-for="articles-archive-grid"
+        hidden
+        class="border border-border bg-surface p-10 text-center"
+      >
+        <p class="text-base font-bold text-ink">مقاله‌ای با این جستجو یا فیلتر یافت نشد</p>
+        <p class="mt-2 text-sm text-ink-secondary">
+          لطفاً کلیدواژه دیگری امتحان کنید یا فیلترهای انتخاب‌شده را پاک کنید.
+        </p>
+      </div>
+
+      <div data-load-more-wrap="articles-archive-grid" hidden class="pt-4 text-center">
+        <button
+          type="button"
+          data-load-more-btn
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary bg-transparent px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
+        >
+          نمایش مقالات بیشتر
+        </button>
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker="مشاوره اختصاصی"
+    title="مسئله حقوقی شما نیازمند بررسی اختصاصی اسناد است؟"
+    description="مقالات تحلیلی چارچوب عمومی موضوعات را روشن می‌کنند؛ برای ارزیابی دقیق پرونده یا قرارداد خود می‌توانید جلسه مشاوره درخواست دهید."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="مشاهده وبلاگ"
+    secondaryHref="/blog"
+  />
+</PublicLayout>

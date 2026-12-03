@@ -1,0 +1,133 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { BlogPost } from '@/types/content';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import RichTextBody from '@/components/content/RichTextBody.astro';
+import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
+import BlogCard from '@/components/cards/BlogCard.astro';
+import { buildCanonicalUrl } from '@/lib/config';
+import {
+  getCategoryById,
+  getLawyerById,
+  getPublishedBlogPosts,
+  getRelatedBlogPosts,
+} from '@/lib/content';
+import { formatReadingTimeFa } from '@/lib/formatters';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const posts = getPublishedBlogPosts();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+};
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const category = getCategoryById(post.categoryId);
+const author = getLawyerById(post.authorId);
+const relatedPosts = getRelatedBlogPosts(post, 3);
+const shareUrl = encodeURIComponent(buildCanonicalUrl(`/blog/${post.slug}`));
+const shareTitle = encodeURIComponent(post.title);
+---
+
+<PublicLayout title={post.seoTitle} description={post.seoDescription} ogType="article">
+  <article>
+    <header class="border-b border-border bg-canvas">
+      <Container class="py-12 lg:py-16">
+        <div class="mx-auto max-w-4xl space-y-6">
+          <Breadcrumbs
+            items={[
+              { label: 'صفحه اصلی', href: '/' },
+              { label: 'وبلاگ', href: '/blog' },
+              { label: post.title },
+            ]}
+          />
+
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted sm:text-sm">
+            <span class="font-semibold text-accent">{category?.name ?? 'وبلاگ'}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+            <span aria-hidden="true">·</span>
+            <span>{formatReadingTimeFa(post.readingMinutes)}</span>
+          </div>
+
+          <h1 class="text-balance font-bold text-ink" data-hero-title>{post.title}</h1>
+          <p class="text-base leading-8 text-ink-secondary sm:text-lg">{post.excerpt}</p>
+
+          <div class="aspect-[16/9] overflow-hidden border border-border">
+            <MediaFrame
+              media={post.cover}
+              widths={[640, 1200]}
+              sizes="(max-width: 1024px) 100vw, 896px"
+              eager
+              class="h-full w-full"
+            />
+          </div>
+        </div>
+      </Container>
+    </header>
+
+    <section class="section-band bg-canvas">
+      <Container>
+        <div class="mx-auto max-w-3xl space-y-10">
+          <RichTextBody blocks={post.body} />
+
+          <!-- Ordinary Share Links (No third-party trackers) -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-y border-border py-5 text-xs">
+            <span class="font-semibold text-ink">اشتراک‌گذاری پیوند یادداشت:</span>
+            <div class="flex flex-wrap items-center gap-4">
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`}
+                rel="noopener noreferrer"
+                class="font-medium text-primary hover:text-accent"
+              >
+                لینکدین
+              </a>
+              <span aria-hidden="true" class="text-ink-muted">·</span>
+              <a
+                href={`mailto:?subject=${shareTitle}&body=${shareUrl}`}
+                class="font-medium text-primary hover:text-accent"
+              >
+                ارسال با ایمیل
+              </a>
+              <span aria-hidden="true" class="text-ink-muted">·</span>
+              <a href="/blog" class="font-semibold text-primary hover:text-accent">
+                بازگشت به وبلاگ ←
+              </a>
+            </div>
+          </div>
+
+          {author && <AuthorProfileBox lawyer={author} heading="تحریر و بررسی (پروفایل نمونه)" />}
+        </div>
+      </Container>
+    </section>
+  </article>
+
+  {relatedPosts.length > 0 && (
+    <section class="section-band border-t border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-xs font-semibold tracking-wide text-accent">ادامه مطالعه</p>
+            <h2 class="mt-2 text-ink">سایر یادداشت‌های وبلاگ</h2>
+          </div>
+          <a href="/blog" class="text-sm font-semibold text-primary hover:text-accent">
+            مشاهده همه مطالب وبلاگ ←
+          </a>
+        </div>
+        <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+          {relatedPosts.map((item) => (
+            <BlogCard post={item} variant="magazine" />
+          ))}
+        </div>
+      </Container>
+    </section>
+  )}
+</PublicLayout>

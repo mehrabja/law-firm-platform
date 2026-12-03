@@ -1,0 +1,165 @@
+---
+import type { GetStaticPaths } from 'astro';
+import type { EducationalVideo } from '@/types/content';
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import VideoPlayerPlaceholder from '@/components/media/VideoPlayerPlaceholder.astro';
+import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
+import ArticleCard from '@/components/cards/ArticleCard.astro';
+import VideoCard from '@/components/cards/VideoCard.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import {
+  getArticleById,
+  getCategoryById,
+  getLawyerById,
+  getPublishedVideos,
+  getRelatedVideos,
+} from '@/lib/content';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export const getStaticPaths: GetStaticPaths = () => {
+  const videos = getPublishedVideos();
+  return videos.map((video) => ({
+    params: { slug: video.slug },
+    props: { video },
+  }));
+};
+
+interface Props {
+  video: EducationalVideo;
+}
+
+const { video } = Astro.props;
+const category = getCategoryById(video.categoryId);
+const presenter = getLawyerById(video.presenterId);
+const relatedArticles = video.relatedArticleIds
+  .map((id) => getArticleById(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const relatedVideos = getRelatedVideos(video, 3);
+---
+
+<PublicLayout title={video.seoTitle} description={video.seoDescription}>
+  <!-- Cinema Stage Header + Replaceable Mux-Ready Player Frame -->
+  <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
+    <Container class="py-10 lg:py-16">
+      <Breadcrumbs
+        tone="dark"
+        items={[
+          { label: 'صفحه اصلی', href: '/' },
+          { label: 'ویدئوهای آموزشی', href: '/videos' },
+          { label: video.title },
+        ]}
+        class="mb-7"
+      />
+
+      <div class="mx-auto max-w-5xl space-y-6">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-inverse-muted sm:text-sm">
+          <span class="font-semibold text-accent-gold">{category?.name ?? 'ویدئوی آموزشی'}</span>
+          <span aria-hidden="true">·</span>
+          <time datetime={video.publishedIso} class="tabular-nums">{video.publishedAt}</time>
+          <span aria-hidden="true">·</span>
+          <span class="bidi-ltr">مدت: {video.duration}</span>
+        </div>
+
+        <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>{video.title}</h1>
+
+        <VideoPlayerPlaceholder video={video} />
+      </div>
+    </Container>
+  </section>
+
+  <!-- Video Description, Key Takeaways & Presenter -->
+  <section class="section-band border-b border-border bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div class="space-y-8 lg:col-span-7">
+          <div class="space-y-4">
+            <p class="text-xs font-semibold tracking-wide text-accent">شرح نشست آموزشی</p>
+            <p class="text-base leading-9 text-ink-secondary">{video.description}</p>
+          </div>
+
+          <div class="border border-border bg-surface p-6 sm:p-8">
+            <h2 class="text-lg font-bold text-ink">محورها و نکات کلیدی این نشست</h2>
+            <ol class="mt-5 divide-y divide-border/70">
+              {video.keyTakeaways.map((point, idx) => (
+                <li class="flex items-start gap-4 py-3.5 text-sm leading-8 text-ink-secondary">
+                  <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
+                    {formatEditorialIndexFa(idx + 1)}
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div class="space-y-6 lg:col-span-5">
+          {presenter && <AuthorProfileBox lawyer={presenter} heading="ارائه‌دهنده نشست (پروفایل نمونه)" />}
+
+          <div class="border border-border bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary">
+            <p class="font-semibold text-primary">یادآوری حقوقی</p>
+            <p class="mt-1.5">
+              مطالب ارائه‌شده در نشست‌های ویدئویی صرفاً جنبه آموزشی عمومی دارد و نمی‌تواند جایگزین بررسی حقوقی اختصاصی اسناد و قراردادهای شما باشد.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <!-- Related Articles & Videos -->
+  {(relatedArticles.length > 0 || relatedVideos.length > 0) && (
+    <section class="section-band bg-surface-subtle" data-reveal>
+      <Container class="space-y-14">
+        {relatedArticles.length > 0 && (
+          <div>
+            <div class="mb-8 flex items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold tracking-wide text-accent">منابع مکتوب تکمیلی</p>
+                <h2 class="mt-1 text-ink">مقالات مرتبط با این ویدئو</h2>
+              </div>
+              <a href="/articles" class="text-sm font-semibold text-primary hover:text-accent">
+                آرشیو مقالات ←
+              </a>
+            </div>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {relatedArticles.map((article) => (
+                <ArticleCard article={article} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {relatedVideos.length > 0 && (
+          <div>
+            <div class="mb-8 flex items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold tracking-wide text-accent">ادامه کتابخانه ویدئویی</p>
+                <h2 class="mt-1 text-ink">سایر ویدئوهای آموزشی</h2>
+              </div>
+              <a href="/videos" class="text-sm font-semibold text-primary hover:text-accent">
+                همه ویدئوها ←
+              </a>
+            </div>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {relatedVideos.map((item) => (
+                <VideoCard video={item} />
+              ))}
+            </div>
+          </div>
+        )}
+      </Container>
+    </section>
+  )}
+
+  <CTASection
+    kicker="مشاوره اختصاصی"
+    title="نیاز به راهنمایی دقیق متناسب با شرایط قرارداد یا پرونده خود دارید؟"
+    description="می‌توانید برای هماهنگی جلسه مشاوره تخصصی با وکیل مرتبط درخواست اولیه خود را ثبت کنید."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="بازگشت به کتابخانه ویدئوها"
+    secondaryHref="/videos"
+  />
+</PublicLayout>

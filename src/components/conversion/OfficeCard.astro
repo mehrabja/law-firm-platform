@@ -1,0 +1,67 @@
+---
+import type { OfficeLocation } from '@/types/content';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+
+export interface Props {
+  office: OfficeLocation;
+  reverse?: boolean;
+}
+
+const { office, reverse = false } = Astro.props;
+---
+
+<article class="grid grid-cols-1 overflow-hidden border border-border bg-surface lg:grid-cols-12" data-reveal>
+  <div class:list={['aspect-[16/10] lg:col-span-5 lg:aspect-auto lg:h-full', reverse ? 'lg:order-2' : '']}>
+    <MediaFrame
+      media={office.cover}
+      widths={[480, 900]}
+      sizes="(max-width: 1024px) 100vw, 42vw"
+      class="h-full w-full"
+    />
+  </div>
+
+  <div class:list={['flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-7 lg:p-10', reverse ? 'lg:order-1' : '']}>
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span class="font-semibold text-accent">{office.city}</span>
+        <span aria-hidden="true" class="text-ink-muted">·</span>
+        <span class="text-ink-muted">{office.roleLabel}</span>
+      </div>
+
+      <h2 class="text-xl font-bold text-ink sm:text-2xl">{office.name}</h2>
+
+      <address class="space-y-2.5 text-sm not-italic leading-8 text-ink-secondary">
+        <p>{office.address}</p>
+        <p class="text-xs text-ink-muted">{office.postalNote}</p>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm">
+          <p>
+            <span class="text-ink-muted">تلفن (نمونه): </span>
+            <a href={office.phoneHref} class="bidi-ltr font-medium text-primary hover:text-accent">
+              {office.phoneDisplay}
+            </a>
+          </p>
+          <p>
+            <span class="text-ink-muted">ایمیل (نمونه): </span>
+            <a href={`mailto:${office.email}`} class="bidi-ltr font-medium text-primary hover:text-accent">
+              {office.email}
+            </a>
+          </p>
+        </div>
+        <p class="text-xs text-ink-muted">{office.hours}</p>
+      </address>
+    </div>
+
+    <div class="space-y-4 border-t border-border pt-5">
+      <p class="text-xs font-semibold text-primary">خدمات قابل ارائه در این واحد:</p>
+      <ul class="space-y-1.5 text-xs leading-7 text-ink-secondary sm:text-sm">
+        {office.servicesAvailable.map((service) => (
+          <li class="flex items-start gap-2.5">
+            <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+            <span>{service}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="text-xs leading-6 text-ink-muted">{office.appointmentNote}</p>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,66 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import OfficeCard from '@/components/conversion/OfficeCard.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { SITE_CONFIG } from '@/data/site';
+import { getPublishedOffices } from '@/lib/content';
+
+const offices = getPublishedOffices();
+---
+
+<PublicLayout
+  title={`دفاتر و واحدهای مشاوره (نمونه) | ${SITE_CONFIG.brandName}`}
+  description="معرفی ساختار دفاتر و واحدهای مشاوره حضوری و آنلاین موسسه حقوقی میزان در نسخه پیش‌نمایش."
+>
+  <PageHero
+    tone="subtle"
+    kicker="مکان‌های پذیرش و مشاوره (نمونه)"
+    title="دفاتر و واحدهای تخصصی موسسه"
+    description="تمامی نشانی‌ها، شماره‌های تماس و کدهای پستی درج‌شده در این صفحه مقادیر نمونه ساختاری (Placeholder) هستند و پیش از انتشار نهایی با اطلاعات رسمی دفاتر جایگزین خواهند شد."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'دفاتر موسسه' },
+    ]}
+  />
+
+  <section class="section-band bg-canvas" data-reveal>
+    <Container class="space-y-10">
+      {offices.map((office, idx) => (
+        <OfficeCard office={office} reverse={idx % 2 === 1} />
+      ))}
+
+      <!-- Remote & International Advisory Note -->
+      <div class="border border-border bg-surface-subtle p-7 sm:p-9">
+        <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div class="space-y-2 lg:col-span-8">
+            <p class="text-xs font-semibold text-accent">مشاوره غیرحضوری ساختاریافته</p>
+            <h2 class="text-xl font-bold text-ink">هماهنگی جلسات آنلاین برای سایر شهرها و خارج از کشور</h2>
+            <p class="text-sm leading-8 text-ink-secondary">
+              بنگاه‌های تجاری و اشخاص حقیقی خارج از تهران می‌توانند بدون نیاز به مراجعه حضوری اولیه، جلسات ارزیابی قرارداد و مشاوره حقوقی را به‌صورت تصویری یا تلفنی با تعیین وقت قبلی برگزار کنند.
+            </p>
+          </div>
+          <div class="lg:col-span-4 lg:text-end">
+            <a
+              href="/consultation"
+              class="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-6 py-2.5 text-sm font-semibold text-ink-inverse hover:bg-primary-hover"
+            >
+              درخواست جلسه آنلاین
+            </a>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker="هماهنگی مراجعه حضوری"
+    title="پیش از مراجعه، زمان جلسه خود را هماهنگ کنید"
+    description="برای اطمینان از حضور وکیل متخصص مرتبط با پرونده و رعایت حریم خصوصی جلسات، پذیرش صرفاً با تعیین وقت قبلی انجام می‌شود."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="صفحه تماس با ما"
+    secondaryHref="/contact"
+  />
+</PublicLayout>

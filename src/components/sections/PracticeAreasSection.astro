@@ -1,24 +1,31 @@
 ---
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import PracticeAreaCard from '@/components/cards/PracticeAreaCard.astro';
-import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
+import { getPublishedPracticeAreas } from '@/lib/content';
+
+const practiceAreas = getPublishedPracticeAreas();
 ---
 
-<section id="practice-areas" class="section-band border-b border-border bg-surface-subtle">
+<section class="section-band border-b border-border bg-canvas" data-reveal>
   <Container>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
         kicker="حوزه‌های تخصصی"
-        title="پوشش تخصصی مسائل حقوقی کسب‌وکارها و اشخاص"
-        description="ساختار خدمات در شش حوزه اصلی دسته‌بندی شده است تا هر پرونده با تمرکز تخصصی و مستند بررسی شود."
+        title="پوشش متمرکز مسائل حقوقی، بازرگانی و قراردادی"
+        description="خدمات موسسه در شش دپارتمان تخصصی ساختاردهی شده است تا هر موضوع توسط وکیل متمرکز بر همان حوزه بررسی و راهبری شود."
       />
-      <SecondaryButton href="/practice-areas">مشاهده همه حوزه‌ها</SecondaryButton>
+      <a
+        href="/practice-areas"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+      >
+        <span>مشاهده فهرست کامل حوزه‌ها</span>
+        <span aria-hidden="true">←</span>
+      </a>
     </div>
 
-    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {PRACTICE_AREAS_PREVIEW.map((area) => (
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-stagger>
+      {practiceAreas.map((area) => (
         <PracticeAreaCard area={area} />
       ))}
     </div>

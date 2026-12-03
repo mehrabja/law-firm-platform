@@ -1,36 +1,66 @@
 ---
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import HeroSection from '@/components/sections/HeroSection.astro';
-import FirmIntroSection from '@/components/sections/FirmIntroSection.astro';
 import PracticeAreasSection from '@/components/sections/PracticeAreasSection.astro';
+import FirmIntroSection from '@/components/sections/FirmIntroSection.astro';
+import TrustPrinciplesSection from '@/components/sections/TrustPrinciplesSection.astro';
 import LawyersPreviewSection from '@/components/sections/LawyersPreviewSection.astro';
+import CredentialsPlaceholderBand from '@/components/sections/CredentialsPlaceholderBand.astro';
+import ProcessTimeline from '@/components/sections/ProcessTimeline.astro';
 import ArticlesPreviewSection from '@/components/sections/ArticlesPreviewSection.astro';
 import BlogAndVideosSection from '@/components/sections/BlogAndVideosSection.astro';
+import PracticeFeatureSpotlight from '@/components/sections/PracticeFeatureSpotlight.astro';
 import FaqPreviewSection from '@/components/sections/FaqPreviewSection.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { FINAL_CTA_CONTENT } from '@/data/homepage';
+import { CONSULTATION_CTA } from '@/data/homepage';
 import { SITE_CONFIG } from '@/data/site';
 ---
 
 <PublicLayout
-  title={`${SITE_CONFIG.brandName} | مشاوره حقوقی و وکالت تخصصی`}
+  title={`${SITE_CONFIG.brandName} | مشاوره حقوقی، تنظیم قراردادها و وکالت تخصصی`}
   description={SITE_CONFIG.tagline}
 >
+  <!-- 1-2. Art-Directed Hero + Firm Statement Band -->
   <HeroSection />
-  <FirmIntroSection />
+
+  <!-- 3. Featured Practice Areas Overview -->
   <PracticeAreasSection />
+
+  <!-- 4-5. About the Firm + Professional Approach -->
+  <FirmIntroSection />
+
+  <!-- 6. Why Choose This Firm -->
+  <TrustPrinciplesSection />
+
+  <!-- 7. Lawyer / Team Introduction -->
   <LawyersPreviewSection />
+
+  <!-- 8. Honest Credentials Placeholder Band (Zero Fabricated Claims) -->
+  <CredentialsPlaceholderBand />
+
+  <!-- 9. Multi-Step Legal Service Process Timeline -->
+  <ProcessTimeline />
+
+  <!-- 10. Featured Legal Articles -->
   <ArticlesPreviewSection />
+
+  <!-- 11-12. Latest Blog Posts + Educational Video Preview -->
   <BlogAndVideosSection />
+
+  <!-- 13. Practice-Area Deep Feature Spotlight -->
+  <PracticeFeatureSpotlight />
+
+  <!-- 14. FAQ Preview -->
   <FaqPreviewSection />
+
+  <!-- 15. Consultation CTA (Footer = 16 in PublicLayout) -->
   <CTASection
-    id="consultation"
-    kicker={FINAL_CTA_CONTENT.kicker}
-    title={FINAL_CTA_CONTENT.title}
-    description={FINAL_CTA_CONTENT.description}
-    primaryLabel={FINAL_CTA_CONTENT.primaryAction.label}
-    primaryHref={FINAL_CTA_CONTENT.primaryAction.href}
-    secondaryLabel={FINAL_CTA_CONTENT.secondaryAction.label}
-    secondaryHref={FINAL_CTA_CONTENT.secondaryAction.href}
+    kicker={CONSULTATION_CTA.kicker}
+    title={CONSULTATION_CTA.title}
+    description={CONSULTATION_CTA.description}
+    primaryLabel={CONSULTATION_CTA.primaryLabel}
+    primaryHref={CONSULTATION_CTA.primaryHref}
+    secondaryLabel={CONSULTATION_CTA.secondaryLabel}
+    secondaryHref={CONSULTATION_CTA.secondaryHref}
   />
 </PublicLayout>

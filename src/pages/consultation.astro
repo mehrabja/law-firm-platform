@@ -1,0 +1,75 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import ConsultationFormPreview from '@/components/conversion/ConsultationFormPreview.astro';
+import { SITE_CONFIG } from '@/data/site';
+---
+
+<PublicLayout
+  title={`درخواست مشاوره حقوقی | ${SITE_CONFIG.brandName}`}
+  description="فرم پیش‌نمایش درخواست مشاوره تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+>
+  <PageHero
+    tone="navy"
+    kicker="هماهنگی جلسه تخصصی"
+    title="درخواست مشاوره حقوقی"
+    description="مشخصات تماس و خلاصه‌ای کوتاه و غیرمحرمانه از موضوع خود را وارد کنید تا ساختار اعتبارسنجی فرم را بررسی نمایید. اتصال سرورلس ثبت درخواست در فاز ۹ انجام خواهد شد."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'درخواست مشاوره' },
+    ]}
+  />
+
+  <section class="section-band bg-canvas">
+    <Container>
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <!-- Main Form Column -->
+        <div class="lg:col-span-8">
+          <ConsultationFormPreview />
+        </div>
+
+        <!-- Expectations & Confidentiality Sidebar -->
+        <aside class="space-y-6 lg:col-span-4">
+          <div class="border border-border bg-surface p-6 sm:p-7">
+            <p class="text-xs font-semibold tracking-wide text-accent">پس از ثبت درخواست چه رخ می‌دهد؟</p>
+            <h2 class="mt-2 text-lg font-bold text-ink">فرآیند رسمی هماهنگی جلسه</h2>
+            <ol class="mt-4 space-y-4 text-sm leading-7 text-ink-secondary">
+              <li class="flex items-start gap-3">
+                <span class="tabular-nums text-xs font-bold text-accent">۰۱</span>
+                <span>بررسی اولیه موضوع توسط دبیرخانه و کنترل عدم تعارض منافع.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="tabular-nums text-xs font-bold text-accent">۰۲</span>
+                <span>تماس هماهنگی جهت تعیین زمان جلسه حضوری، تلفنی یا آنلاین با وکیل مرتبط.</span>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="tabular-nums text-xs font-bold text-accent">۰۳</span>
+                <span>ارزیابی مستندات در جلسه مشاوره و ارائه نقشه اقدام شفاف.</span>
+              </li>
+            </ol>
+          </div>
+
+          <div class="border border-border bg-surface-subtle p-6 sm:p-7">
+            <h3 class="text-base font-bold text-primary">راه‌های تماس مستقیم (نمونه)</h3>
+            <div class="mt-4 space-y-3 text-sm text-ink-secondary">
+              <p>
+                <span class="text-ink-muted">تلفن: </span>
+                <a href={SITE_CONFIG.contact.phoneHref} class="bidi-ltr font-medium text-ink hover:text-primary">
+                  {SITE_CONFIG.contact.phoneDisplay}
+                </a>
+              </p>
+              <p>
+                <span class="text-ink-muted">ایمیل: </span>
+                <a href={`mailto:${SITE_CONFIG.contact.email}`} class="bidi-ltr font-medium text-ink hover:text-primary">
+                  {SITE_CONFIG.contact.email}
+                </a>
+              </p>
+              <p class="text-xs leading-6 text-ink-muted">{SITE_CONFIG.contact.hours}</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </Container>
+  </section>
+</PublicLayout>

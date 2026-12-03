@@ -1,0 +1,92 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import FAQAccordion from '@/components/common/FAQAccordion.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { FAQ_GROUPS } from '@/data/faqs';
+import { SITE_CONFIG } from '@/data/site';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+---
+
+<PublicLayout
+  title={`پرسش‌های متداول حقوقی | ${SITE_CONFIG.brandName}`}
+  description="پاسخ به پرسش‌های پرتکرار درباره فرآیند مشاوره، محرمانگی، حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+>
+  <PageHero
+    tone="subtle"
+    kicker="راهنمای مراجعین"
+    title="پرسش‌های متداول حقوقی و فرآیند مشاوره"
+    description="پاسخ‌های زیر صرفاً جنبه اطلاع‌رسانی عمومی دارند و برای آشنایی اولیه با روند مشاوره و مفاهیم پرتکرار حوزه‌های تخصصی تهیه شده‌اند."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'پرسش‌های متداول' },
+    ]}
+  />
+
+  <section class="section-band bg-canvas" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <!-- Sticky Topic Navigation -->
+        <aside class="lg:col-span-4">
+          <nav
+            aria-label="فهرست موضوعات پرسش‌های متداول"
+            class="border border-border bg-surface p-6 lg:sticky lg:top-24"
+          >
+            <p class="border-b border-border pb-3 text-xs font-semibold tracking-wide text-accent">
+              دسته‌بندی پرسش‌ها
+            </p>
+            <ol class="mt-4 space-y-3">
+              {FAQ_GROUPS.map((group, idx) => (
+                <li>
+                  <a
+                    href={`#${group.slug}`}
+                    class="flex items-baseline gap-3 text-sm font-medium text-ink-secondary hover:text-primary"
+                  >
+                    <span class="tabular-nums text-xs font-semibold text-accent">
+                      {formatEditorialIndexFa(idx + 1)}
+                    </span>
+                    <span>{group.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+
+            <div class="mt-6 border-t border-border pt-5 text-xs leading-7 text-ink-muted">
+              <p class="font-semibold text-primary">یادآوری سلب مسئولیت</p>
+              <p class="mt-1">
+                پاسخ به پرسش‌های عمومی جایگزین ارزیابی حقوقی اختصاصی پرونده شما نیست.
+              </p>
+            </div>
+          </nav>
+        </aside>
+
+        <!-- Grouped Accordions -->
+        <div class="space-y-14 lg:col-span-8">
+          {FAQ_GROUPS.map((group, idx) => (
+            <section id={group.slug} class="scroll-mt-28 space-y-5">
+              <div class="space-y-2">
+                <p class="tabular-nums text-xs font-semibold text-accent">
+                  بخش {formatEditorialIndexFa(idx + 1)}
+                </p>
+                <h2 class="text-xl font-bold text-ink sm:text-2xl">{group.title}</h2>
+                <p class="text-sm leading-7 text-ink-secondary">{group.description}</p>
+              </div>
+              <FAQAccordion items={group.items} defaultOpenFirst={idx === 0} />
+            </section>
+          ))}
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <CTASection
+    kicker="پاسخ اختصاصی به موضوع شما"
+    title="پرسش شما در میان موارد بالا نبود؟"
+    description="برای دریافت راهنمایی دقیق متناسب با جزئیات قرارداد یا پرونده خود، می‌توانید درخواست مشاوره ثبت کنید."
+    primaryLabel="ثبت درخواست مشاوره"
+    primaryHref="/consultation"
+    secondaryLabel="تماس با دفتر موسسه"
+    secondaryHref="/contact"
+  />
+</PublicLayout>

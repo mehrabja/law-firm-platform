@@ -7,13 +7,23 @@ export interface Props {
   title?: string;
   description?: string;
   noIndex?: boolean;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  canonicalPath?: string;
 }
 
-const { title, description, noIndex } = Astro.props;
+const { title, description, noIndex, ogType, ogImage, canonicalPath } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
-<BaseLayout title={title} description={description} noIndex={noIndex}>
+<BaseLayout
+  title={title}
+  description={description}
+  noIndex={noIndex}
+  ogType={ogType}
+  ogImage={ogImage}
+  canonicalPath={canonicalPath}
+>
   <div class="flex min-h-dvh flex-col">
     <SiteHeader currentPath={currentPath} />
     <main id="main-content" class="flex-1" tabindex="-1">

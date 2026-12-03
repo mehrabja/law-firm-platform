@@ -1,0 +1,118 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import PageHero from '@/components/common/PageHero.astro';
+import Container from '@/components/common/Container.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import PracticeAreaCard from '@/components/cards/PracticeAreaCard.astro';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import ProcessTimeline from '@/components/sections/ProcessTimeline.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { CONSULTATION_CTA } from '@/data/homepage';
+import { SITE_CONFIG } from '@/data/site';
+import { getPublishedPracticeAreas } from '@/lib/content';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+const practiceAreas = getPublishedPracticeAreas();
+const [marqueeArea, ...otherAreas] = practiceAreas;
+---
+
+<PublicLayout
+  title={`حوزه‌های تخصصی | ${SITE_CONFIG.brandName}`}
+  description="فهرست حوزه‌های تخصصی مشاوره حقوقی، تنظیم قراردادها، داوری تجاری، دعاوی مدنی، املاک و مالکیت فکری در موسسه حقوقی میزان."
+>
+  <PageHero
+    tone="navy"
+    kicker="دپارتمان‌های تخصصی"
+    title="خدمات حقوقی ساختاریافته برای بنگاه‌ها، معاملات و دعاوی تخصصی"
+    description="هر حوزه تخصصی توسط تیم متمرکز بر همان شاخه از حقوق بررسی می‌شود؛ از طراحی قراردادهای کلان و حاکمیت شرکتی تا داوری، دعاوی ملکی و مالکیت فکری."
+    breadcrumbs={[
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'حوزه‌های تخصصی' },
+    ]}
+  >
+    <div slot="aside" class="border border-border-inverse bg-white/[0.04] p-5 text-xs leading-7 text-ink-inverse-secondary">
+      <p class="font-semibold text-accent-gold">راهنمای انتخاب حوزه</p>
+      <p class="mt-1">
+        در صورتی که موضوع شما ترکیبی از چند حوزه است (مانند قرارداد شرکتی همراه با شرط داوری)، تیم‌های مرتبط به‌صورت مشترک پرونده را بررسی می‌کنند.
+      </p>
+    </div>
+  </PageHero>
+
+  <!-- Featured Marquee Practice Area -->
+  {marqueeArea && (
+    <section class="section-band border-b border-border bg-canvas" data-reveal>
+      <Container>
+        <div class="grid grid-cols-1 overflow-hidden border border-border bg-surface lg:grid-cols-12">
+          <div class="aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-full">
+            <MediaFrame
+              media={marqueeArea.cover}
+              widths={[600, 1000]}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              eager
+              class="h-full w-full"
+            />
+          </div>
+          <div class="flex flex-col justify-between gap-6 p-7 sm:p-10 lg:col-span-6 lg:p-12">
+            <div class="space-y-4">
+              <div class="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+                <span class="tabular-nums text-xs font-semibold text-accent">
+                  {formatEditorialIndexFa(marqueeArea.index)} · حوزه محوری
+                </span>
+                <span class="font-latin text-xs text-ink-muted bidi-ltr">
+                  {marqueeArea.englishSubtitle}
+                </span>
+              </div>
+              <h2 class="text-ink">{marqueeArea.title}</h2>
+              <p class="text-sm leading-8 text-ink-secondary sm:text-base">{marqueeArea.intro}</p>
+              <ul class="space-y-2 pt-2 text-sm leading-7 text-ink">
+                {marqueeArea.scopeOfServices.slice(0, 3).map((item) => (
+                  <li class="flex items-start gap-2.5">
+                    <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <PrimaryButton href={`/practice-areas/${marqueeArea.slug}`}>
+                مشاهده صفحه کامل {marqueeArea.title}
+              </PrimaryButton>
+            </div>
+          </div>
+        </div>
+      </Container>
+    </section>
+  )}
+
+  <!-- Remaining Practice Areas Directory -->
+  <section class="section-band bg-canvas" data-reveal>
+    <Container>
+      <div class="mb-12 max-w-3xl">
+        <SectionHeading
+          kicker="سایر دپارتمان‌های تخصصی"
+          title="فهرست کامل حوزه‌های خدمات حقوقی"
+          description="با انتخاب هر حوزه می‌توانید دامنه خدمات، مصادیق پرونده‌ها، رویکرد موسسه و مقالات مرتبط با آن را مطالعه کنید."
+        />
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-stagger>
+        {otherAreas.map((area) => (
+          <PracticeAreaCard area={area} />
+        ))}
+      </div>
+    </Container>
+  </section>
+
+  <ProcessTimeline />
+
+  <CTASection
+    kicker={CONSULTATION_CTA.kicker}
+    title={CONSULTATION_CTA.title}
+    description={CONSULTATION_CTA.description}
+    primaryLabel={CONSULTATION_CTA.primaryLabel}
+    primaryHref={CONSULTATION_CTA.primaryHref}
+    secondaryLabel={CONSULTATION_CTA.secondaryLabel}
+    secondaryHref={CONSULTATION_CTA.secondaryHref}
+  />
+</PublicLayout>

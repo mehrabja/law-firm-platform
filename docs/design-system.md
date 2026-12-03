@@ -91,3 +91,18 @@ All public components are pure `.astro` files shipping zero React runtime to pub
 15. **`ArticleCard.astro`** — Supports both full-width 12-column featured lead layout (`featured={true}`) and standard 4:3 editorial grid layout.
 16. **`BlogCard.astro`** — Typographic hairline-divided note card preventing repetitive boxed-card fatigue.
 17. **`VideoCard.astro`** — 16:9 poster card with measured contrast scrim, centered play affordance, category/duration bar, and Mux-ready placeholder structure.
+
+---
+
+## 5. Phase 3 Extended Editorial, Content, Media & Conversion Catalog
+
+In Phase 3, the component system expanded while preserving zero React hydration on public pages:
+
+- **Page Composition & Sections:** `PageHero.astro`, `ProcessTimeline.astro`, `CredentialsPlaceholderBand.astro`, `PracticeFeatureSpotlight.astro`, `TrustPrinciplesSection.astro`.
+- **Content & Reading (`src/components/content/`):** `RichTextBody.astro` (safe structured block renderer), `ArticleTableOfContents.astro` (sticky Persian TOC), `AuthorProfileBox.astro`, `ArchiveFilterBar.astro` (progressively enhanced live search, category/tag filter controls, load-more).
+- **Media & Placeholders (`src/components/media/`):** `MediaFrame.astro` (`astro:assets` `<Image />` optimizer with `EditorialPlate` fallback), `EditorialPlate.astro` (restrained institutional architectural plates), `VideoPlayerPlaceholder.astro` (Mux Phase 8 replaceable preview frame).
+- **Conversion (`src/components/conversion/`):** `ConsultationFormPreview.astro` (7-field accessible Persian validation preview, zero transmission/fake success), `OfficeCard.astro`.
+
+### Motion-Ready Attributes (Phase 10 GSAP Preparation)
+Key editorial elements expose semantic `data-reveal`, `data-stagger`, `data-parallax`, `data-image-reveal`, and `data-hero-title` hooks. No animation library is installed in Phase 3, and all elements render visibly without JavaScript or under `prefers-reduced-motion: reduce`.
+
