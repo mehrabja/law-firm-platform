@@ -1,0 +1,6 @@
+{
+  "name": "Persian Law Firm Web Platform",
+  "description": "Production-oriented Persian RTL law firm website and custom CMS built with Astro, React Admin, Supabase, Netlify, and Mux.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
