@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Scale } from 'lucide-react';
 import {
-  createPublicSupabaseClient,
   hasPublicSupabaseConfig,
   type TypedSupabaseClient,
 } from '@/lib/supabase/client';
+import {
+  AdminAuthClientManager,
+  createBrowserAuthClient,
+  verifyServerAuthenticatedUser,
+} from './authClientManager';
 import { mapAuthErrorToPersian } from './authUtils';
 import {
   ADMIN_BASE_PATH,
@@ -52,21 +56,12 @@ function writeRememberPreference(remember: boolean): void {
   }
 }
 
-function getBrowserStorage(remember: boolean): Storage | undefined {
-  if (typeof window === 'undefined') {
-    return undefined;
-  }
-  try {
-    return remember ? window.localStorage : window.sessionStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 export function AdminApp() {
   const isConfigured = hasPublicSupabaseConfig();
 
-  const clientRef = useRef<TypedSupabaseClient | null>(null);
+  const managerRef = useRef<AdminAuthClientManager<TypedSupabaseClient> | null>(null);
+  const authSequenceRef = useRef(0);
+
   const [authState, setAuthState] = useState<AdminBootstrapState>(() =>
     isConfigured ? { status: 'loading' } : { status: 'unconfigured' },
   );
@@ -85,36 +80,42 @@ export function AdminApp() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [sectionError, setSectionError] = useState<string | null>(null);
 
-  const getOrCreateClient = useCallback((remember?: boolean): TypedSupabaseClient => {
-    const useRemember = remember ?? readRememberPreference();
-    if (!clientRef.current || remember !== undefined) {
-      clientRef.current = createPublicSupabaseClient({
-        persistSession: true,
-        storage: getBrowserStorage(useRemember),
-      });
-    }
-    return clientRef.current;
+  const clearDashboardData = useCallback(() => {
+    setOverview(null);
+    setOverviewError(null);
+    setSectionPreview(null);
+    setSectionError(null);
   }, []);
 
   const handleExpiredSession = useCallback(async () => {
-    try {
-      await clientRef.current?.auth.signOut();
-    } catch {
-      // Ignore sign-out errors during expired-session cleanup.
-    }
-    setOverview(null);
-    setSectionPreview(null);
+    authSequenceRef.current += 1;
+    await managerRef.current?.signOutActive();
+    clearDashboardData();
     setAuthState({
       status: 'unauthenticated',
       notice: 'نشست کاربری شما منقضی شده است. برای ادامه فعالیت لطفاً دوباره وارد شوید.',
     });
-  }, []);
+  }, [clearDashboardData]);
 
-  const hydrateUserProfile = useCallback(
-    async (client: TypedSupabaseClient, userId: string, fallbackEmail: string) => {
+  const hydrateVerifiedUser = useCallback(
+    async (
+      client: TypedSupabaseClient,
+      userId: string,
+      fallbackEmail: string,
+      generation: number,
+      sequence: number,
+    ) => {
       try {
         const profile = await fetchAdminProfile(client, userId);
+        if (
+          !managerRef.current?.isCurrentGeneration(generation) ||
+          authSequenceRef.current !== sequence
+        ) {
+          return;
+        }
+
         if (!profile) {
+          clearDashboardData();
           setAuthState({
             status: 'inactive_account',
             email: fallbackEmail,
@@ -122,7 +123,9 @@ export function AdminApp() {
           });
           return;
         }
+
         if (!profile.isActive) {
+          clearDashboardData();
           setAuthState({
             status: 'inactive_account',
             email: profile.email,
@@ -130,19 +133,83 @@ export function AdminApp() {
           });
           return;
         }
+
         setAuthState({ status: 'authenticated', profile });
       } catch (error) {
+        if (
+          !managerRef.current?.isCurrentGeneration(generation) ||
+          authSequenceRef.current !== sequence
+        ) {
+          return;
+        }
+
         if (error instanceof AdminSessionExpiredError) {
           await handleExpiredSession();
           return;
         }
+
+        await managerRef.current?.signOutActive();
+        clearDashboardData();
         setAuthState({
           status: 'unauthenticated',
           notice: mapAuthErrorToPersian(error),
         });
       }
     },
-    [handleExpiredSession],
+    [clearDashboardData, handleExpiredSession],
+  );
+
+  const verifyAndHydrateSession = useCallback(
+    async (client: TypedSupabaseClient, generation: number) => {
+      const sequence = ++authSequenceRef.current;
+
+      try {
+        const verification = await verifyServerAuthenticatedUser(client);
+        if (
+          !managerRef.current?.isCurrentGeneration(generation) ||
+          authSequenceRef.current !== sequence
+        ) {
+          return;
+        }
+
+        if (verification.status === 'none') {
+          clearDashboardData();
+          setAuthState({ status: 'unauthenticated' });
+          return;
+        }
+
+        if (verification.status === 'invalid') {
+          clearDashboardData();
+          setAuthState({
+            status: 'unauthenticated',
+            notice: verification.message,
+          });
+          return;
+        }
+
+        await hydrateVerifiedUser(
+          client,
+          verification.user.id,
+          verification.user.email ?? '',
+          generation,
+          sequence,
+        );
+      } catch (error) {
+        if (
+          !managerRef.current?.isCurrentGeneration(generation) ||
+          authSequenceRef.current !== sequence
+        ) {
+          return;
+        }
+        await managerRef.current?.signOutActive();
+        clearDashboardData();
+        setAuthState({
+          status: 'unauthenticated',
+          notice: mapAuthErrorToPersian(error),
+        });
+      }
+    },
+    [clearDashboardData, hydrateVerifiedUser],
   );
 
   // Sync URL ?section=... on browser Back / Forward
@@ -155,102 +222,90 @@ export function AdminApp() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Bootstrap Supabase session + listen to auth state changes
+  // Single authoritative client manager lifecycle + server-validated session bootstrap
   useEffect(() => {
     if (!isConfigured) {
       setAuthState({ status: 'unconfigured' });
       return;
     }
 
-    let cancelled = false;
-    const client = getOrCreateClient();
-
-    async function bootstrap() {
-      try {
-        const { data, error } = await client.auth.getSession();
-        if (cancelled) return;
-        if (error) {
-          setAuthState({
-            status: 'unauthenticated',
-            notice: mapAuthErrorToPersian(error),
-          });
+    const manager = new AdminAuthClientManager<TypedSupabaseClient>(
+      createBrowserAuthClient,
+      (event, session, activeClient, generation) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          authSequenceRef.current += 1;
+          clearDashboardData();
+          setAuthState({ status: 'recovery' });
           return;
         }
-        const session = data.session;
-        if (!session?.user) {
-          setAuthState({ status: 'unauthenticated' });
+
+        if (event === 'SIGNED_OUT' || !session?.user) {
+          authSequenceRef.current += 1;
+          clearDashboardData();
+          setAuthState((prev) =>
+            prev.status === 'unauthenticated' && prev.notice
+              ? prev
+              : { status: 'unauthenticated' },
+          );
           return;
         }
-        await hydrateUserProfile(client, session.user.id, session.user.email ?? '');
-      } catch (error) {
-        if (cancelled) return;
-        setAuthState({
-          status: 'unauthenticated',
-          notice: mapAuthErrorToPersian(error),
-        });
-      }
-    }
 
-    void bootstrap();
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+          void verifyAndHydrateSession(activeClient, generation);
+        }
+      },
+    );
 
-    const { data: subscription } = client.auth.onAuthStateChange((event, session) => {
-      if (cancelled) return;
-
-      if (event === 'PASSWORD_RECOVERY') {
-        setAuthState({ status: 'recovery' });
-        return;
-      }
-
-      if (event === 'SIGNED_OUT' || !session?.user) {
-        setOverview(null);
-        setSectionPreview(null);
-        setAuthState((prev) =>
-          prev.status === 'unauthenticated' && prev.notice
-            ? prev
-            : { status: 'unauthenticated' },
-        );
-        return;
-      }
-
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        void hydrateUserProfile(client, session.user.id, session.user.email ?? '');
-      }
-    });
+    managerRef.current = manager;
+    const { client, generation } = manager.ensureClient(readRememberPreference());
+    void verifyAndHydrateSession(client, generation);
 
     return () => {
-      cancelled = true;
-      subscription.subscription.unsubscribe();
+      authSequenceRef.current += 1;
+      manager.dispose();
+      if (managerRef.current === manager) {
+        managerRef.current = null;
+      }
     };
-  }, [getOrCreateClient, hydrateUserProfile, isConfigured]);
+  }, [clearDashboardData, isConfigured, verifyAndHydrateSession]);
 
   const loadOverview = useCallback(async () => {
-    if (authState.status !== 'authenticated' || !clientRef.current) {
+    const activeClient = managerRef.current?.getActiveClient();
+    const generation = managerRef.current?.getGeneration() ?? -1;
+    if (authState.status !== 'authenticated' || !activeClient) {
       return;
     }
     setOverviewLoading(true);
     setOverviewError(null);
     try {
-      const result = await fetchDashboardOverview(
-        clientRef.current,
-        authState.profile.role,
-      );
+      const result = await fetchDashboardOverview(activeClient, authState.profile);
+      if (!managerRef.current?.isCurrentGeneration(generation)) {
+        return;
+      }
       setOverview(result);
     } catch (error) {
+      if (!managerRef.current?.isCurrentGeneration(generation)) {
+        return;
+      }
       if (error instanceof AdminSessionExpiredError) {
         await handleExpiredSession();
         return;
       }
       setOverviewError(mapAuthErrorToPersian(error));
     } finally {
-      setOverviewLoading(false);
+      if (managerRef.current?.isCurrentGeneration(generation)) {
+        setOverviewLoading(false);
+      }
     }
   }, [authState, handleExpiredSession]);
 
   const loadSectionData = useCallback(
     async (section: AdminSectionId) => {
+      const activeClient = managerRef.current?.getActiveClient();
+      const generation = managerRef.current?.getGeneration() ?? -1;
       if (
         authState.status !== 'authenticated' ||
-        !clientRef.current ||
+        !activeClient ||
         section === 'dashboard' ||
         !canRoleAccessSection(authState.profile.role, section)
       ) {
@@ -259,16 +314,28 @@ export function AdminApp() {
       setSectionLoading(true);
       setSectionError(null);
       try {
-        const result = await fetchSectionPreview(clientRef.current, section);
+        const result = await fetchSectionPreview(
+          activeClient,
+          section,
+          authState.profile,
+        );
+        if (!managerRef.current?.isCurrentGeneration(generation)) {
+          return;
+        }
         setSectionPreview(result);
       } catch (error) {
+        if (!managerRef.current?.isCurrentGeneration(generation)) {
+          return;
+        }
         if (error instanceof AdminSessionExpiredError) {
           await handleExpiredSession();
           return;
         }
         setSectionError(mapAuthErrorToPersian(error));
       } finally {
-        setSectionLoading(false);
+        if (managerRef.current?.isCurrentGeneration(generation)) {
+          setSectionLoading(false);
+        }
       }
     },
     [authState, handleExpiredSession],
@@ -295,7 +362,10 @@ export function AdminApp() {
   function handleSelectSection(section: AdminSectionId) {
     setActiveSection(section);
     const nextUrl = buildAdminSectionUrl(section);
-    if (typeof window !== 'undefined' && window.location.pathname + window.location.search !== nextUrl) {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname + window.location.search !== nextUrl
+    ) {
       window.history.pushState({ section }, '', nextUrl);
     }
   }
@@ -305,8 +375,23 @@ export function AdminApp() {
     readonly password: string;
     readonly rememberSession: boolean;
   }) {
+    const manager = managerRef.current;
+    if (!manager) {
+      throw new Error('Auth client manager is not initialized.');
+    }
+
     writeRememberPreference(credentials.rememberSession);
-    const client = getOrCreateClient(credentials.rememberSession);
+
+    // If storage preference changed, sign out stale tokens on the old client first
+    // before switching so AdminAuthClientManager cleanly unsubscribes & replaces it.
+    if (
+      manager.getRememberSession() !== null &&
+      manager.getRememberSession() !== credentials.rememberSession
+    ) {
+      await manager.signOutActive();
+    }
+
+    const { client, generation } = manager.ensureClient(credentials.rememberSession);
 
     const { data, error } = await client.auth.signInWithPassword({
       email: credentials.email,
@@ -317,13 +402,19 @@ export function AdminApp() {
       throw error;
     }
 
-    if (data.user) {
-      await hydrateUserProfile(client, data.user.id, data.user.email ?? credentials.email);
+    if (!data.user || !data.session) {
+      throw new Error('Invalid login credentials');
     }
+
+    await verifyAndHydrateSession(client, generation);
   }
 
   async function handleRequestPasswordReset(email: string) {
-    const client = getOrCreateClient();
+    const manager = managerRef.current;
+    if (!manager) {
+      throw new Error('Auth client manager is not initialized.');
+    }
+    const { client } = manager.ensureClient(readRememberPreference());
     const redirectTo =
       typeof window !== 'undefined'
         ? `${window.location.origin}${ADMIN_BASE_PATH}`
@@ -339,12 +430,17 @@ export function AdminApp() {
   }
 
   async function handleUpdateRecoveredPassword(newPassword: string) {
-    const client = getOrCreateClient();
+    const manager = managerRef.current;
+    if (!manager) {
+      throw new Error('Auth client manager is not initialized.');
+    }
+    const { client } = manager.ensureClient(readRememberPreference());
     const { error } = await client.auth.updateUser({ password: newPassword });
     if (error) {
       throw error;
     }
-    await client.auth.signOut();
+    await manager.signOutActive();
+    clearDashboardData();
     setAuthState({
       status: 'unauthenticated',
       notice: 'رمز عبور جدید با موفقیت ثبت شد. اکنون با رمز عبور تازه وارد شوید.',
@@ -352,13 +448,9 @@ export function AdminApp() {
   }
 
   async function handleSignOut() {
-    try {
-      await clientRef.current?.auth.signOut();
-    } catch {
-      // Clear local dashboard state even if network signOut fails.
-    }
-    setOverview(null);
-    setSectionPreview(null);
+    authSequenceRef.current += 1;
+    await managerRef.current?.signOutActive();
+    clearDashboardData();
     setAuthState({ status: 'unauthenticated' });
   }
 
@@ -378,7 +470,7 @@ export function AdminApp() {
         </div>
         <div className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-          <span>در حال بررسی نشست کاربری...</span>
+          <span>در حال بررسی و اعتبارسنجی نشست کاربری...</span>
         </div>
       </div>
     );

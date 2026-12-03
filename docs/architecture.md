@@ -69,7 +69,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-03-report.md
 │   ├── phase-04-report.md
 │   ├── phase-04-1-security-corrections-report.md
-│   └── phase-05-report.md
+│   ├── phase-05-report.md
+│   └── phase-05-1-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
 ├── supabase/                       # Phase 4/4.1/4.1.1 forward-only SQL migrations (001-006), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
@@ -94,7 +95,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   └── sections/               # HeroSection, FirmIntroSection, PracticeAreasSection, TrustPrinciplesSection, LawyersPreviewSection, CredentialsPlaceholderBand, ProcessTimeline, ArticlesPreviewSection, BlogAndVideosSection, PracticeFeatureSpotlight, FaqPreviewSection
     ├── data/                       # Centralized typed CMS-ready demo datasets (site, homepage, taxonomies, practiceAreas, lawyers, articles, blogPosts, videos, faqs, offices, testimonials)
     ├── lib/                        # config.ts, content.ts, contentUtils.ts, formatters.ts, focusTrap.ts, supabase/{env,client,server}.ts + unit/security tests
-    ├── admin/                      # Isolated React 19 admin app (AdminApp, types, config, authUtils, dashboardData, components/*, admin.test.ts)
+    ├── admin/                      # Isolated React 19 admin app (AdminApp, authClientManager, types, config, authUtils, dashboardData, components/*, admin.test.ts)
     └── pages/                      # 42 static public pages + isolated /admin/index.astro (noindex, client:only="react")
 ```
 

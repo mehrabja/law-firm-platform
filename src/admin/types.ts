@@ -52,7 +52,22 @@ export interface AdminUserProfile {
   readonly role: AppRole;
   readonly isActive: boolean;
   readonly avatarUrl: string | null;
+  /**
+   * Linked row ID in `public.lawyers` where `lawyers.profile_id = profiles.id`.
+   * Resolved for `lawyer` role to enforce schema-accurate ownership scoping.
+   */
+  readonly lawyerId: string | null;
 }
+
+/**
+ * Explicit metric state guaranteeing that query errors, permission denials,
+ * or missing count headers are NEVER silently rendered as zero (`0`).
+ */
+export type MetricState =
+  | { readonly status: 'ok'; readonly value: number }
+  | { readonly status: 'restricted'; readonly reason: string }
+  | { readonly status: 'error'; readonly message: string }
+  | { readonly status: 'unknown'; readonly reason: string };
 
 export interface ActivityFeedItem {
   readonly id: string;
@@ -73,16 +88,18 @@ export interface AdminNotificationItem {
 }
 
 export interface DashboardOverviewData {
-  readonly publishedArticlesCount: number;
-  readonly draftArticlesCount: number;
-  readonly blogPostsCount: number;
-  readonly publishedVideosCount: number;
-  readonly pendingReviewsCount: number;
-  readonly consultationRequestsCount: number | null;
-  readonly newConsultationRequestsCount: number | null;
+  readonly publishedArticles: MetricState;
+  readonly draftArticles: MetricState;
+  readonly blogPosts: MetricState;
+  readonly publishedVideos: MetricState;
+  readonly pendingReviews: MetricState;
+  readonly consultationRequests: MetricState;
+  readonly newConsultationRequests: MetricState;
   readonly activities: readonly ActivityFeedItem[];
+  readonly activitiesError: string | null;
   readonly activitySource: 'audit_log' | 'content_updates';
   readonly notifications: readonly AdminNotificationItem[];
+  readonly hasPartialErrors: boolean;
   readonly fetchedAt: string;
 }
 
@@ -96,8 +113,9 @@ export interface SectionPreviewRecord {
 }
 
 export interface SectionPreviewData {
-  readonly totalCount: number;
+  readonly totalCount: MetricState;
   readonly records: readonly SectionPreviewRecord[];
+  readonly scopeNotice?: string;
   readonly fetchedAt: string;
 }
 

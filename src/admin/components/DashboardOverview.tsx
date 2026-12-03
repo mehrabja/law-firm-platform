@@ -20,6 +20,7 @@ import type {
   AdminSectionId,
   AdminUserProfile,
   DashboardOverviewData,
+  MetricState,
 } from '../types';
 
 interface DashboardOverviewProps {
@@ -31,6 +32,56 @@ interface DashboardOverviewProps {
   readonly onSelectSection: (section: AdminSectionId) => void;
 }
 
+function formatMetricDisplay(
+  metric: MetricState | undefined,
+  defaultHelper: string,
+): {
+  readonly displayValue: string;
+  readonly helperText: string;
+  readonly tone: 'default' | 'accent' | 'muted' | 'error';
+  readonly interactive: boolean;
+} {
+  if (!metric) {
+    return {
+      displayValue: '—',
+      helperText: defaultHelper,
+      tone: 'muted',
+      interactive: false,
+    };
+  }
+
+  switch (metric.status) {
+    case 'ok':
+      return {
+        displayValue: toPersianDigits(metric.value),
+        helperText: defaultHelper,
+        tone: 'default',
+        interactive: true,
+      };
+    case 'restricted':
+      return {
+        displayValue: 'محدود',
+        helperText: metric.reason,
+        tone: 'muted',
+        interactive: false,
+      };
+    case 'unknown':
+      return {
+        displayValue: 'نامشخص',
+        helperText: metric.reason,
+        tone: 'muted',
+        interactive: false,
+      };
+    case 'error':
+      return {
+        displayValue: 'خطا',
+        helperText: metric.message,
+        tone: 'error',
+        interactive: false,
+      };
+  }
+}
+
 export function DashboardOverview({
   profile,
   data,
@@ -40,6 +91,49 @@ export function DashboardOverview({
   onSelectSection,
 }: DashboardOverviewProps) {
   const visibleSections = getVisibleSectionsForRole(profile.role);
+
+  const consultationsHelper =
+    data?.newConsultationRequests.status === 'ok' &&
+    data.newConsultationRequests.value > 0
+      ? `${toPersianDigits(data.newConsultationRequests.value)} مورد جدید در انتظار بررسی`
+      : profile.role === 'lawyer'
+        ? 'درخواست‌های مشاوره ارجاع‌شده به پرونده وکیل شما'
+        : 'کل درخواست‌های مشاوره قابل دسترس برای نقش شما';
+
+  const publishedArticlesDisplay = formatMetricDisplay(
+    data?.publishedArticles,
+    profile.role === 'lawyer'
+      ? 'مقالات منتشرشده متعلق به شما در پایگاه داده'
+      : 'مقالات دارای وضعیت منتشرشده در Supabase',
+  );
+  const draftArticlesDisplay = formatMetricDisplay(
+    data?.draftArticles,
+    profile.role === 'lawyer'
+      ? 'پیش‌نویس مقالات متعلق به شما پیش از ارسال برای بازبینی'
+      : 'مقالات در حال نگارش پیش از ارسال برای بازبینی',
+  );
+  const blogPostsDisplay = formatMetricDisplay(
+    data?.blogPosts,
+    profile.role === 'lawyer'
+      ? 'مطالب وبلاگ متعلق به شما در پایگاه داده'
+      : 'کل مطالب وبلاگ قابل مشاهده برای نقش شما',
+  );
+  const publishedVideosDisplay = formatMetricDisplay(
+    data?.publishedVideos,
+    profile.role === 'lawyer'
+      ? 'ویدئوهای منتشرشده ارائه‌شده یا ثبت‌شده توسط شما'
+      : 'ویدئوهای آموزشی دارای وضعیت انتشار عمومی',
+  );
+  const pendingReviewsDisplay = formatMetricDisplay(
+    data?.pendingReviews,
+    profile.role === 'lawyer'
+      ? 'مجموع مقالات، وبلاگ و ویدئوهای شما در صف بازبینی'
+      : 'مجموع مقالات، وبلاگ، ویدئو و صفحات در صف بازبینی',
+  );
+  const consultationsDisplay = formatMetricDisplay(
+    data?.consultationRequests,
+    consultationsHelper,
+  );
 
   return (
     <div className="space-y-8">
@@ -53,7 +147,10 @@ export function DashboardOverview({
             داشبورد مدیریت محتوا
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            سطح دسترسی فعال: <span className="font-medium text-ink">{getRoleLabelFa(profile.role)}</span>{' '}
+            سطح دسترسی فعال:{' '}
+            <span className="font-medium text-ink">
+              {getRoleLabelFa(profile.role)}
+            </span>{' '}
             · {getRoleDescriptionFa(profile.role)}
           </p>
         </div>
@@ -65,17 +162,27 @@ export function DashboardOverview({
         )}
       </div>
 
-      {/* Error State */}
-      {error && (
+      {/* Global or Partial Error Banner */}
+      {(error || data?.hasPartialErrors) && (
         <div
           role="alert"
           className="flex flex-col items-start justify-between gap-4 border border-red-900/25 bg-red-50 px-5 py-4 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3 text-sm text-red-900">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-red-700"
+              aria-hidden="true"
+            />
             <div>
-              <p className="font-semibold">بارگذاری آمار زنده از پایگاه داده انجام نشد</p>
-              <p className="mt-0.5 text-xs text-red-800">{error}</p>
+              <p className="font-semibold">
+                {error
+                  ? 'بارگذاری آمار زنده از پایگاه داده انجام نشد'
+                  : 'برخی شاخص‌ها با خطای دریافت یا عدم قطعیت مواجه شدند'}
+              </p>
+              <p className="mt-0.5 text-xs text-red-800">
+                {error ??
+                  'شاخص‌های دارای خطا با وضعیت «خطا» یا «نامشخص» علامت‌گذاری شده‌اند و هرگز به‌صورت عدد صفر نمایش داده نمی‌شوند.'}
+              </p>
             </div>
           </div>
           <button
@@ -109,60 +216,79 @@ export function DashboardOverview({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <MetricCard
               label="مقالات منتشرشده"
-              value={data ? toPersianDigits(data.publishedArticlesCount) : '—'}
-              helper="مقالات دارای وضعیت منتشرشده در Supabase"
+              value={publishedArticlesDisplay.displayValue}
+              helper={publishedArticlesDisplay.helperText}
+              tone={publishedArticlesDisplay.tone}
               icon={<FileText className="h-4 w-4 text-primary" aria-hidden="true" />}
-              onClick={() => onSelectSection('articles')}
+              onClick={
+                publishedArticlesDisplay.interactive
+                  ? () => onSelectSection('articles')
+                  : undefined
+              }
             />
             <MetricCard
               label="پیش‌نویس مقالات"
-              value={data ? toPersianDigits(data.draftArticlesCount) : '—'}
-              helper="مقالات در حال نگارش پیش از ارسال برای بازبینی"
+              value={draftArticlesDisplay.displayValue}
+              helper={draftArticlesDisplay.helperText}
+              tone={draftArticlesDisplay.tone}
               icon={<FileEdit className="h-4 w-4 text-ink-muted" aria-hidden="true" />}
-              onClick={() => onSelectSection('articles')}
+              onClick={
+                draftArticlesDisplay.interactive
+                  ? () => onSelectSection('articles')
+                  : undefined
+              }
             />
             <MetricCard
               label="مطالب وبلاگ"
-              value={data ? toPersianDigits(data.blogPostsCount) : '—'}
-              helper="کل مطالب وبلاگ قابل مشاهده برای نقش شما"
+              value={blogPostsDisplay.displayValue}
+              helper={blogPostsDisplay.helperText}
+              tone={blogPostsDisplay.tone}
               icon={<Newspaper className="h-4 w-4 text-primary" aria-hidden="true" />}
-              onClick={() => onSelectSection('blog')}
+              onClick={
+                blogPostsDisplay.interactive
+                  ? () => onSelectSection('blog')
+                  : undefined
+              }
             />
             <MetricCard
               label="ویدئوهای منتشرشده"
-              value={data ? toPersianDigits(data.publishedVideosCount) : '—'}
-              helper="ویدئوهای آموزشی دارای وضعیت انتشار عمومی"
+              value={publishedVideosDisplay.displayValue}
+              helper={publishedVideosDisplay.helperText}
+              tone={publishedVideosDisplay.tone}
               icon={<Video className="h-4 w-4 text-primary" aria-hidden="true" />}
-              onClick={() => onSelectSection('videos')}
+              onClick={
+                publishedVideosDisplay.interactive
+                  ? () => onSelectSection('videos')
+                  : undefined
+              }
             />
             <MetricCard
               label="در انتظار بازبینی"
-              value={data ? toPersianDigits(data.pendingReviewsCount) : '—'}
-              helper="مجموع مقالات، وبلاگ، ویدئو و صفحات در صف بازبینی"
+              value={pendingReviewsDisplay.displayValue}
+              helper={pendingReviewsDisplay.helperText}
+              tone={
+                data?.pendingReviews.status === 'ok' && data.pendingReviews.value > 0
+                  ? 'accent'
+                  : pendingReviewsDisplay.tone
+              }
+              highlight={
+                data?.pendingReviews.status === 'ok' && data.pendingReviews.value > 0
+              }
               icon={<Clock className="h-4 w-4 text-accent" aria-hidden="true" />}
-              highlight={Boolean(data && data.pendingReviewsCount > 0)}
-              onClick={() => onSelectSection('articles')}
+              onClick={
+                pendingReviewsDisplay.interactive
+                  ? () => onSelectSection('articles')
+                  : undefined
+              }
             />
             <MetricCard
               label="درخواست‌های مشاوره"
-              value={
-                data
-                  ? data.consultationRequestsCount !== null
-                    ? toPersianDigits(data.consultationRequestsCount)
-                    : 'محدود'
-                  : '—'
-              }
-              helper={
-                data && data.consultationRequestsCount === null
-                  ? 'مشاهده پرونده‌های مشاوره فقط برای مدیر و وکیل ارجاع‌شده مجاز است.'
-                  : data && data.newConsultationRequestsCount
-                    ? `${toPersianDigits(data.newConsultationRequestsCount)} مورد جدید در انتظار بررسی`
-                    : 'کل درخواست‌های مشاوره قابل دسترس برای نقش شما'
-              }
+              value={consultationsDisplay.displayValue}
+              helper={consultationsDisplay.helperText}
+              tone={consultationsDisplay.tone}
               icon={<Inbox className="h-4 w-4 text-accent" aria-hidden="true" />}
-              disabled={Boolean(data && data.consultationRequestsCount === null)}
               onClick={
-                data && data.consultationRequestsCount !== null
+                consultationsDisplay.interactive
                   ? () => onSelectSection('consultations')
                   : undefined
               }
@@ -201,6 +327,23 @@ export function DashboardOverview({
                 </div>
               ))}
             </div>
+          ) : data?.activitiesError && data.activities.length === 0 ? (
+            <div role="alert" className="px-6 py-10 text-center">
+              <p className="text-sm font-semibold text-red-900">
+                دریافت فهرست فعالیت‌ها با خطا مواجه شد
+              </p>
+              <p className="mt-1.5 text-xs leading-6 text-red-800">
+                {data.activitiesError}
+              </p>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="mt-4 inline-flex min-h-[36px] items-center gap-1.5 border border-border-strong px-4 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>تلاش مجدد</span>
+              </button>
+            </div>
           ) : !data || data.activities.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <p className="text-sm font-medium text-ink">هنوز فعالیتی ثبت نشده است</p>
@@ -210,30 +353,40 @@ export function DashboardOverview({
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-border">
-              {data.activities.map((activity) => (
-                <li
-                  key={activity.id}
-                  className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-canvas/60 sm:flex-row sm:items-center sm:justify-between"
+            <>
+              {data.activitiesError && (
+                <div
+                  role="alert"
+                  className="border-b border-red-900/20 bg-red-50 px-5 py-2.5 text-xs text-red-900"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">
-                      {activity.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      <span>{activity.entityLabel}</span>
-                      <span className="mx-1.5 text-border-strong">·</span>
-                      <span>{activity.subtitle}</span>
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3 text-xs text-ink-soft">
-                    <span className="tabular-nums">
-                      {formatPersianDateTime(activity.timestamp)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  بخشی از داده‌های فعالیت بارگذاری نشد: {data.activitiesError}
+                </div>
+              )}
+              <ul className="divide-y divide-border">
+                {data.activities.map((activity) => (
+                  <li
+                    key={activity.id}
+                    className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-canvas/60 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {activity.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        <span>{activity.entityLabel}</span>
+                        <span className="mx-1.5 text-border-strong">·</span>
+                        <span>{activity.subtitle}</span>
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3 text-xs text-ink-soft">
+                      <span className="tabular-nums">
+                        {formatPersianDateTime(activity.timestamp)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
 
@@ -282,9 +435,9 @@ interface MetricCardProps {
   readonly label: string;
   readonly value: string;
   readonly helper: string;
+  readonly tone: 'default' | 'accent' | 'muted' | 'error';
   readonly icon: React.ReactNode;
   readonly highlight?: boolean;
-  readonly disabled?: boolean;
   readonly onClick?: () => void;
 }
 
@@ -292,15 +445,29 @@ function MetricCard({
   label,
   value,
   helper,
+  tone,
   icon,
   highlight = false,
-  disabled = false,
   onClick,
 }: MetricCardProps) {
-  const baseClass = `flex flex-col justify-between border bg-surface p-5 text-right transition-colors ${
-    highlight ? 'border-accent/55' : 'border-border'
-  } ${
-    onClick && !disabled
+  const borderClass =
+    tone === 'error'
+      ? 'border-red-900/30'
+      : highlight
+        ? 'border-accent/55'
+        : 'border-border';
+
+  const valueClass =
+    tone === 'error'
+      ? 'text-red-800'
+      : tone === 'muted'
+        ? 'text-ink-soft'
+        : tone === 'accent'
+          ? 'text-accent'
+          : 'text-ink';
+
+  const baseClass = `flex flex-col justify-between border bg-surface p-5 text-right transition-colors ${borderClass} ${
+    onClick
       ? 'cursor-pointer hover:border-primary/45 hover:bg-canvas/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
       : ''
   }`;
@@ -311,18 +478,20 @@ function MetricCard({
         <span className="text-xs font-medium text-ink-muted">{label}</span>
         {icon}
       </div>
-      <p
-        className={`mt-3 text-2xl font-bold tabular-nums ${
-          disabled ? 'text-ink-soft' : highlight ? 'text-accent' : 'text-ink'
-        }`}
-      >
+      <p className={`mt-3 text-2xl font-bold tabular-nums ${valueClass}`}>
         {value}
       </p>
-      <p className="mt-2 text-[11px] leading-5 text-ink-soft">{helper}</p>
+      <p
+        className={`mt-2 text-[11px] leading-5 ${
+          tone === 'error' ? 'text-red-800' : 'text-ink-soft'
+        }`}
+      >
+        {helper}
+      </p>
     </>
   );
 
-  if (onClick && !disabled) {
+  if (onClick) {
     return (
       <button type="button" onClick={onClick} className={baseClass}>
         {content}

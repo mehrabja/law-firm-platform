@@ -5,6 +5,7 @@ import { getRoleLabelFa, getSectionMeta } from '../config';
 import type {
   AdminSectionId,
   AdminUserProfile,
+  MetricState,
   SectionPreviewData,
 } from '../types';
 import { AdminIcon } from './AdminIcon';
@@ -31,6 +32,25 @@ function getToneClass(tone: 'published' | 'review' | 'draft' | 'neutral'): strin
   }
 }
 
+function formatTotalCount(metric: MetricState | undefined): {
+  readonly text: string;
+  readonly className: string;
+} {
+  if (!metric) {
+    return { text: '—', className: 'text-ink-soft' };
+  }
+  switch (metric.status) {
+    case 'ok':
+      return { text: toPersianDigits(metric.value), className: 'text-ink' };
+    case 'restricted':
+      return { text: 'محدود', className: 'text-ink-soft' };
+    case 'unknown':
+      return { text: 'نامشخص', className: 'text-ink-soft' };
+    case 'error':
+      return { text: 'خطا', className: 'text-red-800' };
+  }
+}
+
 export function SectionShellView({
   sectionId,
   profile,
@@ -43,6 +63,7 @@ export function SectionShellView({
   const roleNote =
     meta.roleNotes[profile.role] ??
     `دسترسی مجاز مطابق نقش ${getRoleLabelFa(profile.role)}.`;
+  const countDisplay = formatTotalCount(preview?.totalCount);
 
   return (
     <div className="space-y-6">
@@ -62,12 +83,12 @@ export function SectionShellView({
 
         <div className="text-left sm:text-left">
           <p className="text-xs text-ink-soft">تعداد رکوردهای قابل مشاهده</p>
-          <p className="mt-0.5 text-xl font-bold tabular-nums text-ink">
-            {loading && !preview
-              ? '...'
-              : preview
-                ? toPersianDigits(preview.totalCount)
-                : '—'}
+          <p
+            className={`mt-0.5 text-xl font-bold tabular-nums ${
+              loading && !preview ? 'text-ink-soft' : countDisplay.className
+            }`}
+          >
+            {loading && !preview ? '...' : countDisplay.text}
           </p>
         </div>
       </div>
@@ -79,6 +100,11 @@ export function SectionShellView({
             محدوده دسترسی نقش {getRoleLabelFa(profile.role)}
           </p>
           <p className="mt-1.5 text-xs leading-6 text-ink-muted">{roleNote}</p>
+          {preview?.scopeNotice && (
+            <p className="mt-2 border-t border-border pt-2 text-[11px] leading-5 text-ink-soft">
+              {preview.scopeNotice}
+            </p>
+          )}
         </div>
 
         <div className="flex items-start gap-3 border border-border bg-surface-subtle/65 px-5 py-4">
@@ -100,7 +126,10 @@ export function SectionShellView({
           className="flex flex-col items-start justify-between gap-3 border border-red-900/25 bg-red-50 px-5 py-4 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-2.5 text-xs leading-6 text-red-900">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-red-700"
+              aria-hidden="true"
+            />
             <span>{error}</span>
           </div>
           <button
@@ -135,6 +164,17 @@ export function SectionShellView({
                 <div className="h-3 w-24 bg-surface-subtle" />
               </div>
             ))}
+          </div>
+        ) : error && !preview ? (
+          <div className="px-6 py-10 text-center text-xs leading-6 text-red-800">
+            اطلاعات این بخش به دلیل خطای ارتباطی یا محدودیت دسترسی بارگذاری نشد.
+          </div>
+        ) : preview?.totalCount.status === 'restricted' ? (
+          <div className="px-6 py-10 text-center">
+            <p className="text-sm font-medium text-ink">دسترسی به داده‌های این بخش محدود است</p>
+            <p className="mt-1.5 text-xs leading-6 text-ink-muted">
+              {preview.totalCount.reason}
+            </p>
           </div>
         ) : !preview || preview.records.length === 0 ? (
           <div className="px-6 py-12 text-center">
