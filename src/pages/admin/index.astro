@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '@/data/site';
+import { AdminApp } from '@/admin/AdminApp';
+---
+
+<BaseLayout
+  title={`پنل مدیریت | ${SITE_CONFIG.brandName}`}
+  description={`سامانه داخلی مدیریت محتوا و پرونده‌های مشاوره ${SITE_CONFIG.brandName}`}
+  noIndex={true}
+  canonicalPath="/admin"
+>
+  <main id="main-content" class="min-h-screen">
+    <AdminApp client:only="react" />
+  </main>
+</BaseLayout>

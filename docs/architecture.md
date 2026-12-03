@@ -45,7 +45,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
 
 ---
 
-## 2. Directory Structure (Updated Through Phase 4)
+## 2. Directory Structure (Updated Through Phase 5)
 
 ```text
 /
@@ -68,9 +68,10 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-02-1-corrections.md
 │   ├── phase-03-report.md
 │   ├── phase-04-report.md
-│   └── phase-04-1-security-corrections-report.md
+│   ├── phase-04-1-security-corrections-report.md
+│   └── phase-05-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # Phase 4/4.1 forward-only SQL migrations (001-005), dev-only seed.sql, tests/rls_security.sql
+├── supabase/                       # Phase 4/4.1/4.1.1 forward-only SQL migrations (001-006), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
@@ -93,8 +94,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   └── sections/               # HeroSection, FirmIntroSection, PracticeAreasSection, TrustPrinciplesSection, LawyersPreviewSection, CredentialsPlaceholderBand, ProcessTimeline, ArticlesPreviewSection, BlogAndVideosSection, PracticeFeatureSpotlight, FaqPreviewSection
     ├── data/                       # Centralized typed CMS-ready demo datasets (site, homepage, taxonomies, practiceAreas, lawyers, articles, blogPosts, videos, faqs, offices, testimonials)
     ├── lib/                        # config.ts, content.ts, contentUtils.ts, formatters.ts, focusTrap.ts, supabase/{env,client,server}.ts + unit/security tests
-    ├── admin/                      # Isolated React 19 location reserved for Phase 5 (/admin CMS)
-    └── pages/                      # 42 statically generated public pages (Home, About, Practice Areas + [slug], Lawyers + [slug], Articles + [slug], Blog + [slug], Videos + [slug], FAQs, Contact, Consultation, Offices, Privacy, Disclaimer, Terms, 404)
+    ├── admin/                      # Isolated React 19 admin app (AdminApp, types, config, authUtils, dashboardData, components/*, admin.test.ts)
+    └── pages/                      # 42 static public pages + isolated /admin/index.astro (noindex, client:only="react")
 ```
 
 ---

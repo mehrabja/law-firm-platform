@@ -39,6 +39,7 @@ function readDefaultPublicEnv(): EnvRecord {
 export function createPublicSupabaseClient(options?: {
   readonly env?: EnvRecord;
   readonly persistSession?: boolean;
+  readonly storage?: Storage;
 }): TypedSupabaseClient {
   const config = validatePublicSupabaseEnv(options?.env ?? readDefaultPublicEnv());
   const persistSession = options?.persistSession ?? false;
@@ -48,6 +49,7 @@ export function createPublicSupabaseClient(options?: {
       persistSession,
       autoRefreshToken: persistSession,
       detectSessionInUrl: persistSession,
+      ...(options?.storage ? { storage: options.storage } : {}),
     },
   });
 }
