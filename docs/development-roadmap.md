@@ -11,8 +11,8 @@ This roadmap tracks the 11-phase implementation plan. Each phase executes sequen
 | **Phase 1** | Repository Audit and Architecture | **Completed** | `docs/architecture.md`, `docs/project-audit.md`, `docs/development-roadmap.md`, baseline build & dependency audit |
 | **Phase 2** | Controlled Astro Migration & Persian Design System | **Completed** | Astro 7 + React 19 + Tailwind v4 + strict TS migration, Persian RTL tokens & bespoke imagery, 17 reusable Astro components, Phase 2.1 focus trap & `@theme inline` audit fixes |
 | **Phase 3** | Complete Public Website | **Completed** | 42 static public pages (16-section editorial Home, About, Practice Areas + 6 detail pages, Lawyers + 4 demo profiles, Articles + search/filter + 6 detail pages, Blog + 6 detail pages, Videos Mux-ready library + 5 detail pages, FAQs, Contact, Consultation form preview, Offices, Legal drafts, 404), CMS-ready data model, `PRELAUNCH_MODE` + `robots.txt`, docs |
-| **Phase 4** | Supabase Database and Security Foundation | **Next** | 20-table SQL migrations under `supabase/migrations/`, RBAC (`admin`, `editor`, `lawyer`, `reviewer`), non-recursive RLS policies, Storage buckets (`public-media`, `private-documents`), `.env.example`, schema/RLS/setup docs |
-| **Phase 5** | Admin Authentication and Dashboard Shell | Pending | React island `/admin` dashboard, Persian RTL login/forgot-password/logout via Supabase Auth, role-based sidebar (14 sections), live overview metrics, `noindex`, session expiry handling |
+| **Phase 4** | Supabase Database and Security Foundation | **Completed** | 4 ordered SQL migrations (`supabase/migrations/`), 20 core + 6 join tables, non-recursive `private` schema RBAC (`admin`, `editor`, `lawyer`, `reviewer`), RLS on all 26 tables + 10 `security_invoker` views, `public-media` & `private-documents` Storage buckets, dev-only `seed.sql`, `tests/rls_security.sql`, typed Supabase clients (`src/lib/supabase/*`, `src/types/supabase.ts`), `.env.example`, `docs/database-schema.md`, `docs/rls-security.md`, `docs/supabase-setup.md` |
+| **Phase 5** | Admin Authentication and Dashboard Shell | **Next** | React island `/admin` dashboard, Persian RTL login/forgot-password/logout via Supabase Auth, role-based sidebar (14 sections), live overview metrics, `noindex`, session expiry handling |
 | **Phase 6** | Complete Custom CMS and Content Editors | Pending | Reusable CRUD kit, Tiptap Persian RTL rich-text JSON editor, full CRUD for Articles, Blog, Practice Areas, Lawyers, FAQs, Testimonials moderation, Pages & Site Settings, Supabase Storage Media Manager |
 | **Phase 7** | Connect Astro to Supabase and Automated Publishing | Pending | Typed Supabase public repositories (Publishable key + RLS), static `getStaticPaths` for published rows only, Netlify Function `publish-content.ts` triggering `NETLIFY_BUILD_HOOK` with JWT/role check & duplicate protection, in-admin draft preview |
 | **Phase 8** | Mux Video Upload and Streaming | Pending | Admin direct-to-Mux uploader (`mux-create-upload.ts`), raw-body verified idempotent webhook (`mux-webhook.ts`), public lazy-loaded `<mux-player>` video library & detail pages |
@@ -22,13 +22,12 @@ This roadmap tracks the 11-phase implementation plan. Each phase executes sequen
 
 ---
 
-## Next Phase Entry Plan (Phase 4 — Awaits Approval)
+## Next Phase Entry Plan (Phase 5 — Awaits Approval)
 
-Once Phase 4 is explicitly authorized:
-1. Design and write modular SQL migrations in `supabase/migrations/` for all 20 relational tables aligned with `src/types/content.ts`.
-2. Implement non-recursive RBAC helper (`public.get_my_role()`) and strict deny-by-default Row Level Security (RLS) policies on every table.
-3. Define `public-media` and `private-documents` Supabase Storage bucket policies.
-4. Update `.env.example` with exact Supabase environment variable names and document schema, RLS, and local setup under `docs/`.
+Once Phase 5 is explicitly authorized:
+1. Create the isolated `/admin` Astro entry route (`src/pages/admin/index.astro`) with `<meta name="robots" content="noindex, nofollow" />` mounting `<AdminApp client:only="react" />`.
+2. Implement Persian RTL login, forgot-password, logout, session expiration handling, and profile role lookup via `src/lib/supabase/client.ts`.
+3. Build the role-aware Persian RTL admin dashboard shell with clean navigation across all CMS modules and overview summaries.
 
 ---
 

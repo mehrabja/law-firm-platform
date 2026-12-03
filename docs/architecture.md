@@ -45,27 +45,31 @@ The application follows an **Islands + Static-First** architecture. Public pages
 
 ---
 
-## 2. Directory Structure (Updated Through Phase 3)
+## 2. Directory Structure (Updated Through Phase 4)
 
 ```text
 /
 ├── astro.config.mjs                # Astro 7 config (@astrojs/react, @tailwindcss/vite, static output)
 ├── netlify.toml                    # (Phase 11) Build command, dist/, netlify/functions, /admin/* rewrite
-├── package.json                    # Standardized on npm + package-lock.json
+├── package.json                    # Standardized on npm + package-lock.json (+ @supabase/supabase-js)
 ├── tsconfig.json                   # Extends astro/tsconfigs/strict with @/* -> ./src/*
-├── .env.example                    # Env var placeholders (updated for Supabase/Mux/Netlify in Phase 4)
-├── docs/                           # Architecture, audit, roadmap, design-system, IA, data model, phase reports
+├── .env.example                    # Modern Supabase key placeholders (PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY)
+├── docs/                           # Architecture, audit, roadmap, design-system, IA, data model, database/RLS/setup, phase reports
 │   ├── architecture.md
 │   ├── project-audit.md
 │   ├── development-roadmap.md
 │   ├── design-system.md
 │   ├── public-site-information-architecture.md
 │   ├── content-data-model.md
+│   ├── database-schema.md
+│   ├── rls-security.md
+│   ├── supabase-setup.md
 │   ├── phase-02-report.md
 │   ├── phase-02-1-corrections.md
-│   └── phase-03-report.md
+│   ├── phase-03-report.md
+│   └── phase-04-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # (Phase 4) SQL migrations & dev-only seeds
+├── supabase/                       # Phase 4 SQL migrations (001-004), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
@@ -73,7 +77,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   ├── tokens.css              # Centralized :root --brand-* variables + Tailwind v4 @theme inline
     │   └── global.css              # @import "tailwindcss"; RTL logical utilities & reduced-motion
     ├── types/
-    │   └── content.ts              # CMS-ready TypeScript interfaces (Supabase/Tiptap/Mux aligned)
+    │   ├── content.ts              # CMS-ready TypeScript interfaces (Supabase/Tiptap/Mux aligned)
+    │   └── supabase.ts             # Strict Supabase Database schema types (26 tables, 10 public views, 9 enums)
     ├── layouts/
     │   ├── BaseLayout.astro        # Root <html lang="fa" dir="rtl">, PRELAUNCH_MODE noindex, canonical, OG
     │   └── PublicLayout.astro      # SiteHeader + main + SiteFooter
@@ -86,7 +91,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   ├── conversion/             # ConsultationFormPreview, OfficeCard
     │   └── sections/               # HeroSection, FirmIntroSection, PracticeAreasSection, TrustPrinciplesSection, LawyersPreviewSection, CredentialsPlaceholderBand, ProcessTimeline, ArticlesPreviewSection, BlogAndVideosSection, PracticeFeatureSpotlight, FaqPreviewSection
     ├── data/                       # Centralized typed CMS-ready demo datasets (site, homepage, taxonomies, practiceAreas, lawyers, articles, blogPosts, videos, faqs, offices, testimonials)
-    ├── lib/                        # config.ts (PRELAUNCH_MODE), content.ts, contentUtils.ts, formatters.ts, focusTrap.ts + unit tests
+    ├── lib/                        # config.ts, content.ts, contentUtils.ts, formatters.ts, focusTrap.ts, supabase/{env,client,server}.ts + unit/security tests
     ├── admin/                      # Isolated React 19 location reserved for Phase 5 (/admin CMS)
     └── pages/                      # 42 statically generated public pages (Home, About, Practice Areas + [slug], Lawyers + [slug], Articles + [slug], Blog + [slug], Videos + [slug], FAQs, Contact, Consultation, Offices, Privacy, Disclaimer, Terms, 404)
 ```
@@ -179,8 +184,8 @@ The CMS is custom-built (no Directus, WordPress, or headless SaaS CMS) and tailo
 - **Public Registration Disabled:** Self-signup is turned off in Supabase Auth. Only administrators can create or invite staff accounts.
 - **Role Storage & Enforcement:**
   - Each `auth.users` account has a corresponding row in `public.profiles` with a constrained role enum: `admin`, `editor`, `lawyer`, `reviewer`.
-  - **Never trust `user_metadata`:** Authorization policies read from `public.profiles` via a `SECURITY DEFINER` helper function (e.g., `public.get_my_role()`) to prevent RLS infinite recursion and prevent privilege escalation.
-  - Users cannot modify their own `role` column (enforced by RLS + trigger/column restriction).
+  - **Never trust `user_metadata`:** Authorization policies read from `public.profiles` via non-recursive `SECURITY DEFINER` helper functions inside the non-exposed `private` schema (`private.current_user_role()`, `private.has_any_role(...)`, `private.is_admin()`, `private.current_lawyer_id()` with `SET search_path = ''`) wrapped in scalar subqueries to prevent RLS infinite recursion and maximize query performance.
+  - Users cannot modify their own `role` or `is_active` columns (enforced by RLS + `private.prevent_profile_privilege_escalation()` trigger).
 - **Role Matrix:**
   - **`admin`:** Full access to all content, users, site settings, consultation requests, activity logs, publishing, and media deletion.
   - **`editor`:** Create/edit/manage articles, blog posts, videos, categories, tags, FAQs, practice areas, and media; submit for review or publish per policy.

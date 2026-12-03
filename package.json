@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.14",
     "lucide-react": "^0.546.0",
