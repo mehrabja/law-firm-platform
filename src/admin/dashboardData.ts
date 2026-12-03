@@ -529,6 +529,7 @@ export async function fetchDashboardOverview(
     publishedVideos,
     pendingReviews,
     consultationRequests,
+    newConsultationRequests,
   ];
   const hasPartialErrors =
     activitiesError !== null ||

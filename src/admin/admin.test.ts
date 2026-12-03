@@ -669,6 +669,43 @@ test('fetchDashboardOverview surfaces query errors on affected metrics and activ
   assert.equal(overview.hasPartialErrors, true);
 });
 
+test('fetchDashboardOverview sets hasPartialErrors=true when ONLY newConsultationRequests query fails while all other queries succeed', async () => {
+  const adminProfile: AdminUserProfile = {
+    id: 'prof-admin-1',
+    fullName: 'مدیر موسسه',
+    email: 'admin@mizanlaw.ir',
+    role: 'admin',
+    isActive: true,
+    avatarUrl: null,
+    lawyerId: null,
+  };
+
+  const { client } = createFakeSupabaseClient((q) => {
+    const isNewConsultationsQuery =
+      q.table === 'consultation_requests' &&
+      q.filters.some((f) => f.method === 'eq' && f.args[0] === 'status' && f.args[1] === 'new');
+
+    if (isNewConsultationsQuery) {
+      return { count: null, error: { message: 'Failed to fetch' } };
+    }
+    if (q.table === 'consultation_requests') {
+      return { count: 5, data: [] };
+    }
+    if (q.table === 'activity_logs') {
+      return { data: [], error: null };
+    }
+    return { count: 2, data: [] };
+  });
+
+  const overview = await fetchDashboardOverview(client, adminProfile);
+
+  assert.deepEqual(overview.publishedArticles, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.consultationRequests, { status: 'ok', value: 5 });
+  assert.equal(overview.newConsultationRequests.status, 'error');
+  assert.equal(overview.activitiesError, null);
+  assert.equal(overview.hasPartialErrors, true);
+});
+
 // ---------------------------------------------------------------------------
 // 6. Static Security Boundary Checks
 // ---------------------------------------------------------------------------

@@ -92,13 +92,27 @@ export function DashboardOverview({
 }: DashboardOverviewProps) {
   const visibleSections = getVisibleSectionsForRole(profile.role);
 
-  const consultationsHelper =
-    data?.newConsultationRequests.status === 'ok' &&
-    data.newConsultationRequests.value > 0
-      ? `${toPersianDigits(data.newConsultationRequests.value)} مورد جدید در انتظار بررسی`
-      : profile.role === 'lawyer'
-        ? 'درخواست‌های مشاوره ارجاع‌شده به پرونده وکیل شما'
-        : 'کل درخواست‌های مشاوره قابل دسترس برای نقش شما';
+  const consultationsHelper = (() => {
+    const newMetric = data?.newConsultationRequests;
+    if (newMetric) {
+      switch (newMetric.status) {
+        case 'ok':
+          if (newMetric.value > 0) {
+            return `${toPersianDigits(newMetric.value)} مورد جدید در انتظار بررسی`;
+          }
+          break;
+        case 'error':
+          return `خطا در دریافت تعداد درخواست‌های جدید: ${newMetric.message}`;
+        case 'unknown':
+          return `تعداد درخواست‌های جدید نامشخص است: ${newMetric.reason}`;
+        case 'restricted':
+          return `شمارش درخواست‌های جدید محدود است: ${newMetric.reason}`;
+      }
+    }
+    return profile.role === 'lawyer'
+      ? 'درخواست‌های مشاوره ارجاع‌شده به پرونده وکیل شما'
+      : 'کل درخواست‌های مشاوره قابل دسترس برای نقش شما';
+  })();
 
   const publishedArticlesDisplay = formatMetricDisplay(
     data?.publishedArticles,

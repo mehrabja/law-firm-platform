@@ -36,12 +36,13 @@ Phase 5.1 performs a narrowly scoped security and correctness hardening pass ove
 - `resolveCountMetric` returns `{ status: 'ok', value: 0 }` **only** when `error === null` and `typeof count === 'number'`. Permission errors (`42501`/403) yield `restricted`, transport/server errors yield `error`, expired tokens (`401`/JWT expired) throw `AdminSessionExpiredError`, and missing count headers yield `unknown`.
 - `combineCountMetrics` preserves errors/unknown states when aggregating `pendingReviews` instead of hiding failures behind a partial sum or `0`.
 - Activity feed errors (`activitiesError`) are explicitly surfaced in the UI with a retry action rather than falling back to the empty state.
+- **Phase 5.1.1 Correction (`newConsultationRequests` propagation & display):** Included `newConsultationRequests` inside `allMetrics` in `src/admin/dashboardData.ts` so any `error` or `unknown` state on the new-consultations sub-query sets `hasPartialErrors = true`, and updated `DashboardOverview.tsx` so `error`, `unknown`, and `restricted` states of `newConsultationRequests` are explicitly displayed in the consultation card helper copy instead of falling back to generic text.
 
 ---
 
 ## 3. Verification Results (Actual Runs)
 
-- **Unit & Security Tests (`npx --yes tsx --test`):** All 41 tests across Phases 2–5.1 pass without live Supabase credentials (including 14 tests in `src/admin/admin.test.ts` covering client switching, subscription cleanup, `getUser()` validation, lawyer ownership & `assigned_lawyer_id`, unlinked lawyer guard, reviewer draft restriction, `MetricState` error/null/denial handling, and static secret isolation).
+- **Unit & Security Tests (`npx --yes tsx --test`):** All 42 tests across Phases 2–5.1.1 pass without live Supabase credentials (including 15 tests in `src/admin/admin.test.ts`, with a dedicated test verifying that a failure solely on the `newConsultationRequests` query sets `hasPartialErrors === true` while all other queries succeed).
 - **Typecheck & Lint (`npm run lint` / `astro check`):** 103 files checked — 0 errors, 0 warnings, 0 hints.
 - **Production Build (`npm run build`):** Succeeded — 43 static HTML pages generated (42 public static pages unchanged + `/admin`), zero server client or secret key exposure in `dist/`.
 - **Browser Verification (`playwright-cli` on `http://localhost:3000/admin`):** Verified clean RTL rendering, `<meta name="robots" content="noindex, nofollow">`, interactive validation, and 0 console errors.
@@ -51,4 +52,4 @@ Phase 5.1 performs a narrowly scoped security and correctness hardening pass ove
 ## 4. Remaining Limitations (Honest Status)
 
 1. **Live Supabase Auth & PostgreSQL RLS Verification:** No live Supabase project credentials (`PUBLIC_SUPABASE_URL` / `PUBLIC_SUPABASE_PUBLISHABLE_KEY`) are present in this sandbox `.env`, so live sign-in and end-to-end PostgreSQL RLS queries against a real Supabase project must be tested once the user configures `.env` per `docs/supabase-setup.md`.
-2. **Local Git Repository Absent in Sandbox:** Running `git status` in this AI Studio workspace returns `fatal: not a git repository (or any of the parent directories): .git`. Therefore, a Git commit (`fix(phase-5.1): harden admin auth lifecycle and data scoping`) could not be created locally from inside this runtime environment; changes should be committed/pushed to `mehrabja/law-firm-platform` (`main`) from the connected Git/GitHub workflow.
+2. **Local Git Repository Absent in Sandbox:** Running `git status` in this AI Studio workspace returns `fatal: not a git repository (or any of the parent directories): .git`. Therefore, a Git commit (`fix(phase-5.1): surface consultation metric errors`) could not be created locally from inside this runtime environment; changes should be committed/pushed to `mehrabja/law-firm-platform` (`main`) from the connected Git/GitHub workflow.
