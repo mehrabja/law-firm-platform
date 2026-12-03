@@ -1,49 +1,50 @@
 /* ==========================================================================
    Centralized Design Tokens — Persian Law Firm Visual Identity
+   Raw Brand CSS Variables (:root) mapped cleanly to Tailwind CSS v4 via @theme inline.
    60% Warm Archival Ivory · 30% Deep Forest Green / Midnight Navy · 10% Muted Bronze & Gold
    ========================================================================== */
 
 :root {
-  /* Surface & Canvas Palette */
-  --color-canvas: #f8f6f1;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f1ede5;
-  --color-surface-deep: #14362b;
-  --color-surface-deep-hover: #0e2920;
-  --color-surface-navy: #132238;
+  /* Raw Brand Surface & Canvas Palette */
+  --brand-canvas: #f8f6f1;
+  --brand-surface: #ffffff;
+  --brand-surface-subtle: #f1ede5;
+  --brand-surface-deep: #14362b;
+  --brand-surface-deep-hover: #0e2920;
+  --brand-surface-navy: #132238;
 
-  /* Brand & Accent Palette */
-  --color-primary: #14362b;
-  --color-primary-hover: #0e2920;
-  --color-secondary: #132238;
-  --color-secondary-hover: #0d1829;
-  --color-accent: #8c6a3d;
-  --color-accent-hover: #73552f;
-  --color-accent-gold: #c8aa74;
-  --color-accent-soft: #efe7d8;
+  /* Raw Brand Primary & Accent Palette */
+  --brand-primary: #14362b;
+  --brand-primary-hover: #0e2920;
+  --brand-secondary: #132238;
+  --brand-secondary-hover: #0d1829;
+  --brand-accent: #8c6a3d;
+  --brand-accent-hover: #73552f;
+  --brand-accent-gold: #c8aa74;
+  --brand-accent-soft: #efe7d8;
 
-  /* Ink / Typography Palette (WCAG AA+ Verified) */
-  --color-ink: #1b1c1a;
-  --color-ink-secondary: #434640;
-  --color-ink-muted: #5d6059;
-  --color-ink-inverse: #f8f6f1;
-  --color-ink-inverse-secondary: #d5ddd9;
-  --color-ink-inverse-muted: #a9b8b1;
+  /* Raw Ink / Typography Palette (WCAG AA+ Verified) */
+  --brand-ink: #1b1c1a;
+  --brand-ink-secondary: #434640;
+  --brand-ink-muted: #5d6059;
+  --brand-ink-inverse: #f8f6f1;
+  --brand-ink-inverse-secondary: #d5ddd9;
+  --brand-ink-inverse-muted: #a9b8b1;
 
-  /* Hairline Borders */
-  --color-border: #ddd6c9;
-  --color-border-strong: #c2b9a7;
-  --color-border-inverse: rgba(248, 246, 241, 0.16);
-  --color-border-inverse-strong: rgba(248, 246, 241, 0.32);
+  /* Raw Hairline Borders */
+  --brand-border: #ddd6c9;
+  --brand-border-strong: #c2b9a7;
+  --brand-border-inverse: rgba(248, 246, 241, 0.16);
+  --brand-border-inverse-strong: rgba(248, 246, 241, 0.32);
 
-  /* Focus Ring */
-  --color-focus-ring: #8c6a3d;
-  --color-focus-ring-inverse: #c8aa74;
+  /* Focus Ring Tokens */
+  --brand-focus-ring: #8c6a3d;
+  --brand-focus-ring-inverse: #c8aa74;
 
-  /* Typography Families */
-  --font-sans: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
-  --font-display: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif;
-  --font-latin: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  /* Raw Typography Families */
+  --brand-font-sans: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+  --brand-font-display: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --brand-font-latin: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 
   /* Editorial Type Scale */
   --text-hero: clamp(2rem, 3.15vw, 3rem);
@@ -66,7 +67,7 @@
   --container-max: 80rem;
   --container-padding-inline: clamp(1rem, 3vw, 2.5rem);
   --section-space-y: clamp(3.75rem, 6.5vw, 6.25rem);
-  --header-height: 4.75rem;
+  --header-height: 4.5rem;
 
   /* Architectural Border Radii (Restrained Institutional Geometry) */
   --radius-none: 0px;
@@ -91,29 +92,30 @@
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme {
-  --color-canvas: var(--color-canvas);
-  --color-surface: var(--color-surface);
-  --color-surface-subtle: var(--color-surface-subtle);
-  --color-surface-deep: var(--color-surface-deep);
-  --color-surface-navy: var(--color-surface-navy);
-  --color-primary: var(--color-primary);
-  --color-primary-hover: var(--color-primary-hover);
-  --color-secondary: var(--color-secondary);
-  --color-accent: var(--color-accent);
-  --color-accent-gold: var(--color-accent-gold);
-  --color-accent-soft: var(--color-accent-soft);
-  --color-ink: var(--color-ink);
-  --color-ink-secondary: var(--color-ink-secondary);
-  --color-ink-muted: var(--color-ink-muted);
-  --color-ink-inverse: var(--color-ink-inverse);
-  --color-ink-inverse-secondary: var(--color-ink-inverse-secondary);
-  --color-ink-inverse-muted: var(--color-ink-inverse-muted);
-  --color-border: var(--color-border);
-  --color-border-strong: var(--color-border-strong);
-  --color-border-inverse: var(--color-border-inverse);
+/* Tailwind CSS v4 @theme inline: maps semantic utilities to raw --brand-* variables with zero circular aliases */
+@theme inline {
+  --color-canvas: var(--brand-canvas);
+  --color-surface: var(--brand-surface);
+  --color-surface-subtle: var(--brand-surface-subtle);
+  --color-surface-deep: var(--brand-surface-deep);
+  --color-surface-navy: var(--brand-surface-navy);
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-secondary: var(--brand-secondary);
+  --color-accent: var(--brand-accent);
+  --color-accent-gold: var(--brand-accent-gold);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-ink: var(--brand-ink);
+  --color-ink-secondary: var(--brand-ink-secondary);
+  --color-ink-muted: var(--brand-ink-muted);
+  --color-ink-inverse: var(--brand-ink-inverse);
+  --color-ink-inverse-secondary: var(--brand-ink-inverse-secondary);
+  --color-ink-inverse-muted: var(--brand-ink-inverse-muted);
+  --color-border: var(--brand-border);
+  --color-border-strong: var(--brand-border-strong);
+  --color-border-inverse: var(--brand-border-inverse);
 
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  --font-latin: var(--font-latin);
+  --font-sans: var(--brand-font-sans);
+  --font-display: var(--brand-font-display);
+  --font-latin: var(--brand-font-latin);
 }

@@ -158,5 +158,5 @@ Verified against npm registry on 2026-12-03 for compatibility with Node `v22.23.
 - **Resolved — TypeScript Strict Mode & Peer Alignment:** Migrated `tsconfig.json` to extend `astro/tsconfigs/strict` and aligned `typescript` to `^6.0.3` for conflict-free `@astrojs/check` execution (`0 errors`, `0 warnings`, `0 hints`).
 - **Resolved — Package Manager & Unused Dependencies:** Standardized on `npm` with `package-lock.json`, removed `bun.lock`, and removed unused starter packages (`@vitejs/plugin-react`, `vite`, `@google/genai`, `express`, `@types/express`, `motion`, `autoprefixer`, `dotenv`, `esbuild`).
 - **Resolved — Public Directory Exposure:** Confirmed `public/` no longer contains any internal planning documents.
-- **Open for Later Phases:** Git/GitHub initialization (manual/Phase 11), `.env.example` Supabase/Mux variables & `supabase/migrations/` (Phase 4), `netlify.toml` & Functions (Phases 7–11).
+- **Open for Later Phases:** Upstream GitHub repository (`https://github.com/mehrabja/law-firm-platform`) is initialized externally (the AI Studio container itself does not carry a local `.git` folder or verified local remote); `.env.example` Supabase/Mux variables & `supabase/migrations/` (Phase 4); `netlify.toml` & Functions (Phases 7–11).
 

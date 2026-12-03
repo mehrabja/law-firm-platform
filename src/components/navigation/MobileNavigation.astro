@@ -27,7 +27,9 @@ const { currentPath } = Astro.props;
 
   <!-- Drawer Panel (Slides from inline-start / right in RTL) -->
   <div
-    class="fixed inset-y-0 start-0 flex w-full max-w-sm flex-col border-e border-border bg-canvas shadow-[var(--shadow-popover)]"
+    data-mobile-nav-panel
+    tabindex="-1"
+    class="fixed inset-y-0 start-0 flex w-full max-w-sm flex-col border-e border-border bg-canvas shadow-[var(--shadow-popover)] focus:outline-none"
   >
     <div class="flex h-[4.5rem] items-center justify-between border-b border-border px-5">
       <a href="/" class="text-base font-bold text-primary whitespace-nowrap">

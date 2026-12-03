@@ -68,6 +68,8 @@ const { currentPath } = Astro.props;
 <MobileNavigation currentPath={currentPath} />
 
 <script>
+  import { FOCUSABLE_SELECTOR, getWrappedFocusIndex } from '@/lib/focusTrap';
+
   const header = document.querySelector<HTMLElement>('[data-site-header]');
   const megaTrigger = document.querySelector<HTMLButtonElement>('[data-mega-menu-trigger]');
   const megaPanel = document.querySelector<HTMLElement>('[data-mega-menu-panel]');
@@ -104,39 +106,136 @@ const { currentPath } = Astro.props;
     });
   }
 
-  // Mobile Drawer Interactions
+  // Mobile Drawer Modal Accessibility (Focus Trap + Background Inert + Resize Recovery)
   const mobileOpenBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-open]');
   const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-nav-drawer]');
+  const mobilePanel = document.querySelector<HTMLElement>('[data-mobile-nav-panel]');
   const mobileCloseBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-close]');
   const mobileBackdrop = document.querySelector<HTMLElement>('[data-mobile-nav-backdrop]');
 
-  const setMobileOpen = (open: boolean) => {
-    if (!mobileOpenBtn || !mobileDrawer) return;
-    mobileOpenBtn.setAttribute('aria-expanded', String(open));
-    mobileDrawer.hidden = !open;
-    document.body.style.overflow = open ? 'hidden' : '';
+  const getBackgroundLandmarks = (): HTMLElement[] => {
+    const candidates = [
+      document.querySelector<HTMLElement>('.skip-link'),
+      header,
+      document.getElementById('main-content'),
+      document.querySelector<HTMLElement>('footer'),
+    ];
+    return candidates.filter((el): el is HTMLElement => el !== null);
+  };
 
-    if (open) {
-      setMegaOpen(false);
-      mobileCloseBtn?.focus();
-    } else {
-      mobileOpenBtn.focus();
+  const getFocusableElements = (): HTMLElement[] => {
+    if (!mobilePanel) return [];
+    return Array.from(mobilePanel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
+    );
+  };
+
+  const setBackgroundInert = (inertState: boolean) => {
+    for (const landmark of getBackgroundLandmarks()) {
+      landmark.inert = inertState;
+      if (inertState) {
+        landmark.setAttribute('aria-hidden', 'true');
+      } else {
+        landmark.removeAttribute('aria-hidden');
+      }
     }
   };
 
-  if (mobileOpenBtn && mobileDrawer) {
-    mobileOpenBtn.addEventListener('click', () => setMobileOpen(true));
-    mobileCloseBtn?.addEventListener('click', () => setMobileOpen(false));
-    mobileBackdrop?.addEventListener('click', () => setMobileOpen(false));
+  let lastTriggerElement: HTMLElement | null = null;
+  let isMobileDrawerOpen = false;
+
+  const openMobileDrawer = () => {
+    if (!mobileOpenBtn || !mobileDrawer || isMobileDrawerOpen) return;
+
+    lastTriggerElement =
+      document.activeElement instanceof HTMLElement ? document.activeElement : mobileOpenBtn;
+
+    isMobileDrawerOpen = true;
+    setMegaOpen(false);
+    mobileOpenBtn.setAttribute('aria-expanded', 'true');
+    mobileDrawer.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setBackgroundInert(true);
+
+    // Move keyboard focus inside the modal dialog
+    const focusables = getFocusableElements();
+    const initialFocusTarget = mobileCloseBtn ?? focusables[0] ?? mobilePanel;
+    initialFocusTarget?.focus();
+  };
+
+  const closeMobileDrawer = (options?: { restoreFocus?: boolean }) => {
+    if (!mobileOpenBtn || !mobileDrawer || !isMobileDrawerOpen) return;
+
+    const shouldRestoreFocus = options?.restoreFocus ?? true;
+    isMobileDrawerOpen = false;
+    mobileOpenBtn.setAttribute('aria-expanded', 'false');
+    mobileDrawer.hidden = true;
+    document.body.style.overflow = '';
+    setBackgroundInert(false);
+
+    if (shouldRestoreFocus) {
+      const target = lastTriggerElement ?? mobileOpenBtn;
+      if (target.isConnected && target.offsetParent !== null) {
+        target.focus();
+      }
+    }
+    lastTriggerElement = null;
+  };
+
+  if (mobileOpenBtn && mobileDrawer && mobilePanel) {
+    mobileOpenBtn.addEventListener('click', () => openMobileDrawer());
+    mobileCloseBtn?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }));
+    mobileBackdrop?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }));
 
     mobileDrawer.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => setMobileOpen(false));
+      link.addEventListener('click', () => closeMobileDrawer({ restoreFocus: false }));
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !mobileDrawer.hidden) {
-        setMobileOpen(false);
+      if (!isMobileDrawerOpen) return;
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMobileDrawer({ restoreFocus: true });
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) {
+          event.preventDefault();
+          mobilePanel.focus();
+          return;
+        }
+
+        const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const currentIndex = activeEl ? focusables.indexOf(activeEl) : -1;
+        const wrappedIndex = getWrappedFocusIndex(currentIndex, focusables.length, event.shiftKey);
+
+        if (wrappedIndex !== null) {
+          event.preventDefault();
+          focusables[wrappedIndex]?.focus();
+        }
       }
     });
+
+    // Guard against focus escaping to background via programmatic focus
+    document.addEventListener('focusin', (event) => {
+      if (!isMobileDrawerOpen) return;
+      const target = event.target as Node | null;
+      if (target && !mobileDrawer.contains(target)) {
+        const focusables = getFocusableElements();
+        (focusables[0] ?? mobilePanel).focus();
+      }
+    });
+
+    // Close drawer & restore scrolling cleanly when resizing to desktop (xl: >= 1280px)
+    const desktopBreakpoint = window.matchMedia('(min-width: 1280px)');
+    const handleBreakpointChange = (event: MediaQueryListEvent | MediaQueryList) => {
+      if (event.matches && isMobileDrawerOpen) {
+        closeMobileDrawer({ restoreFocus: false });
+      }
+    };
+    desktopBreakpoint.addEventListener('change', handleBreakpointChange);
   }
 </script>

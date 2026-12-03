@@ -6,21 +6,21 @@ This document defines the centralized visual foundation, design tokens, RTL rule
 
 ## 1. Visual Direction & Color System
 
-Inspired by institutional editorial law practices (referencing the calm authority and typography of Quastels and Sid Weber Law without copying layouts or branding), the palette adheres strictly to a **60-30-10** distribution defined centrally in `src/styles/tokens.css` and mapped via Tailwind CSS v4 `@theme`:
+Inspired by institutional editorial law practices (referencing the calm authority and typography of Quastels and Sid Weber Law without copying layouts or branding), the palette adheres strictly to a **60-30-10** distribution. Raw brand tokens (`--brand-*`) are declared in `:root` inside `src/styles/tokens.css` and mapped to Tailwind CSS v4 semantic utilities via `@theme inline` (avoiding any self-referential custom property aliases):
 
-| Role | Token | Hex / Value | Usage |
-| :--- | :--- | :--- | :--- |
-| **Canvas (60%)** | `--color-canvas` | `#F8F6F1` | Primary archival warm ivory page canvas |
-| **Surface** | `--color-surface` | `#FFFFFF` | Single-elevation editorial cards and MegaMenu surface |
-| **Subtle Band** | `--color-surface-subtle` | `#F1EDE5` | Warm limestone alternating page sections |
-| **Primary (30%)** | `--color-primary` / `--color-surface-deep` | `#14362B` | Deep forest green hero surface, primary buttons, CTA band |
-| **Secondary** | `--color-secondary` / `--color-surface-navy` | `#132238` | Midnight navy institutional footer and dark media frames |
-| **Accent (10%)** | `--color-accent` | `#8C6A3D` | Muted bronze editorial kickers, active underlines, focus rings |
-| **Restrained Gold** | `--color-accent-gold` | `#C8AA74` | Primary CTA on deep forest green & gold kickers on dark bands |
-| **Primary Ink** | `--color-ink` | `#1B1C1A` | Neutral charcoal headlines and body (>14:1 contrast on ivory) |
-| **Secondary Ink** | `--color-ink-secondary` | `#434640` | Comfortable long-form Persian reading copy (>7.5:1) |
-| **Muted Ink** | `--color-ink-muted` | `#5D6059` | Unboxed metadata and captions (>5.2:1 WCAG AA) |
-| **Hairline Border** | `--color-border` | `#DDD6C9` | Refined 1px institutional dividers |
+| Role | Raw Brand Variable (`:root`) | Tailwind v4 `@theme inline` Token | Hex / Value | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| **Canvas (60%)** | `--brand-canvas` | `--color-canvas` (`bg-canvas`) | `#F8F6F1` | Primary archival warm ivory page canvas |
+| **Surface** | `--brand-surface` | `--color-surface` (`bg-surface`) | `#FFFFFF` | Single-elevation editorial cards and MegaMenu surface |
+| **Subtle Band** | `--brand-surface-subtle` | `--color-surface-subtle` | `#F1EDE5` | Warm limestone alternating page sections |
+| **Primary (30%)** | `--brand-primary` / `--brand-surface-deep` | `--color-primary` / `--color-surface-deep` | `#14362B` | Deep forest green hero surface, primary buttons, CTA band |
+| **Secondary** | `--brand-secondary` / `--brand-surface-navy` | `--color-secondary` / `--color-surface-navy` | `#132238` | Midnight navy institutional footer and dark media frames |
+| **Accent (10%)** | `--brand-accent` | `--color-accent` | `#8C6A3D` | Muted bronze editorial kickers, active underlines, focus rings |
+| **Restrained Gold** | `--brand-accent-gold` | `--color-accent-gold` | `#C8AA74` | Primary CTA on deep forest green & gold kickers on dark bands |
+| **Primary Ink** | `--brand-ink` | `--color-ink` | `#1B1C1A` | Neutral charcoal headlines and body (>14:1 contrast on ivory) |
+| **Secondary Ink** | `--brand-ink-secondary` | `--color-ink-secondary` | `#434640` | Comfortable long-form Persian reading copy (>7.5:1) |
+| **Muted Ink** | `--brand-ink-muted` | `--color-ink-muted` | `#5D6059` | Unboxed metadata and captions (>5.2:1 WCAG AA) |
+| **Hairline Border** | `--brand-border` | `--color-border` | `#DDD6C9` | Refined 1px institutional dividers |
 
 ### Visual Restraint Rules Enforced
 - **Zero static pills** on categories, publication dates, reading times, or tags (metadata uses clean typographic `·` separators).
@@ -32,9 +32,8 @@ Inspired by institutional editorial law practices (referencing the calm authorit
 
 ## 2. Typography & Mixed Persian/English Handling
 
-- **Primary Persian Face:** **Vazirmatn** (SIL Open Font License 1.1), weights `300, 400, 500, 600, 700`, with immediate system fallback (`'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif`).
-- **Latin Legal Accent Face:** **Cormorant Garamond** (`--font-latin`), used strictly for subtle English practice subtitles and brand romanizations wrapped in `.bidi-ltr`.
-- **Self-Hosted Font Migration Path:** Documented in `public/fonts/README.md` for replacing the Google Fonts stylesheet with local `.woff2` files when deploying for local-CDN optimization.
+- **Development Preview Configuration:** Loads **Vazirmatn** (SIL Open Font License 1.1, weights `300, 400, 500, 600, 700`) and **Cormorant Garamond** (`--brand-font-latin` / `--font-latin`) via Google Fonts with an immediate system fallback stack (`'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif`).
+- **Recommended Production Configuration (Self-Hosted Licensed WOFF2):** For production deployment—especially for reliable low-latency delivery in Iran, zero third-party font requests, and strict privacy compliance—replace the external Google Fonts `<link>` with **self-hosted licensed `.woff2` font files** inside `public/fonts/` paired with `@font-face` rules (`font-display: swap;`) and `<link rel="preload" as="font" type="font/woff2" crossorigin>`. Detailed migration steps are documented in `public/fonts/README.md`. Never commit unlicensed commercial font files to the repository.
 
 ### Type Scale (`src/styles/tokens.css`)
 

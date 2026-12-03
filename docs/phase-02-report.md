@@ -69,6 +69,7 @@
 ## 4. Known Limitations & Remaining Work
 
 - **No Full Public Subpages Yet (Intentional):** Detailed pages (`/about`, `/practice-areas/[slug]`, `/lawyers/[slug]`, `/articles/[slug]`, `/blog/[slug]`, `/videos/[slug]`, `/contact`, `/consultation`, etc.) are intentionally deferred to **Phase 3**.
-- **External Font Fallback:** `Vazirmatn` and `Cormorant Garamond` currently load via Google Fonts with system fallbacks; self-hosted `.woff2` files can optionally be placed in `public/fonts/` per `public/fonts/README.md`.
+- **Development vs. Production Fonts:** `Vazirmatn` (OFL 1.1) and `Cormorant Garamond` currently load via Google Fonts for development convenience with system fallbacks. **Self-hosted licensed `.woff2` font files** stored in `public/fonts/` are the **recommended production configuration** (see `public/fonts/README.md` and `docs/design-system.md`).
 - **No Backend / CMS / Auth / Video / Animations Yet (Intentional):** Supabase (Phase 4), `/admin` React dashboard (Phases 5–6), automated Netlify publishing (Phase 7), Mux video streaming (Phase 8), consultation submission serverless function (Phase 9), and GSAP ScrollTrigger animations (Phase 10) have not been installed or configured yet.
-- **Git Repository Not Initialized:** Local `.git` and GitHub remote remain a manual user step before deployment.
+- **GitHub Repository vs. Local Sandbox State:** The upstream GitHub repository (`https://github.com/mehrabja/law-firm-platform`) is initialized and contains the Phase 2 commit. However, the ephemeral AI Studio sandbox workspace itself does not include a local `.git` directory or a verified local Git remote; Git commits and pushes are managed outside this container.
+

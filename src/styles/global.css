@@ -3,9 +3,9 @@
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    background-color: var(--brand-canvas);
+    color: var(--brand-ink);
+    font-family: var(--brand-font-sans);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -16,8 +16,8 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--brand-canvas);
+    color: var(--brand-ink);
     font-size: var(--text-body);
     line-height: var(--leading-body);
     overflow-x: clip;
@@ -27,7 +27,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display);
+    font-family: var(--brand-font-display);
     text-wrap: balance;
     letter-spacing: -0.01em;
   }
@@ -66,12 +66,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-focus-ring);
+    outline: 2px solid var(--brand-focus-ring);
     outline-offset: 3px;
   }
 
   .surface-dark :focus-visible {
-    outline-color: var(--color-focus-ring-inverse);
+    outline-color: var(--brand-focus-ring-inverse);
   }
 
   /* Native details/summary cleanup for accessible FAQ accordions */
@@ -113,8 +113,8 @@
   inset-block-start: -100%;
   inset-inline-start: 1rem;
   z-index: 100;
-  background-color: var(--color-primary);
-  color: var(--color-ink-inverse);
+  background-color: var(--brand-primary);
+  color: var(--brand-ink-inverse);
   padding-block: 0.75rem;
   padding-inline: 1.25rem;
   border-radius: var(--radius-sm);
@@ -137,7 +137,7 @@
   inset-inline: 0;
   inset-block-end: -4px;
   height: 1.5px;
-  background-color: var(--color-accent);
+  background-color: var(--brand-accent);
   transform: scaleX(0);
   transform-origin: inline-end;
   transition: transform var(--duration-base) var(--ease-editorial);
