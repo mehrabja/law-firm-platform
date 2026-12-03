@@ -1,0 +1,26 @@
+---
+import Container from '@/components/common/Container.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import PracticeAreaCard from '@/components/cards/PracticeAreaCard.astro';
+import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
+---
+
+<section id="practice-areas" class="section-band border-b border-border bg-surface-subtle">
+  <Container>
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <SectionHeading
+        kicker="حوزه‌های تخصصی"
+        title="پوشش تخصصی مسائل حقوقی کسب‌وکارها و اشخاص"
+        description="ساختار خدمات در شش حوزه اصلی دسته‌بندی شده است تا هر پرونده با تمرکز تخصصی و مستند بررسی شود."
+      />
+      <SecondaryButton href="/practice-areas">مشاهده همه حوزه‌ها</SecondaryButton>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {PRACTICE_AREAS_PREVIEW.map((area) => (
+        <PracticeAreaCard area={area} />
+      ))}
+    </div>
+  </Container>
+</section>

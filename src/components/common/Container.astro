@@ -1,0 +1,26 @@
+---
+export interface Props {
+  as?: 'div' | 'section' | 'article';
+  size?: 'default' | 'narrow' | 'wide';
+  class?: string;
+}
+
+const { as: Tag = 'div', size = 'default', class: className = '' } = Astro.props;
+
+const maxWidthClass =
+  size === 'narrow'
+    ? 'max-w-4xl'
+    : size === 'wide'
+      ? 'max-w-[90rem]'
+      : 'max-w-7xl';
+---
+
+<Tag
+  class:list={[
+    'mx-auto w-full px-4 sm:px-6 lg:px-10',
+    maxWidthClass,
+    className,
+  ]}
+>
+  <slot />
+</Tag>

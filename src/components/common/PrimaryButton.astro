@@ -1,0 +1,53 @@
+---
+export interface Props {
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+  variant?: 'forest' | 'gold' | 'navy';
+  size?: 'sm' | 'md' | 'lg';
+  fullWidth?: boolean;
+  ariaLabel?: string;
+  class?: string;
+}
+
+const {
+  href,
+  type = 'button',
+  variant = 'forest',
+  size = 'md',
+  fullWidth = false,
+  ariaLabel,
+  class: className = '',
+} = Astro.props;
+
+const variantClasses =
+  variant === 'gold'
+    ? 'bg-accent-gold text-primary hover:bg-[#d4b886] border border-accent-gold'
+    : variant === 'navy'
+      ? 'bg-secondary text-ink-inverse hover:bg-[#0d1829] border border-secondary'
+      : 'bg-primary text-ink-inverse hover:bg-primary-hover border border-primary';
+
+const sizeClasses =
+  size === 'sm'
+    ? 'min-h-10 px-4 py-2 text-sm'
+    : size === 'lg'
+      ? 'min-h-12 px-7 py-3 text-base'
+      : 'min-h-11 px-6 py-2.5 text-sm';
+
+const sharedClasses = [
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] font-medium whitespace-nowrap shrink-0 cursor-pointer',
+  variantClasses,
+  sizeClasses,
+  fullWidth ? 'w-full' : '',
+  className,
+];
+---
+
+{href ? (
+  <a href={href} aria-label={ariaLabel} class:list={sharedClasses}>
+    <slot />
+  </a>
+) : (
+  <button type={type} aria-label={ariaLabel} class:list={sharedClasses}>
+    <slot />
+  </button>
+)}

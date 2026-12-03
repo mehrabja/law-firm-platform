@@ -1,0 +1,26 @@
+---
+import Container from '@/components/common/Container.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import LawyerCard from '@/components/cards/LawyerCard.astro';
+import { LAWYERS_PREVIEW } from '@/data/homepage';
+---
+
+<section id="lawyers" class="section-band border-b border-border bg-canvas">
+  <Container>
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <SectionHeading
+        kicker="تیم حقوقی · پیش‌نمایش نمایشی"
+        title="ساختار معرفی وکلا و مشاوران ارشد"
+        description="پروفایل‌های زیر صرفاً نمونه طراحی (Demo) برای نمایش ساختار معرفی اعضای تیم هستند و هیچ ادعای رسمی یا سابقه واقعی مطرح نمی‌کنند."
+      />
+      <SecondaryButton href="/lawyers">مشاهده دایرکتوری وکلا</SecondaryButton>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      {LAWYERS_PREVIEW.map((lawyer) => (
+        <LawyerCard lawyer={lawyer} />
+      ))}
+    </div>
+  </Container>
+</section>

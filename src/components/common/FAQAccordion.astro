@@ -1,0 +1,96 @@
+---
+import type { FaqPreviewItem } from '@/data/homepage';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export interface Props {
+  items: readonly FaqPreviewItem[];
+  defaultOpenFirst?: boolean;
+  class?: string;
+}
+
+const { items, defaultOpenFirst = true, class: className = '' } = Astro.props;
+---
+
+<div class:list={['divide-y divide-border border-y border-border', className]} data-faq-accordion>
+  {items.map((item, idx) => {
+    const isInitiallyOpen = defaultOpenFirst && idx === 0;
+    const panelId = `faq-panel-${item.id}`;
+    const triggerId = `faq-trigger-${item.id}`;
+    return (
+      <div class="py-1" data-faq-item>
+        <h3 class="text-base font-semibold text-ink sm:text-lg">
+          <button
+            id={triggerId}
+            type="button"
+            aria-expanded={isInitiallyOpen ? 'true' : 'false'}
+            aria-controls={panelId}
+            data-faq-trigger
+            class="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 py-4 text-start text-ink hover:text-primary"
+          >
+            <span class="flex items-baseline gap-3">
+              <span class="tabular-nums text-xs font-medium text-accent">
+                {formatEditorialIndexFa(idx + 1)}
+              </span>
+              <span>{item.question}</span>
+            </span>
+            <span
+              aria-hidden="true"
+              data-faq-icon
+              class:list={[
+                'inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border text-primary transition-transform',
+                isInitiallyOpen ? 'rotate-45' : '',
+              ]}
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path
+                  d="M7 2.5V11.5M2.5 7H11.5"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </span>
+          </button>
+        </h3>
+        <div
+          id={panelId}
+          role="region"
+          aria-labelledby={triggerId}
+          data-faq-panel
+          hidden={!isInitiallyOpen}
+          class="pb-5 pe-10 ps-8 text-sm leading-8 text-ink-secondary sm:text-base"
+        >
+          <p class="max-w-3xl">{item.answer}</p>
+        </div>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  const accordions = document.querySelectorAll<HTMLElement>('[data-faq-accordion]');
+
+  accordions.forEach((accordion) => {
+    const triggers = accordion.querySelectorAll<HTMLButtonElement>('[data-faq-trigger]');
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+        const panelId = trigger.getAttribute('aria-controls');
+        if (!panelId) return;
+
+        const panel = document.getElementById(panelId);
+        const icon = trigger.querySelector<HTMLElement>('[data-faq-icon]');
+        if (!panel) return;
+
+        const nextExpanded = !isExpanded;
+        trigger.setAttribute('aria-expanded', String(nextExpanded));
+        panel.hidden = !nextExpanded;
+
+        if (icon) {
+          icon.classList.toggle('rotate-45', nextExpanded);
+        }
+      });
+    });
+  });
+</script>

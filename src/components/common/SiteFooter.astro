@@ -1,0 +1,127 @@
+---
+import Container from './Container.astro';
+import { MAIN_NAVIGATION, SITE_CONFIG } from '@/data/site';
+import { PRACTICE_AREAS_PREVIEW } from '@/data/homepage';
+---
+
+<footer class="surface-dark border-t border-border-inverse bg-surface-navy text-ink-inverse">
+  <Container class="py-16 lg:py-20">
+    <div class="grid grid-cols-1 gap-12 border-b border-border-inverse pb-12 md:grid-cols-2 lg:grid-cols-12">
+      <!-- Column 1: Firm Introduction -->
+      <div class="space-y-4 lg:col-span-4">
+        <a href="/" class="inline-block text-xl font-bold text-ink-inverse hover:text-accent-gold">
+          {SITE_CONFIG.brandName}
+        </a>
+        <p class="font-latin text-sm tracking-wide text-accent-gold bidi-ltr">
+          {SITE_CONFIG.brandEnglish}
+        </p>
+        <p class="max-w-sm text-sm leading-8 text-ink-inverse-secondary">
+          {SITE_CONFIG.tagline}
+        </p>
+        <p class="text-xs leading-7 text-ink-inverse-muted">
+          {SITE_CONFIG.demoNotice}
+        </p>
+      </div>
+
+      <!-- Column 2: Main Navigation -->
+      <div class="space-y-4 lg:col-span-2">
+        <h2 class="text-sm font-semibold text-accent-gold">دسترسی سریع</h2>
+        <ul class="space-y-2.5 text-sm">
+          {MAIN_NAVIGATION.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Column 3: Practice Areas -->
+      <div class="space-y-4 lg:col-span-3">
+        <h2 class="text-sm font-semibold text-accent-gold">حوزه‌های تخصصی</h2>
+        <ul class="space-y-2.5 text-sm">
+          {PRACTICE_AREAS_PREVIEW.map((area) => (
+            <li>
+              <a
+                href={area.href}
+                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+              >
+                {area.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Column 4: Contact & Social -->
+      <div class="space-y-4 lg:col-span-3">
+        <h2 class="text-sm font-semibold text-accent-gold">اطلاعات تماس (نمونه)</h2>
+        <address class="space-y-3 text-sm not-italic leading-7 text-ink-inverse-secondary">
+          <p>{SITE_CONFIG.contact.address}</p>
+          <p>
+            <span class="text-ink-inverse-muted">تلفن: </span>
+            <a
+              href={SITE_CONFIG.contact.phoneHref}
+              class="bidi-ltr text-ink-inverse hover:text-accent-gold"
+            >
+              {SITE_CONFIG.contact.phoneDisplay}
+            </a>
+          </p>
+          <p>
+            <span class="text-ink-inverse-muted">ایمیل: </span>
+            <a
+              href={`mailto:${SITE_CONFIG.contact.email}`}
+              class="bidi-ltr text-ink-inverse hover:text-accent-gold"
+            >
+              {SITE_CONFIG.contact.email}
+            </a>
+          </p>
+          <p class="text-xs text-ink-inverse-muted">{SITE_CONFIG.contact.hours}</p>
+        </address>
+
+        <div class="pt-2">
+          <p class="mb-2 text-xs font-medium text-ink-inverse-muted">شبکه‌های ارتباطی</p>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            {SITE_CONFIG.socialLinks.map((social, idx) => (
+              <>
+                {idx > 0 && (
+                  <span aria-hidden="true" class="text-ink-inverse-muted/50">
+                    ·
+                  </span>
+                )}
+                <a
+                  href={social.href}
+                  class="text-ink-inverse-secondary hover:text-accent-gold"
+                >
+                  {social.label}
+                </a>
+              </>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legal Disclaimer & Bottom Bar -->
+    <div class="space-y-6 pt-8">
+      <p class="text-xs leading-7 text-ink-inverse-muted">
+        {SITE_CONFIG.disclaimer}
+      </p>
+
+      <div class="flex flex-col justify-between gap-4 border-t border-border-inverse pt-6 text-xs text-ink-inverse-muted sm:flex-row sm:items-center">
+        <p>{SITE_CONFIG.copyright}</p>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {SITE_CONFIG.legalLinks.map((link) => (
+            <a href={link.href} class="hover:text-ink-inverse">
+              {link.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </Container>
+</footer>

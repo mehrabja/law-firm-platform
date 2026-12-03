@@ -1,0 +1,73 @@
+---
+import Container from '@/components/common/Container.astro';
+import { PRACTICE_MEGA_MENU, SITE_CONFIG } from '@/data/site';
+---
+
+<div
+  id="practice-mega-menu"
+  role="region"
+  aria-label="منوی حوزه‌های تخصصی"
+  data-mega-menu-panel
+  hidden
+  class="absolute inset-x-0 top-full z-50 border-b border-border bg-surface shadow-[var(--shadow-popover)]"
+>
+  <Container class="py-8">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:col-span-9">
+        {PRACTICE_MEGA_MENU.map((group) => (
+          <div class="space-y-4">
+            <div class="border-b border-border pb-3">
+              <p class="text-sm font-bold text-primary">{group.title}</p>
+              <p class="mt-1 text-xs leading-6 text-ink-muted">{group.description}</p>
+            </div>
+            <ul class="space-y-3">
+              {group.items.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    class="group block rounded-[var(--radius-sm)] p-2 -mx-2 hover:bg-canvas"
+                  >
+                    <span class="block text-sm font-semibold text-ink group-hover:text-primary">
+                      {item.label}
+                    </span>
+                    <span class="mt-0.5 block text-xs leading-6 text-ink-muted">
+                      {item.summary}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="flex flex-col justify-between border-t border-border pt-6 lg:col-span-3 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+        <div class="space-y-3">
+          <p class="text-xs font-semibold text-accent">مشاوره تخصصی</p>
+          <p class="text-base font-bold leading-7 text-ink">
+            نیاز به ارزیابی اولیه پرونده یا قرارداد دارید؟
+          </p>
+          <p class="text-xs leading-7 text-ink-secondary">
+            پیش از هر اقدام حقوقی، می‌توانید برای بررسی ساختاریافته موضوع با تیم مشاوره هماهنگ کنید.
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3">
+          <a
+            href="/practice-areas"
+            class="inline-flex items-center justify-between border-b border-border pb-2 text-sm font-semibold text-primary hover:text-accent"
+          >
+            <span>مشاهده تمامی حوزه‌ها</span>
+            <span aria-hidden="true">←</span>
+          </a>
+          <a
+            href={SITE_CONFIG.consultationCta.href}
+            class="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover whitespace-nowrap"
+          >
+            {SITE_CONFIG.consultationCta.label}
+          </a>
+        </div>
+      </div>
+    </div>
+  </Container>
+</div>

@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  h1 {
+    font-size: var(--text-hero);
+    line-height: var(--leading-display);
+    font-weight: 700;
+  }
+
+  h2 {
+    font-size: var(--text-section);
+    line-height: var(--leading-heading);
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: var(--text-card);
+    line-height: var(--leading-heading);
+    font-weight: 600;
+  }
+
+  p {
+    line-height: var(--leading-body);
+  }
+
+  a,
+  button,
+  summary,
+  input,
+  textarea,
+  select {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-editorial);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+
+  .surface-dark :focus-visible {
+    outline-color: var(--color-focus-ring-inverse);
+  }
+
+  /* Native details/summary cleanup for accessible FAQ accordions */
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* Logical RTL & Mixed Persian/English Utilities */
+.container-editorial {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-padding-inline);
+}
+
+.section-band {
+  padding-block: var(--section-space-y);
+}
+
+.bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-prose {
+  max-width: var(--measure-prose);
+}
+
+/* Editorial Skip Link for Keyboard Users */
+.skip-link {
+  position: fixed;
+  inset-block-start: -100%;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  background-color: var(--color-primary);
+  color: var(--color-ink-inverse);
+  padding-block: 0.75rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-button);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+/* Editorial Link Hover Underline */
+.nav-link-editorial {
+  position: relative;
+}
+
+.nav-link-editorial::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -4px;
+  height: 1.5px;
+  background-color: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: inline-end;
+  transition: transform var(--duration-base) var(--ease-editorial);
+}
+
+.nav-link-editorial:hover::after,
+.nav-link-editorial[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Respect prefers-reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

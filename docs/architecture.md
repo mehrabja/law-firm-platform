@@ -45,90 +45,43 @@ The application follows an **Islands + Static-First** architecture. Public pages
 
 ---
 
-## 2. Proposed Directory Structure
+## 2. Directory Structure (Implemented in Phase 2 + Reserved Locations)
 
 ```text
 /
-├── astro.config.mjs                # Astro config (@astrojs/react, @astrojs/sitemap, @tailwindcss/vite)
-├── netlify.toml                    # Build command, dist/, netlify/functions, headers, /admin/* rewrite
-├── package.json
-├── tsconfig.json                   # Extends astro/tsconfigs/strict
-├── .env.example                    # Public & server-only env var placeholders (zero secrets)
-├── docs/                           # Architecture, audit, schema, RLS, deployment, Persian admin guide
+├── astro.config.mjs                # Astro 7 config (@astrojs/react, @tailwindcss/vite, static output)
+├── netlify.toml                    # (Phase 11) Build command, dist/, netlify/functions, /admin/* rewrite
+├── package.json                    # Standardized on npm + package-lock.json
+├── tsconfig.json                   # Extends astro/tsconfigs/strict with @/* -> ./src/*
+├── .env.example                    # Env var placeholders (updated for Supabase/Mux/Netlify in Phase 4)
+├── docs/                           # Architecture, audit, roadmap, design-system, phase reports
 │   ├── architecture.md
 │   ├── project-audit.md
-│   └── development-roadmap.md
-├── public/                         # Static public assets (fonts, favicons, robots.txt, og defaults)
-├── supabase/
-│   ├── migrations/                 # Ordered SQL migrations (20 tables, indexes, triggers, RLS, storage)
-│   └── seed/                       # Development/staging-only fictional demo seed scripts
-├── netlify/
-│   └── functions/                  # Netlify Functions v2 (server-only secrets)
-│       ├── publish-content.ts
-│       ├── mux-create-upload.ts
-│       ├── mux-webhook.ts
-│       └── submit-consultation.ts
+│   ├── development-roadmap.md
+│   ├── design-system.md
+│   └── phase-02-report.md
+├── public/                         # Static public assets (favicon.svg, fonts/README.md, future robots.txt)
+├── supabase/                       # (Phase 4) SQL migrations & dev-only seeds
+├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
+    ├── assets/images/              # Local editorial visual assets imported via Astro asset pipeline
     ├── styles/
-    │   ├── tokens.css              # Centralized design tokens (@theme + CSS custom properties)
-    │   └── global.css              # @import "tailwindcss"; RTL base typography & utilities
+    │   ├── tokens.css              # Centralized CSS variables + Tailwind v4 @theme tokens
+    │   └── global.css              # @import "tailwindcss"; RTL logical utilities & reduced-motion
     ├── layouts/
-    │   ├── BaseLayout.astro        # Root HTML lang="fa" dir="rtl", SEO meta, View Transitions
-    │   ├── PublicLayout.astro      # SiteHeader + main + SiteFooter
-    │   └── AdminLayout.astro       # Isolated noindex shell for /admin
+    │   ├── BaseLayout.astro        # Root <html lang="fa" dir="rtl">, fonts, skip link
+    │   └── PublicLayout.astro      # SiteHeader + main + SiteFooter
     ├── components/
-    │   ├── layout/                 # Container, SiteHeader, DesktopNavigation, MobileNavigation, MegaMenu, SiteFooter
-    │   ├── ui/                     # PrimaryButton, SecondaryButton, SectionHeading, Breadcrumbs, FAQAccordion
+    │   ├── common/                 # Container, SectionHeading, PrimaryButton, SecondaryButton, Breadcrumbs, CTASection, FAQAccordion, SiteFooter
+    │   ├── navigation/             # SiteHeader, DesktopNavigation, MobileNavigation, MegaMenu
     │   ├── cards/                  # ArticleCard, BlogCard, VideoCard, LawyerCard, PracticeAreaCard
-    │   ├── sections/               # Hero, PracticeAreasGrid, ProcessTimeline, CTASection, etc.
-    │   ├── content/                # Safe RichTextRenderer.astro (Tiptap JSON -> safe HTML, no raw innerHTML)
-    │   └── video/                  # Lazy MuxPlayerEmbed.astro (web component)
-    ├── admin/                      # React-only custom CMS dashboard
-    │   ├── AdminApp.tsx            # Auth gate, router/view shell, toast provider
-    │   ├── auth/                   # Persian RTL LoginScreen, ForgotPassword, SessionGuard
-    │   ├── layout/                 # AdminSidebar, AdminHeader, MobileDrawer, Breadcrumbs
-    │   ├── components/             # DataTable, StatusBadge, DeleteConfirmModal, MediaPicker, RichTextEditor (Tiptap)
-    │   ├── modules/                # DashboardOverview, Articles, Blog, Videos (Mux upload), PracticeAreas, Lawyers, Consultations, Users, Settings
-    │   └── hooks/                  # useAuth, usePermissions, useSupabaseQuery
-    ├── lib/
-    │   ├── supabase/
-    │   │   ├── browser.ts          # Browser client (PUBLIC_SUPABASE_URL + PUBLIC_SUPABASE_PUBLISHABLE_KEY)
-    │   │   ├── public.ts           # Build-time public read client (publishable key + RLS)
-    │   │   └── server.ts           # Server-only helper for Netlify Functions (SUPABASE_SECRET_KEY)
-    │   ├── repositories/           # Typed data access (articles, blog, videos, practiceAreas, lawyers, faqs, settings)
-    │   ├── demo/                   # Clearly marked fictional demo data (Phases 2–3 & staging only)
-    │   ├── animations/             # GSAP + ScrollTrigger setup with reduced-motion guards
-    │   └── seo/                    # JSON-LD builders (Organization, LegalService, Article, Person, BreadcrumbList)
-    ├── types/                      # Shared domain, database, RBAC, and rich-text JSON types
+    │   └── sections/               # Homepage sections (Hero, FirmIntro, PracticeAreas, Lawyers, Articles, BlogAndVideos, Faq)
+    ├── data/                       # Typed site & demo datasets (separated for Phase 7 Supabase swap)
+    ├── lib/                        # Pure RTL formatters, route helpers, unit tests (future Supabase repos)
+    ├── admin/                      # Isolated React 19 location reserved for Phase 5 (/admin CMS)
     └── pages/
-        ├── index.astro
-        ├── about.astro
-        ├── contact.astro
-        ├── consultation.astro
-        ├── faqs.astro
-        ├── offices.astro
-        ├── testimonials.astro
-        ├── case-studies.astro
-        ├── privacy-policy.astro
-        ├── legal-disclaimer.astro
-        ├── terms.astro
-        ├── practice-areas/
-        │   ├── index.astro
-        │   └── [slug].astro
-        ├── lawyers/
-        │   ├── index.astro
-        │   └── [slug].astro
-        ├── articles/
-        │   ├── index.astro
-        │   └── [slug].astro
-        ├── blog/
-        │   ├── index.astro
-        │   └── [slug].astro
-        ├── videos/
-        │   ├── index.astro
-        │   └── [slug].astro
-        └── admin/
-            └── index.astro         # Mounts <AdminApp client:only="react" />
+        ├── index.astro             # Homepage foundation
+        └── [slug].astro            # Phase 2 static route previews (replaced by full Phase 3 pages)
 ```
 
 ---

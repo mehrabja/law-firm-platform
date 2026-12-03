@@ -1,4 +1,6 @@
 node_modules/
+.astro/
+.netlify/
 build/
 dist/
 coverage/

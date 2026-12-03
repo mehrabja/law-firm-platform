@@ -149,3 +149,14 @@ Verified against npm registry on 2026-12-03 for compatibility with Node `v22.23.
    - Standardize on `npm` (remove `bun.lock` once `package-lock.json` is generated), initialize Git, and add `.astro/`, `.netlify/`, and `supabase/.temp/` to `.gitignore`.
 4. **Update `.env.example` (Phase 4):**
    - Replace starter keys with the documented `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `PUBLIC_TURNSTILE_SITE_KEY`, and server-only `SUPABASE_SECRET_KEY`, `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_WEBHOOK_SECRET`, `NETLIFY_BUILD_HOOK`, `TURNSTILE_SECRET_KEY` placeholders.
+
+---
+
+## 7. Phase 2 Audit Resolution Update (2026-12-03)
+
+- **Resolved — Astro 7 Migration:** Installed `astro@7.4.14`, `@astrojs/react@7.1.9`, and `@astrojs/check@0.9.12`; created `astro.config.mjs` with native Tailwind CSS v4 (`@tailwindcss/vite`); removed legacy Vite SPA starter shell (`index.html`, `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `src/index.css`).
+- **Resolved — TypeScript Strict Mode & Peer Alignment:** Migrated `tsconfig.json` to extend `astro/tsconfigs/strict` and aligned `typescript` to `^6.0.3` for conflict-free `@astrojs/check` execution (`0 errors`, `0 warnings`, `0 hints`).
+- **Resolved — Package Manager & Unused Dependencies:** Standardized on `npm` with `package-lock.json`, removed `bun.lock`, and removed unused starter packages (`@vitejs/plugin-react`, `vite`, `@google/genai`, `express`, `@types/express`, `motion`, `autoprefixer`, `dotenv`, `esbuild`).
+- **Resolved — Public Directory Exposure:** Confirmed `public/` no longer contains any internal planning documents.
+- **Open for Later Phases:** Git/GitHub initialization (manual/Phase 11), `.env.example` Supabase/Mux variables & `supabase/migrations/` (Phase 4), `netlify.toml` & Functions (Phases 7–11).
+

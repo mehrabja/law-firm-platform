@@ -1,0 +1,45 @@
+---
+import type { PracticeAreaPreview } from '@/data/homepage';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export interface Props {
+  area: PracticeAreaPreview;
+}
+
+const { area } = Astro.props;
+---
+
+<article class="group flex h-full flex-col justify-between border border-border bg-surface p-6 transition-colors hover:border-border-strong sm:p-7">
+  <div class="space-y-4">
+    <div class="flex items-baseline justify-between gap-4 border-b border-border/70 pb-3">
+      <span class="tabular-nums text-xs font-semibold text-accent">
+        {formatEditorialIndexFa(area.index)}
+      </span>
+      <span class="font-latin text-xs tracking-wide text-ink-muted bidi-ltr">
+        {area.englishSubtitle}
+      </span>
+    </div>
+
+    <h3 class="text-lg font-bold text-ink group-hover:text-primary">
+      <a href={area.href} class="focus-visible:outline-offset-4">
+        {area.title}
+      </a>
+    </h3>
+
+    <p class="text-sm leading-7 text-ink-secondary">
+      {area.summary}
+    </p>
+  </div>
+
+  <div class="mt-6 pt-4">
+    <a
+      href={area.href}
+      class="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:text-accent"
+    >
+      <span>مطالعه جزئیات حوزه</span>
+      <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">
+        ←
+      </span>
+    </a>
+  </div>
+</article>

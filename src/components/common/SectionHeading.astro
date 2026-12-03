@@ -1,0 +1,42 @@
+---
+export interface Props {
+  kicker?: string;
+  title: string;
+  description?: string;
+  align?: 'start' | 'center';
+  tone?: 'light' | 'dark';
+  as?: 'h1' | 'h2' | 'h3';
+  class?: string;
+}
+
+const {
+  kicker,
+  title,
+  description,
+  align = 'start',
+  tone = 'light',
+  as: HeadingTag = 'h2',
+  class: className = '',
+} = Astro.props;
+
+const alignClasses = align === 'center' ? 'text-center mx-auto items-center' : 'text-start items-start';
+const kickerColor = tone === 'dark' ? 'text-accent-gold' : 'text-accent';
+const titleColor = tone === 'dark' ? 'text-ink-inverse' : 'text-ink';
+const descriptionColor = tone === 'dark' ? 'text-ink-inverse-secondary' : 'text-ink-secondary';
+---
+
+<div class:list={['flex max-w-3xl flex-col gap-3', alignClasses, className]}>
+  {kicker && (
+    <p class:list={['text-xs font-semibold tracking-wide', kickerColor]}>
+      {kicker}
+    </p>
+  )}
+  <HeadingTag class:list={['text-balance font-bold', titleColor]}>
+    {title}
+  </HeadingTag>
+  {description && (
+    <p class:list={['max-w-2xl text-base leading-8', descriptionColor]}>
+      {description}
+    </p>
+  )}
+</div>

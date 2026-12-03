@@ -1,0 +1,66 @@
+---
+import { MAIN_NAVIGATION } from '@/data/site';
+import { isActiveRoute } from '@/lib/formatters';
+
+export interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+---
+
+<nav aria-label="ناوبری اصلی" class="hidden xl:flex xl:items-center xl:gap-5">
+  {MAIN_NAVIGATION.map((item) => {
+    const active = isActiveRoute(currentPath, item.href);
+
+    if (item.hasMegaMenu) {
+      return (
+        <div class="inline-flex items-center">
+          <button
+            type="button"
+            id="practice-mega-trigger"
+            aria-expanded="false"
+            aria-controls="practice-mega-menu"
+            data-mega-menu-trigger
+            class:list={[
+              'nav-link-editorial inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm font-medium whitespace-nowrap shrink-0',
+              active ? 'text-primary font-semibold' : 'text-ink-secondary hover:text-primary',
+            ]}
+          >
+            <span>{item.label}</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              aria-hidden="true"
+              data-mega-menu-chevron
+              class="transition-transform"
+            >
+              <path
+                d="M3.5 5.25L7 8.75L10.5 5.25"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <a
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        class:list={[
+          'nav-link-editorial inline-flex min-h-10 items-center text-sm font-medium whitespace-nowrap shrink-0',
+          active ? 'text-primary font-semibold' : 'text-ink-secondary hover:text-primary',
+        ]}
+      >
+        {item.label}
+      </a>
+    );
+  })}
+</nav>

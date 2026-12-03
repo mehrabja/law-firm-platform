@@ -1,0 +1,36 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import HeroSection from '@/components/sections/HeroSection.astro';
+import FirmIntroSection from '@/components/sections/FirmIntroSection.astro';
+import PracticeAreasSection from '@/components/sections/PracticeAreasSection.astro';
+import LawyersPreviewSection from '@/components/sections/LawyersPreviewSection.astro';
+import ArticlesPreviewSection from '@/components/sections/ArticlesPreviewSection.astro';
+import BlogAndVideosSection from '@/components/sections/BlogAndVideosSection.astro';
+import FaqPreviewSection from '@/components/sections/FaqPreviewSection.astro';
+import CTASection from '@/components/common/CTASection.astro';
+import { FINAL_CTA_CONTENT } from '@/data/homepage';
+import { SITE_CONFIG } from '@/data/site';
+---
+
+<PublicLayout
+  title={`${SITE_CONFIG.brandName} | مشاوره حقوقی و وکالت تخصصی`}
+  description={SITE_CONFIG.tagline}
+>
+  <HeroSection />
+  <FirmIntroSection />
+  <PracticeAreasSection />
+  <LawyersPreviewSection />
+  <ArticlesPreviewSection />
+  <BlogAndVideosSection />
+  <FaqPreviewSection />
+  <CTASection
+    id="consultation"
+    kicker={FINAL_CTA_CONTENT.kicker}
+    title={FINAL_CTA_CONTENT.title}
+    description={FINAL_CTA_CONTENT.description}
+    primaryLabel={FINAL_CTA_CONTENT.primaryAction.label}
+    primaryHref={FINAL_CTA_CONTENT.primaryAction.href}
+    secondaryLabel={FINAL_CTA_CONTENT.secondaryAction.label}
+    secondaryHref={FINAL_CTA_CONTENT.secondaryAction.href}
+  />
+</PublicLayout>

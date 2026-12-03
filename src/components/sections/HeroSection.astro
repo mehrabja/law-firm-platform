@@ -1,0 +1,58 @@
+---
+import Container from '@/components/common/Container.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import { HERO_CONTENT } from '@/data/homepage';
+---
+
+<section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
+  <Container class="py-14 sm:py-16 lg:py-20">
+    <div class="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
+      <!-- Text Column -->
+      <div class="flex flex-col justify-center space-y-6 lg:col-span-6 lg:py-6">
+        <p class="text-xs font-semibold tracking-wide text-accent-gold">
+          {HERO_CONTENT.kicker}
+        </p>
+
+        <h1 class="text-balance text-ink-inverse">
+          {HERO_CONTENT.headline}
+        </h1>
+
+        <p class="max-w-xl text-base leading-8 text-ink-inverse-secondary sm:text-lg sm:leading-9">
+          {HERO_CONTENT.description}
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <PrimaryButton href={HERO_CONTENT.primaryCta.href} variant="gold" size="lg">
+            {HERO_CONTENT.primaryCta.label}
+          </PrimaryButton>
+          <SecondaryButton href={HERO_CONTENT.secondaryCta.href} tone="dark" size="lg">
+            {HERO_CONTENT.secondaryCta.label}
+          </SecondaryButton>
+        </div>
+      </div>
+
+      <!-- Architectural Visual Column -->
+      <div class="flex flex-col lg:col-span-6">
+        <figure class="flex h-full flex-col overflow-hidden border border-border-inverse bg-surface-navy">
+          <div class="aspect-[4/3] flex-1 overflow-hidden lg:aspect-auto lg:min-h-[26rem]">
+            <img
+              src={HERO_CONTENT.image.src}
+              alt={HERO_CONTENT.imageAlt}
+              width={HERO_CONTENT.image.width}
+              height={HERO_CONTENT.image.height}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              class="h-full w-full object-cover object-center"
+            />
+          </div>
+          <figcaption class="border-t border-border-inverse px-4 py-3 text-xs text-ink-inverse-muted">
+            {HERO_CONTENT.imageCaption}
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </Container>
+</section>

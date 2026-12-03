@@ -1,0 +1,45 @@
+---
+import Container from '@/components/common/Container.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import BlogCard from '@/components/cards/BlogCard.astro';
+import VideoCard from '@/components/cards/VideoCard.astro';
+import { BLOG_PREVIEW, VIDEOS_PREVIEW } from '@/data/homepage';
+---
+
+<section id="blog" class="section-band border-b border-border bg-canvas">
+  <Container>
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <SectionHeading
+        kicker="وبلاگ و تازه‌های حقوقی"
+        title="یادداشت‌های کوتاه و نکات کاربردی"
+      />
+      <SecondaryButton href="/blog">مشاهده همه مطالب وبلاگ</SecondaryButton>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-3">
+      {BLOG_PREVIEW.map((post) => (
+        <BlogCard post={post} />
+      ))}
+    </div>
+  </Container>
+</section>
+
+<section id="videos" class="section-band border-b border-border bg-surface-subtle">
+  <Container>
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <SectionHeading
+        kicker="ویدئوهای آموزشی · آماده اتصال به Mux در فاز ۸"
+        title="نشست‌ها و آموزش‌های کوتاه حقوقی"
+        description="کارت‌های پیش‌نمایش ویدئویی بدون پخش‌کننده خارجی در فاز ۲؛ استریم رسمی از طریق Mux در فاز ۸ متصل خواهد شد."
+      />
+      <SecondaryButton href="/videos">کتابخانه ویدئوها</SecondaryButton>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
+      {VIDEOS_PREVIEW.map((video) => (
+        <VideoCard video={video} />
+      ))}
+    </div>
+  </Container>
+</section>

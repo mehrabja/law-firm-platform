@@ -1,0 +1,61 @@
+---
+import Container from './Container.astro';
+import PrimaryButton from './PrimaryButton.astro';
+import SecondaryButton from './SecondaryButton.astro';
+
+export interface Props {
+  kicker?: string;
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  id?: string;
+}
+
+const {
+  kicker,
+  title,
+  description,
+  primaryLabel,
+  primaryHref,
+  secondaryLabel,
+  secondaryHref,
+  id,
+} = Astro.props;
+---
+
+<section
+  id={id}
+  class="surface-dark section-band border-y border-border-inverse bg-surface-deep text-ink-inverse"
+>
+  <Container>
+    <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+      <div class="space-y-4 lg:col-span-8">
+        {kicker && (
+          <p class="text-xs font-semibold tracking-wide text-accent-gold">
+            {kicker}
+          </p>
+        )}
+        <h2 class="text-balance text-ink-inverse">
+          {title}
+        </h2>
+        <p class="max-w-2xl text-base leading-8 text-ink-inverse-secondary">
+          {description}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 lg:col-span-4 lg:justify-end">
+        <PrimaryButton href={primaryHref} variant="gold" size="lg">
+          {primaryLabel}
+        </PrimaryButton>
+        {secondaryLabel && secondaryHref && (
+          <SecondaryButton href={secondaryHref} tone="dark" size="lg">
+            {secondaryLabel}
+          </SecondaryButton>
+        )}
+      </div>
+    </div>
+  </Container>
+</section>

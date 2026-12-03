@@ -1,0 +1,142 @@
+---
+import Container from '@/components/common/Container.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import DesktopNavigation from './DesktopNavigation.astro';
+import MegaMenu from './MegaMenu.astro';
+import MobileNavigation from './MobileNavigation.astro';
+import { SITE_CONFIG } from '@/data/site';
+
+export interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+---
+
+<header
+  class="sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-sm"
+  data-site-header
+>
+  <Container class="flex h-[4.5rem] items-center justify-between gap-6">
+    <!-- Zone 1: Clean Single-Element Brand Wordmark -->
+    <a
+      href="/"
+      class="inline-flex min-h-10 items-center text-lg font-bold tracking-tight text-primary whitespace-nowrap shrink-0 hover:text-primary-hover sm:text-xl"
+    >
+      {SITE_CONFIG.brandName}
+    </a>
+
+    <!-- Zone 2: Desktop Navigation -->
+    <DesktopNavigation currentPath={currentPath} />
+
+    <!-- Zone 3: Consultation CTA + Mobile Menu Trigger -->
+    <div class="flex items-center gap-3 shrink-0">
+      <PrimaryButton
+        href={SITE_CONFIG.consultationCta.href}
+        variant="forest"
+        size="sm"
+        class="hidden sm:inline-flex"
+      >
+        {SITE_CONFIG.consultationCta.label}
+      </PrimaryButton>
+
+      <button
+        type="button"
+        aria-label="باز کردن منوی ناوبری"
+        aria-expanded="false"
+        aria-controls="mobile-navigation-drawer"
+        data-mobile-nav-open
+        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink hover:border-primary hover:text-primary xl:hidden"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path
+            d="M3 5.5H17M3 10H17M3 14.5H17"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  </Container>
+
+  <!-- Desktop MegaMenu Dropdown -->
+  <MegaMenu />
+</header>
+
+<!-- Mobile Slide-Over Navigation Drawer -->
+<MobileNavigation currentPath={currentPath} />
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const megaTrigger = document.querySelector<HTMLButtonElement>('[data-mega-menu-trigger]');
+  const megaPanel = document.querySelector<HTMLElement>('[data-mega-menu-panel]');
+  const megaChevron = document.querySelector<HTMLElement>('[data-mega-menu-chevron]');
+
+  const setMegaOpen = (open: boolean) => {
+    if (!megaTrigger || !megaPanel) return;
+    megaTrigger.setAttribute('aria-expanded', String(open));
+    megaPanel.hidden = !open;
+    if (megaChevron) {
+      megaChevron.classList.toggle('rotate-180', open);
+    }
+  };
+
+  if (megaTrigger && megaPanel) {
+    megaTrigger.addEventListener('click', () => {
+      const currentlyOpen = megaTrigger.getAttribute('aria-expanded') === 'true';
+      setMegaOpen(!currentlyOpen);
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (header && !header.contains(target)) {
+        setMegaOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && megaTrigger.getAttribute('aria-expanded') === 'true') {
+        setMegaOpen(false);
+        megaTrigger.focus();
+      }
+    });
+  }
+
+  // Mobile Drawer Interactions
+  const mobileOpenBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-open]');
+  const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-nav-drawer]');
+  const mobileCloseBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-close]');
+  const mobileBackdrop = document.querySelector<HTMLElement>('[data-mobile-nav-backdrop]');
+
+  const setMobileOpen = (open: boolean) => {
+    if (!mobileOpenBtn || !mobileDrawer) return;
+    mobileOpenBtn.setAttribute('aria-expanded', String(open));
+    mobileDrawer.hidden = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+
+    if (open) {
+      setMegaOpen(false);
+      mobileCloseBtn?.focus();
+    } else {
+      mobileOpenBtn.focus();
+    }
+  };
+
+  if (mobileOpenBtn && mobileDrawer) {
+    mobileOpenBtn.addEventListener('click', () => setMobileOpen(true));
+    mobileCloseBtn?.addEventListener('click', () => setMobileOpen(false));
+    mobileBackdrop?.addEventListener('click', () => setMobileOpen(false));
+
+    mobileDrawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMobileOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !mobileDrawer.hidden) {
+        setMobileOpen(false);
+      }
+    });
+  }
+</script>

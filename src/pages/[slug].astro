@@ -1,0 +1,60 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import Container from '@/components/common/Container.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import PrimaryButton from '@/components/common/PrimaryButton.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import { PHASE_TWO_PREVIEW_ROUTES, SITE_CONFIG } from '@/data/site';
+import type { PreviewRouteDefinition } from '@/data/site';
+
+export function getStaticPaths() {
+  return PHASE_TWO_PREVIEW_ROUTES.map((route) => ({
+    params: { slug: route.slug },
+    props: { route },
+  }));
+}
+
+interface Props {
+  route: PreviewRouteDefinition;
+}
+
+const { route } = Astro.props;
+---
+
+<PublicLayout
+  title={`${route.title} | ${SITE_CONFIG.brandName}`}
+  description={route.subtitle}
+  noIndex={true}
+>
+  <section class="section-band bg-canvas">
+    <Container size="narrow">
+      <div class="space-y-8">
+        <Breadcrumbs
+          items={[
+            { label: 'صفحه اصلی', href: '/' },
+            { label: route.title },
+          ]}
+        />
+
+        <div class="border border-border bg-surface p-8 sm:p-12">
+          <SectionHeading
+            as="h1"
+            kicker="پیش‌نمایش ساختار مسیر · فاز ۲"
+            title={route.title}
+            description={route.subtitle}
+          />
+
+          <p class="mt-6 border-t border-border pt-6 text-sm leading-8 text-ink-secondary sm:text-base">
+            {route.phaseNote}
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-4">
+            <PrimaryButton href="/">بازگشت به صفحه اصلی</PrimaryButton>
+            <SecondaryButton href="/#practice-areas">مشاهده پیش‌نمایش حوزه‌ها</SecondaryButton>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </section>
+</PublicLayout>

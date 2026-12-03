@@ -1,0 +1,28 @@
+---
+import Container from '@/components/common/Container.astro';
+import SectionHeading from '@/components/common/SectionHeading.astro';
+import SecondaryButton from '@/components/common/SecondaryButton.astro';
+import FAQAccordion from '@/components/common/FAQAccordion.astro';
+import { FAQS_PREVIEW } from '@/data/homepage';
+---
+
+<section id="faq" class="section-band bg-canvas">
+  <Container>
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+      <div class="space-y-6 lg:col-span-4">
+        <SectionHeading
+          kicker="پرسش‌های متداول"
+          title="پاسخ به سوالات رایج پیش از مشاوره"
+          description="مروری کوتاه بر فرایند هماهنگی جلسه، حفظ محرمانگی و چارچوب خدمات حقوقی."
+        />
+        <div>
+          <SecondaryButton href="/contact">طرح پرسش یا تماس با دفتر</SecondaryButton>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8">
+        <FAQAccordion items={FAQS_PREVIEW} defaultOpenFirst={true} />
+      </div>
+    </div>
+  </Container>
+</section>

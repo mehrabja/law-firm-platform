@@ -1,0 +1,24 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import SiteHeader from '@/components/navigation/SiteHeader.astro';
+import SiteFooter from '@/components/common/SiteFooter.astro';
+
+export interface Props {
+  title?: string;
+  description?: string;
+  noIndex?: boolean;
+}
+
+const { title, description, noIndex } = Astro.props;
+const currentPath = Astro.url.pathname;
+---
+
+<BaseLayout title={title} description={description} noIndex={noIndex}>
+  <div class="flex min-h-dvh flex-col">
+    <SiteHeader currentPath={currentPath} />
+    <main id="main-content" class="flex-1" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+  </div>
+</BaseLayout>
