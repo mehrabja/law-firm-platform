@@ -2,9 +2,12 @@
  * Pure, runtime-agnostic environment validation for modern Supabase API keys.
  *
  * Security boundaries enforced:
- * - Browser / Astro SSG reads use ONLY PUBLIC_SUPABASE_URL + PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_...).
- * - Privileged server operations use ONLY SUPABASE_SECRET_KEY (sb_secret_...).
- * - Never permits sb_secret_ keys in public config or sb_publishable_ keys in server-secret config.
+ * - Browser / Astro SSG reads use ONLY PUBLIC_SUPABASE_URL + PUBLIC_SUPABASE_PUBLISHABLE_KEY
+ *   which MUST use the modern `sb_publishable_` prefix.
+ * - Privileged server operations use ONLY SUPABASE_SECRET_KEY which MUST use the
+ *   modern `sb_secret_` prefix.
+ * - Rejects legacy JWT `anon` / `service_role` keys (`eyJ...`), arbitrary strings,
+ *   and keys with swapped or missing prefixes.
  */
 
 export interface PublicSupabaseConfig {
@@ -19,8 +22,24 @@ export interface ServerSupabaseConfig {
 
 export type EnvRecord = Readonly<Record<string, string | undefined>>;
 
+const PUBLISHABLE_KEY_PATTERN = /^sb_publishable_[A-Za-z0-9._-]{8,}$/;
+const SECRET_KEY_PATTERN = /^sb_secret_[A-Za-z0-9._-]{8,}$/;
+const LEGACY_JWT_PATTERN = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 function normalizeValue(value: string | undefined): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+export function isLegacyJwtKey(rawKey: string): boolean {
+  return LEGACY_JWT_PATTERN.test(rawKey.trim());
+}
+
+export function isValidPublishableKey(rawKey: string): boolean {
+  return PUBLISHABLE_KEY_PATTERN.test(rawKey.trim());
+}
+
+export function isValidSecretKey(rawKey: string): boolean {
+  return SECRET_KEY_PATTERN.test(rawKey.trim());
 }
 
 export function isValidSupabaseUrl(rawUrl: string): boolean {
@@ -64,6 +83,18 @@ export function validatePublicSupabaseEnv(env: EnvRecord): PublicSupabaseConfig 
     );
   }
 
+  if (isLegacyJwtKey(publishableKey)) {
+    throw new Error(
+      'Unsupported legacy Supabase anon/service_role JWT key detected in PUBLIC_SUPABASE_PUBLISHABLE_KEY. Use a modern sb_publishable_... key instead.'
+    );
+  }
+
+  if (!isValidPublishableKey(publishableKey)) {
+    throw new Error(
+      'Invalid PUBLIC_SUPABASE_PUBLISHABLE_KEY format. Expected a modern Supabase publishable key starting with sb_publishable_.'
+    );
+  }
+
   return { url, publishableKey };
 }
 
@@ -86,6 +117,18 @@ export function validateServerSupabaseEnv(env: EnvRecord): ServerSupabaseConfig 
   if (secretKey.startsWith('sb_publishable_')) {
     throw new Error(
       'Invalid server configuration: SUPABASE_SECRET_KEY must not be a publishable key.'
+    );
+  }
+
+  if (isLegacyJwtKey(secretKey)) {
+    throw new Error(
+      'Unsupported legacy Supabase service_role/anon JWT key detected in SUPABASE_SECRET_KEY. Use a modern sb_secret_... key instead.'
+    );
+  }
+
+  if (!isValidSecretKey(secretKey)) {
+    throw new Error(
+      'Invalid SUPABASE_SECRET_KEY format. Expected a modern Supabase secret key starting with sb_secret_.'
     );
   }
 

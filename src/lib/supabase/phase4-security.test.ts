@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  isLegacyJwtKey,
+  isValidPublishableKey,
+  isValidSecretKey,
   isValidSupabaseUrl,
   validatePublicSupabaseEnv,
   validateServerSupabaseEnv,
@@ -12,16 +15,23 @@ import { createServerSupabaseClient } from './server';
 
 const ROOT_DIR = process.cwd();
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
+const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
+
+function stripSqlComments(sql: string): string {
+  return sql.replace(/--[^\n]*/g, '');
+}
+
+function readMigration(fileName: string): string {
+  return fs.readFileSync(path.join(MIGRATIONS_DIR, fileName), 'utf8');
+}
 
 function readAllMigrations(): string {
   const files = fs
     .readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith('.sql'))
     .sort();
-  assert.ok(files.length >= 4, 'Expected at least 4 ordered Phase 4 SQL migrations');
-  return files
-    .map((f) => fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'))
-    .join('\n\n');
+  assert.ok(files.length >= 5, 'Expected migrations 001..005 including Phase 4.1 hardening');
+  return files.map((f) => readMigration(f)).join('\n\n');
 }
 
 const REQUIRED_20_TABLES = [
@@ -56,33 +66,53 @@ const JOIN_TABLES = [
   'video_related_articles',
 ] as const;
 
-test('SQL migrations create all 20 required tables plus 6 relationship join tables', () => {
-  const sql = readAllMigrations();
+const PUBLICATION_CONTROLLED_TABLES = [
+  'pages',
+  'practice_areas',
+  'lawyers',
+  'legal_articles',
+  'blog_posts',
+  'educational_videos',
+  'faqs',
+  'testimonials',
+  'case_studies',
+  'offices',
+] as const;
 
-  for (const table of [...REQUIRED_20_TABLES, ...JOIN_TABLES]) {
-    const createRegex = new RegExp(
-      `CREATE TABLE IF NOT EXISTS public\\.${table}\\b`,
-      'i'
-    );
-    assert.match(sql, createRegex, `Missing CREATE TABLE for public.${table}`);
-  }
+test('Phase 4.1 forward-only hardening migration exists alongside preserved migrations 001..004', () => {
+  const files = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+
+  assert.deepEqual(files, [
+    '20260401000001_extensions_enums_and_core_rbac.sql',
+    '20260401000002_cms_content_and_relations.sql',
+    '20260401000003_rls_policies_and_public_views.sql',
+    '20260401000004_storage_buckets_and_policies.sql',
+    HARDENING_MIGRATION_FILE,
+  ]);
 });
 
-test('Row Level Security is explicitly enabled on EVERY table (all 26 tables)', () => {
-  const sql = readAllMigrations();
+test('SQL migrations create all 20 required tables plus 6 join tables and enable RLS on all 26', () => {
+  const sql = stripSqlComments(readAllMigrations());
 
   for (const table of [...REQUIRED_20_TABLES, ...JOIN_TABLES]) {
-    const rlsRegex = new RegExp(
-      `ALTER TABLE public\\.${table}\\s+ENABLE ROW LEVEL SECURITY;`,
-      'i'
+    assert.match(
+      sql,
+      new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}\\b`, 'i'),
+      `Missing CREATE TABLE for public.${table}`
     );
-    assert.match(sql, rlsRegex, `Missing ENABLE ROW LEVEL SECURITY on public.${table}`);
+    assert.match(
+      sql,
+      new RegExp(`ALTER TABLE public\\.${table}\\s+ENABLE ROW LEVEL SECURITY;`, 'i'),
+      `Missing ENABLE ROW LEVEL SECURITY on public.${table}`
+    );
   }
 });
 
 test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metadata for authorization', () => {
-  const sql = readAllMigrations();
-  const executableSql = sql.replace(/--[^\n]*/g, '');
+  const executableSql = stripSqlComments(readAllMigrations());
 
   assert.match(executableSql, /CREATE SCHEMA IF NOT EXISTS private;/i);
   assert.match(executableSql, /REVOKE ALL ON SCHEMA private FROM PUBLIC;/i);
@@ -91,76 +121,186 @@ test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metad
   assert.match(executableSql, /FUNCTION private\.current_lawyer_id\(\)/i);
   assert.match(executableSql, /FUNCTION private\.prevent_profile_privilege_escalation\(\)/i);
 
-  // Every executable SECURITY DEFINER function must harden search_path = ''
   const definerBlocks = executableSql.split(/SECURITY DEFINER/i).slice(1);
   assert.equal(definerBlocks.length, 7, 'Expected all 7 SECURITY DEFINER functions');
   for (const block of definerBlocks) {
-    const header = block.slice(0, 120);
     assert.match(
-      header,
+      block.slice(0, 120),
       /SET search_path = ''/i,
       'Every SECURITY DEFINER function must set an empty search_path'
     );
   }
 
-  // Must NEVER use user_metadata or app_metadata inside any executable RLS policy or role check
   assert.doesNotMatch(executableSql, /auth\.jwt\(\).*user_metadata/i);
   assert.doesNotMatch(executableSql, /app_metadata.*role/i);
 });
 
-test('Sensitive tables have ZERO anon SELECT policies and comments protects author_email', () => {
-  const sql = readAllMigrations();
+test('Phase 4.1 migration prevents editors from publishing/archiving and removes unrestricted reviewer updates', () => {
+  const hardeningSql = stripSqlComments(readMigration(HARDENING_MIGRATION_FILE));
 
-  for (const privateTable of ['profiles', 'consultation_requests', 'activity_logs']) {
-    const anonPolicyRegex = new RegExp(
-      `ON public\\.${privateTable}[\\s\\S]{0,120}?TO\\s+anon\\b`,
-      'i'
+  for (const table of PUBLICATION_CONTROLLED_TABLES) {
+    // Extract INSERT and UPDATE policy definitions for this table in Migration 005
+    const insertMatch = hardeningSql.match(
+      new RegExp(`CREATE POLICY "[^"]+"\\s+ON public\\.${table}\\s+FOR INSERT[\\s\\S]*?;`, 'i')
+    );
+    assert.ok(insertMatch, `Missing hardened INSERT policy on public.${table}`);
+    assert.match(
+      insertMatch[0],
+      /ARRAY\['editor'\][\s\S]*?status IN \('draft', 'in_review'\)/i,
+      `Editor INSERT on public.${table} must restrict status to draft/in_review`
     );
     assert.doesNotMatch(
-      sql,
-      anonPolicyRegex,
-      `Security violation: Found anon policy on private table public.${privateTable}`
+      insertMatch[0],
+      /ARRAY\['admin',\s*'editor'\]/i,
+      `INSERT on public.${table} must not group editor with unrestricted admin check`
+    );
+
+    const updateMatch = hardeningSql.match(
+      new RegExp(`CREATE POLICY "[^"]+"\\s+ON public\\.${table}\\s+FOR UPDATE[\\s\\S]*?;`, 'i')
+    );
+    assert.ok(updateMatch, `Missing hardened UPDATE policy on public.${table}`);
+
+    // Split USING and WITH CHECK so BOTH are verified independently
+    const [usingClause, withCheckClause] = updateMatch[0].split(/WITH CHECK/i);
+    assert.ok(usingClause && withCheckClause, `UPDATE policy on public.${table} must define both USING and WITH CHECK`);
+
+    assert.match(
+      usingClause,
+      /ARRAY\['editor'\][\s\S]*?status IN \('draft', 'in_review'\)/i,
+      `Editor UPDATE USING on public.${table} must limit edits to draft/in_review rows`
     );
     assert.match(
-      sql,
-      new RegExp(`REVOKE ALL ON public\\.${privateTable} FROM anon;`, 'i'),
-      `Expected explicit REVOKE ALL FROM anon on public.${privateTable}`
+      withCheckClause,
+      /ARRAY\['editor'\][\s\S]*?status IN \('draft', 'in_review'\)/i,
+      `Editor UPDATE WITH CHECK on public.${table} must block transitions to published/archived`
+    );
+    assert.doesNotMatch(
+      updateMatch[0],
+      /'reviewer'/i,
+      `Reviewer must not have direct UPDATE policy on public.${table}`
     );
   }
 
-  // Verify author_email is excluded from anon column grant and public_comments view
-  assert.match(sql, /REVOKE ALL ON public\.comments FROM anon;/i);
-  const publicCommentsMatch = sql.match(
-    /CREATE OR REPLACE VIEW public\.public_comments[\s\S]*?FROM public\.comments[\s\S]*?;/i
+  // Reviewer must also not have direct UPDATE on comments
+  const commentsUpdate = hardeningSql.match(
+    /CREATE POLICY "[^"]+"\s+ON public\.comments\s+FOR UPDATE[\s\S]*?;/i
   );
-  assert.ok(publicCommentsMatch, 'Missing public_comments view');
-  assert.doesNotMatch(publicCommentsMatch[0], /author_email/i);
+  assert.ok(commentsUpdate, 'Missing hardened UPDATE policy on public.comments');
+  assert.doesNotMatch(commentsUpdate[0], /'reviewer'/i);
+  assert.match(commentsUpdate[0], /private\.is_admin\(\)/i);
 });
 
-test('All public views enforce security_invoker = true (zero SECURITY DEFINER views)', () => {
-  const sql = readAllMigrations();
-  const views = sql.match(/CREATE OR REPLACE VIEW public\.public_[a-z_]+[\s\S]*?AS/gi) ?? [];
-  assert.ok(views.length >= 10, `Expected at least 10 public views, found ${views.length}`);
+test('Phase 4.1 migration enforces non-demo public visibility on all tables, join tables, and public views', () => {
+  const hardeningSql = stripSqlComments(readMigration(HARDENING_MIGRATION_FILE));
 
-  for (const viewHeader of views) {
+  // Public content + taxonomy + media anon SELECT policies
+  for (const table of [...PUBLICATION_CONTROLLED_TABLES, 'categories', 'tags', 'media_metadata']) {
+    const anonPolicy = hardeningSql.match(
+      new RegExp(`CREATE POLICY "[^"]+"\\s+ON public\\.${table}\\s+FOR SELECT\\s+TO anon[\\s\\S]*?;`, 'i')
+    );
+    assert.ok(anonPolicy, `Missing anon SELECT policy on public.${table} in Migration 005`);
     assert.match(
-      viewHeader,
+      anonPolicy[0],
+      /is_demo = false/i,
+      `Public anon SELECT on public.${table} must require is_demo = false`
+    );
+  }
+
+  // All 8 M:N join tables must validate BOTH parent records are non-demo
+  for (const joinTable of ['article_tags', 'blog_tags', ...JOIN_TABLES]) {
+    const joinPolicy = hardeningSql.match(
+      new RegExp(`CREATE POLICY "[^"]+"\\s+ON public\\.${joinTable}\\s+FOR SELECT\\s+TO anon[\\s\\S]*?;`, 'i')
+    );
+    assert.ok(joinPolicy, `Missing anon SELECT policy on public.${joinTable} in Migration 005`);
+    const nonDemoMatches = joinPolicy[0].match(/is_demo = false/gi) ?? [];
+    assert.ok(
+      nonDemoMatches.length >= 2,
+      `Join table public.${joinTable} must validate is_demo = false on BOTH parent tables`
+    );
+  }
+
+  // Every updated public_* view must declare security_invoker = true AND is_demo = false
+  const views = hardeningSql.match(
+    /CREATE OR REPLACE VIEW public\.public_[a-z_]+[\s\S]*?;/gi
+  ) ?? [];
+  assert.equal(views.length, 11, `Expected 11 non-demo hardened public views in Migration 005, found ${views.length}`);
+
+  for (const viewSql of views) {
+    assert.match(
+      viewSql,
       /WITH\s*\(\s*security_invoker\s*=\s*true\s*\)/i,
-      `View missing security_invoker = true: ${viewHeader}`
+      `Public view missing security_invoker = true: ${viewSql.slice(0, 80)}`
+    );
+    assert.match(
+      viewSql,
+      /is_demo = false/i,
+      `Public view missing is_demo = false filter: ${viewSql.slice(0, 80)}`
     );
   }
 });
 
-test('Storage migration defines public-media and private-documents with strict policies', () => {
-  const sql = readAllMigrations();
+test('Public column-level grants revoke broad anon privileges and exclude internal editorial metadata', () => {
+  const hardeningSql = stripSqlComments(readMigration(HARDENING_MIGRATION_FILE));
 
-  assert.match(sql, /'public-media'/);
-  assert.match(sql, /'private-documents'/);
-  assert.match(sql, /ON storage\.objects/i);
+  const internalColumnsForbiddenForAnon = [
+    'created_by',
+    'reviewed_by',
+    'reviewed_at',
+    'author_profile_id',
+    'profile_id',
+    'approved_by',
+    'approved_at',
+    'uploaded_by',
+    'updated_by',
+    'last_publish_triggered_at',
+    'author_email',
+    'moderated_by',
+    'moderated_at',
+    'mux_upload_id',
+    'mux_asset_id',
+    'last_mux_event_id',
+  ];
 
-  // private-documents must never grant anon access
-  const privateDocAnonRegex = /private_documents_[\s\S]{0,160}?TO\s+anon\b/i;
-  assert.doesNotMatch(sql, privateDocAnonRegex);
+  // Every public table must explicitly REVOKE ALL ... FROM anon before granting exact columns
+  for (const table of [...REQUIRED_20_TABLES, ...JOIN_TABLES]) {
+    assert.match(
+      hardeningSql,
+      new RegExp(`REVOKE ALL ON public\\.${table} FROM anon;`, 'i'),
+      `Expected explicit REVOKE ALL ON public.${table} FROM anon`
+    );
+  }
+
+  // Inspect every GRANT SELECT (...) ON public.<table> TO anon statement
+  const columnGrants = hardeningSql.match(
+    /GRANT SELECT\s*\(([\s\S]*?)\)\s*ON public\.[a-z_]+\s+TO anon;/gi
+  ) ?? [];
+  assert.ok(columnGrants.length >= 23, `Expected column-level anon grants for all 23 public/join tables, found ${columnGrants.length}`);
+
+  for (const grantStmt of columnGrants) {
+    const colListMatch = grantStmt.match(/GRANT SELECT\s*\(([\s\S]*?)\)\s*ON/i);
+    assert.ok(colListMatch);
+    const cols = colListMatch[1]
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+
+    for (const forbidden of internalColumnsForbiddenForAnon) {
+      assert.equal(
+        cols.includes(forbidden),
+        false,
+        `Security violation: Internal column "${forbidden}" was granted to anon in: ${grantStmt}`
+      );
+    }
+  }
+
+  // Private tables must NEVER have a GRANT SELECT ... TO anon
+  for (const privateTable of ['profiles', 'consultation_requests', 'activity_logs']) {
+    assert.doesNotMatch(
+      hardeningSql,
+      new RegExp(`GRANT[\\s\\S]{0,120}?ON public\\.${privateTable}\\s+TO anon`, 'i'),
+      `Private table public.${privateTable} must never be granted to anon`
+    );
+  }
 });
 
 test('.env.example uses modern Supabase key names only and contains zero real secrets', () => {
@@ -170,40 +310,53 @@ test('.env.example uses modern Supabase key names only and contains zero real se
   assert.match(envExample, /^PUBLIC_SUPABASE_PUBLISHABLE_KEY=$/m);
   assert.match(envExample, /^SUPABASE_SECRET_KEY=$/m);
 
-  // Must not introduce legacy key names or embedded tokens
   assert.doesNotMatch(envExample, /SUPABASE_ANON_KEY/);
   assert.doesNotMatch(envExample, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(envExample, /sb_(publishable|secret)_[A-Za-z0-9]{12,}/);
   assert.doesNotMatch(envExample, /eyJhbGci/);
 });
 
-test('Supabase env validators enforce URL safety and publishable vs secret key boundaries', () => {
+test('Supabase env validators enforce modern sb_publishable_ and sb_secret_ prefixes strictly', () => {
+  const fakeLegacyJwt =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.placeholderSignatureValue';
+
   assert.equal(isValidSupabaseUrl('https://demo-project.supabase.co'), true);
   assert.equal(isValidSupabaseUrl('http://127.0.0.1:54321'), true);
   assert.equal(isValidSupabaseUrl('http://example.com'), false);
   assert.equal(isValidSupabaseUrl('javascript:alert(1)'), false);
 
-  // Reject sb_secret_ key inside PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  assert.throws(
-    () =>
+  assert.equal(isLegacyJwtKey(fakeLegacyJwt), true);
+  assert.equal(isValidPublishableKey('sb_publishable_test_placeholder_01'), true);
+  assert.equal(isValidPublishableKey('sb_secret_test_placeholder_01'), false);
+  assert.equal(isValidPublishableKey('arbitrary-non-prefixed-string'), false);
+  assert.equal(isValidPublishableKey(fakeLegacyJwt), false);
+
+  assert.equal(isValidSecretKey('sb_secret_test_placeholder_01'), true);
+  assert.equal(isValidSecretKey('sb_publishable_test_placeholder_01'), false);
+  assert.equal(isValidSecretKey('arbitrary-secret-string'), false);
+  assert.equal(isValidSecretKey(fakeLegacyJwt), false);
+
+  // Reject sb_secret_, legacy JWT, and arbitrary strings in PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  for (const invalidPublicKey of ['sb_secret_not_allowed_here', fakeLegacyJwt, 'random-token-12345', 'sb_publishable_']) {
+    assert.throws(() =>
       validatePublicSupabaseEnv({
         PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
-        PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_not_allowed_in_browser',
-      }),
-    /Security violation/i
-  );
+        PUBLIC_SUPABASE_PUBLISHABLE_KEY: invalidPublicKey,
+      })
+    );
+  }
 
-  // Reject sb_publishable_ key inside SUPABASE_SECRET_KEY
-  assert.throws(
-    () =>
+  // Reject sb_publishable_, legacy JWT, and arbitrary strings in SUPABASE_SECRET_KEY
+  for (const invalidSecretKey of ['sb_publishable_not_allowed_here', fakeLegacyJwt, 'random-secret-12345', 'sb_secret_']) {
+    assert.throws(() =>
       validateServerSupabaseEnv({
         PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
-        SUPABASE_SECRET_KEY: 'sb_publishable_not_allowed_as_secret',
-      }),
-    /must not be a publishable key/i
-  );
+        SUPABASE_SECRET_KEY: invalidSecretKey,
+      })
+    );
+  }
 
-  // Valid configurations instantiate typed clients cleanly
+  // Valid modern placeholders instantiate typed clients cleanly
   const publicClient = createPublicSupabaseClient({
     env: {
       PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
@@ -240,16 +393,19 @@ test('Server Supabase client refuses to run inside a browser context', () => {
   }
 });
 
-test('RLS SQL test suite and dev-only seed exist and are cleanly structured', () => {
-  const seedSql = fs.readFileSync(path.join(ROOT_DIR, 'supabase', 'seed.sql'), 'utf8');
+test('RLS SQL test suite covers all 5 active roles, demo isolation, column denials, storage, and ends in ROLLBACK', () => {
   const rlsTestSql = fs.readFileSync(
     path.join(ROOT_DIR, 'supabase', 'tests', 'rls_security.sql'),
     'utf8'
   );
 
-  assert.match(seedSql, /NEVER RUN IN PRODUCTION/i);
-  assert.match(seedSql, /is_demo/i);
-  assert.match(rlsTestSql, /SET LOCAL ROLE anon;/i);
-  assert.match(rlsTestSql, /SET LOCAL ROLE authenticated;/i);
+  assert.match(rlsTestSql, /TEST 1: ANON ROLE/i);
+  assert.match(rlsTestSql, /TEST 2: INACTIVE AUTHENTICATED USER/i);
+  assert.match(rlsTestSql, /TEST 3: EDITOR ROLE/i);
+  assert.match(rlsTestSql, /TEST 4: LAWYER ROLE/i);
+  assert.match(rlsTestSql, /TEST 5: REVIEWER ROLE/i);
+  assert.match(rlsTestSql, /TEST 6: ADMIN ROLE/i);
+  assert.match(rlsTestSql, /private-documents/i);
+  assert.match(rlsTestSql, /public-media/i);
   assert.match(rlsTestSql, /ROLLBACK;/i);
 });

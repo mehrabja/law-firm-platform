@@ -67,9 +67,10 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-02-report.md
 │   ├── phase-02-1-corrections.md
 │   ├── phase-03-report.md
-│   └── phase-04-report.md
+│   ├── phase-04-report.md
+│   └── phase-04-1-security-corrections-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # Phase 4 SQL migrations (001-004), dev-only seed.sql, tests/rls_security.sql
+├── supabase/                       # Phase 4/4.1 forward-only SQL migrations (001-005), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
@@ -78,7 +79,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   └── global.css              # @import "tailwindcss"; RTL logical utilities & reduced-motion
     ├── types/
     │   ├── content.ts              # CMS-ready TypeScript interfaces (Supabase/Tiptap/Mux aligned)
-    │   └── supabase.ts             # Strict Supabase Database schema types (26 tables, 10 public views, 9 enums)
+    │   └── supabase.ts             # Strict Supabase Database schema types (26 tables, 12 public views, 9 enums)
     ├── layouts/
     │   ├── BaseLayout.astro        # Root <html lang="fa" dir="rtl">, PRELAUNCH_MODE noindex, canonical, OG
     │   └── PublicLayout.astro      # SiteHeader + main + SiteFooter
@@ -186,11 +187,11 @@ The CMS is custom-built (no Directus, WordPress, or headless SaaS CMS) and tailo
   - Each `auth.users` account has a corresponding row in `public.profiles` with a constrained role enum: `admin`, `editor`, `lawyer`, `reviewer`.
   - **Never trust `user_metadata`:** Authorization policies read from `public.profiles` via non-recursive `SECURITY DEFINER` helper functions inside the non-exposed `private` schema (`private.current_user_role()`, `private.has_any_role(...)`, `private.is_admin()`, `private.current_lawyer_id()` with `SET search_path = ''`) wrapped in scalar subqueries to prevent RLS infinite recursion and maximize query performance.
   - Users cannot modify their own `role` or `is_active` columns (enforced by RLS + `private.prevent_profile_privilege_escalation()` trigger).
-- **Role Matrix:**
-  - **`admin`:** Full access to all content, users, site settings, consultation requests, activity logs, publishing, and media deletion.
-  - **`editor`:** Create/edit/manage articles, blog posts, videos, categories, tags, FAQs, practice areas, and media; submit for review or publish per policy.
-  - **`lawyer`:** Edit assigned lawyer profile, draft legal articles/educational content, review assigned consultation requests.
-  - **`reviewer`:** Review `in_review` content, moderate testimonials and comments, approve or request revisions.
+- **Role Matrix (Hardened in Phase 4.1 Migration 005):**
+  - **`admin`:** Full access to all content, users, site settings, consultation requests, activity logs (read + append-only), publishing, archiving, approval/verification flags, and media deletion. Sole role allowed to publish or archive content.
+  - **`editor`:** Create and edit content strictly within `draft` and `in_review` statuses across articles, blog posts, videos, practice areas, FAQs, pages, offices, unapproved testimonials, unverified case studies, and public media; cannot publish, archive, or edit already published/archived records.
+  - **`lawyer`:** Edit own linked lawyer profile (`draft`/`in_review`), create and edit own `draft`/`in_review` legal articles, blog posts, and videos (cannot publish, archive, or edit other lawyers' content), manage own `private-documents`, and review assigned consultation requests.
+  - **`reviewer`:** Read-only access to review-eligible content (`in_review` and `published`) and comments; zero direct table-level `UPDATE`/`DELETE` shortcuts. Future reviewer approval actions must use a narrowly scoped server-side endpoint or validated RPC.
 
 ---
 

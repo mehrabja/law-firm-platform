@@ -985,6 +985,13 @@ export interface Database {
         };
         Relationships: [];
       };
+      public_pages: {
+        Row: Omit<
+          Database['public']['Tables']['pages']['Row'],
+          'status' | 'author_profile_id' | 'reviewed_by' | 'reviewed_at' | 'created_at'
+        >;
+        Relationships: [];
+      };
       public_practice_areas: {
         Row: Omit<
           Database['public']['Tables']['practice_areas']['Row'],
@@ -1017,6 +1024,13 @@ export interface Database {
         Row: Omit<
           Database['public']['Tables']['educational_videos']['Row'],
           'mux_upload_id' | 'mux_asset_id' | 'last_mux_event_id' | 'status' | 'created_by' | 'reviewed_by' | 'reviewed_at' | 'created_at'
+        >;
+        Relationships: [];
+      };
+      public_faqs: {
+        Row: Omit<
+          Database['public']['Tables']['faqs']['Row'],
+          'status' | 'created_by' | 'created_at'
         >;
         Relationships: [];
       };

@@ -1,11 +1,12 @@
-# Database Schema — Persian Law Firm Platform (Phase 4)
+# Database Schema — Persian Law Firm Platform (Phase 4 & 4.1)
 
-All database schema definitions live as ordered, idempotent SQL migrations under `supabase/migrations/`:
+All database schema definitions live as ordered, forward-only SQL migrations under `supabase/migrations/`:
 
 1. `20260401000001_extensions_enums_and_core_rbac.sql` — `pgcrypto`, `private` RBAC schema, domain enums, `profiles`, non-recursive role helpers, privilege-escalation trigger, `site_settings`, `media_metadata`, `pages`.
 2. `20260401000002_cms_content_and_relations.sql` — Core CMS content tables, taxonomy & M:N join tables, operational tables (`consultation_requests`, `comments`, `activity_logs`), `private.current_lawyer_id()`, indexes, and `updated_at` triggers.
-3. `20260401000003_rls_policies_and_public_views.sql` — Mandatory RLS on all 26 tables, granular RBAC policies, `anon` column restrictions, and 10 `WITH (security_invoker = true)` public views.
+3. `20260401000003_rls_policies_and_public_views.sql` — Baseline RLS enablement on all 26 tables, baseline policies, and initial public views.
 4. `20260401000004_storage_buckets_and_policies.sql` — `public-media` and `private-documents` storage buckets with MIME/size caps and `storage.objects` RLS policies.
+5. `20261203000005_phase4_security_hardening.sql` — **Phase 4.1 forward-only security hardening**: admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` across all public tables/joins/views, and least-privilege `anon` column-level grants.
 
 ---
 
@@ -29,32 +30,32 @@ All database schema definitions live as ordered, idempotent SQL migrations under
 
 | # | Table | Primary Key | Key Constraints & Design Notes |
 | :---: | :--- | :--- | :--- |
-| 1 | `public.profiles` | `uuid` (FK `auth.users.id`) | Authoritative RBAC (`role`, `is_active`). Defaults to inactive `reviewer`. Anti-escalation trigger blocks self-promotion. |
-| 2 | `public.site_settings` | `text` (`id = 'default'`) | Enforced singleton row for firm identity, contact placeholders, `prelaunch_mode`, `comments_enabled`, and publish debounce timestamp. |
+| 1 | `public.profiles` | `uuid` (FK `auth.users.id`) | Authoritative RBAC (`role`, `is_active`). Defaults to inactive `reviewer`. Anti-escalation trigger blocks self-promotion and admin self-demotion/self-deactivation. |
+| 2 | `public.site_settings` | `text` (`id = 'default'`) | Enforced singleton row for firm identity, contact placeholders, `prelaunch_mode`, `comments_enabled`, and publish debounce timestamp (`updated_by` and `last_publish_triggered_at` hidden from `anon`). |
 | 3 | `public.pages` | `uuid` | Editable CMS pages (`slug` unique regex-checked, `hero_section jsonb`, `sections jsonb`, SEO metadata, `is_demo`). |
 | 4 | `public.practice_areas` | `uuid` | Ordered legal specialties with structured JSONB arrays (`scope_of_services`, `matters_handled`, `firm_approach`, `key_deliverables`). |
-| 5 | `public.lawyers` | `uuid` | Public counsel profiles with optional unique `profile_id` link to `profiles` and `verified_credentials` flag. |
+| 5 | `public.lawyers` | `uuid` | Public counsel profiles with optional unique `profile_id` link (hidden from `anon`) and `verified_credentials` flag (admin-controlled). |
 | 6 | `public.legal_articles` | `uuid` | Long-form legal publications storing structured ProseMirror/Tiptap JSONB in `body_json` (never unsanitized HTML). |
 | 7 | `public.blog_posts` | `uuid` | Shorter firm commentary and legal updates storing structured JSONB in `body_json`. |
-| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `mux_playback_id`, `processing_status`, `last_mux_event_id`). |
-| 9 | `public.categories` | `uuid` | Scoped Persian categories with unique slugs and `sort_order`. |
-| 10 | `public.tags` | `uuid` | Reusable Persian tags with unique slugs. |
-| 11 | `public.article_tags` | `(article_id, tag_id)` | M:N relationship between `legal_articles` and `tags`. |
-| 12 | `public.blog_tags` | `(blog_post_id, tag_id)` | M:N relationship between `blog_posts` and `tags`. |
+| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `last_mux_event_id` hidden from `anon`; `mux_playback_id` public when published & non-demo). |
+| 9 | `public.categories` | `uuid` | Scoped Persian categories with unique slugs, `sort_order`, and `is_demo`. |
+| 10 | `public.tags` | `uuid` | Reusable Persian tags with unique slugs and `is_demo`. |
+| 11 | `public.article_tags` | `(article_id, tag_id)` | M:N relationship between `legal_articles` and `tags` (public only when both sides are published/non-demo). |
+| 12 | `public.blog_tags` | `(blog_post_id, tag_id)` | M:N relationship between `blog_posts` and `tags` (public only when both sides are published/non-demo). |
 | 13 | `public.faqs` | `uuid` | Grouped Q&A items optionally linked to `practice_areas`. |
-| 14 | `public.testimonials` | `uuid` | Client quotes requiring `status = 'published' AND is_approved = true AND has_consent = true` for public read. |
-| 15 | `public.case_studies` | `uuid` | Anonymized legal outcomes requiring `status = 'published' AND verified_by_firm = true` for public read. |
+| 14 | `public.testimonials` | `uuid` | Client quotes requiring `status = 'published' AND is_approved = true AND has_consent = true AND is_demo = false` for public read. |
+| 15 | `public.case_studies` | `uuid` | Anonymized legal outcomes requiring `status = 'published' AND verified_by_firm = true AND is_demo = false` for public read. |
 | 16 | `public.offices` | `uuid` | Firm offices with structured `services_available jsonb` and appointment guidance. |
 | 17 | `public.consultation_requests` | `uuid` | **Strictly private** client intake (`privacy_consent = true` check, `assigned_lawyer_id`, `internal_notes`, `ip_hash`). Zero `anon` access. |
-| 18 | `public.comments` | `uuid` | Optional moderated visitor comments (disabled by default via `site_settings.comments_enabled`). `author_email` revoked from `anon`. |
+| 18 | `public.comments` | `uuid` | Optional moderated visitor comments (disabled by default). Public read requires `status = 'approved'` AND a published non-demo target entity; `author_email` revoked from `anon`. |
 | 19 | `public.activity_logs` | `uuid` | Append-only staff audit log (`actor_profile_id`, `action`, `entity_type`, `entity_id`, `metadata jsonb`). Immutable via RLS. |
-| 20 | `public.media_metadata` | `uuid` | Tracks all uploaded Supabase Storage files (`public-media` vs. `private-documents`) with bucket/visibility parity constraint. |
+| 20 | `public.media_metadata` | `uuid` | Tracks all uploaded Supabase Storage files (`public-media` vs. `private-documents`); `uploaded_by` hidden from `anon`; public read requires `is_demo = false`. |
 
 ---
 
 ## 3. Supporting Relationship Join Tables (6 Tables)
 
-To cleanly model the editorial cross-links used across the Astro public site:
+All 6 supporting join tables validate **both** parent records (`status = 'published' AND is_demo = false`, or `is_demo = false` for `categories`/`tags`) before exposing rows to `anon`:
 
 - `public.article_categories` (`article_id`, `category_id`)
 - `public.blog_categories` (`blog_post_id`, `category_id`)
@@ -67,23 +68,25 @@ To cleanly model the editorial cross-links used across the Astro public site:
 
 ## 4. Safe Public Read Views (`WITH (security_invoker = true)`)
 
-All 10 views project strictly non-sensitive public columns and run with `security_invoker = true` so PostgreSQL evaluates underlying table RLS using the caller's role:
+All **12** public views project strictly non-sensitive public columns, run with `security_invoker = true` so PostgreSQL evaluates underlying base-table RLS and column grants under the caller's role, and enforce `status = 'published' AND is_demo = false` (plus approval/verification/target checks where applicable):
 
 - `public.public_site_settings`
+- `public.public_pages`
 - `public.public_practice_areas`
 - `public.public_lawyers`
 - `public.public_legal_articles`
 - `public.public_blog_posts`
 - `public.public_educational_videos`
+- `public.public_faqs`
 - `public.public_testimonials`
 - `public.public_case_studies`
-- `public.public_comments` (strips `author_email` and moderation metadata)
+- `public.public_comments` (strips `author_email` and moderation metadata; validates published non-demo target)
 - `public.public_offices`
 
 ---
 
-## 5. `is_demo` Production Isolation Convention
+## 5. Public Non-Demo Enforcement (`is_demo = false`)
 
-Every publishable content table includes `is_demo boolean NOT NULL DEFAULT false`.
+- Every publishable content, taxonomy, and media table carries `is_demo boolean NOT NULL DEFAULT false`.
 - Development/staging fixtures in `supabase/seed.sql` set `is_demo = true`.
-- Production Astro SSG queries in Phase 7 will filter `WHERE is_demo = false` so demo placeholders can never appear on the live law firm site.
+- As of Migration 005 (`20261203000005_phase4_security_hardening.sql`), PostgreSQL RLS and all `public_*` views enforce `is_demo = false` directly at the database layer — demo fixtures can **never** appear publicly even if marked `status = 'published'`.
