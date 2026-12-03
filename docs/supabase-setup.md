@@ -35,9 +35,9 @@ cp .env.example .env
 
 ---
 
-## 3. Apply All Five Ordered SQL Migrations (001–005)
+## 3. Apply All Six Ordered SQL Migrations (001–006)
 
-Migrations are strictly forward-only and **must** be applied in numerical order through Migration 005 (`20261203000005_phase4_security_hardening.sql`):
+Migrations are strictly forward-only and **must** be applied in numerical order through Migration 006 (`20261203000006_phase4_storage_owner_id_fix.sql`):
 
 ### Option A — Supabase CLI (Recommended)
 
@@ -55,20 +55,23 @@ psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/2026040100
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20260401000003_rls_policies_and_public_views.sql
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20260401000004_storage_buckets_and_policies.sql
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203000005_phase4_security_hardening.sql
+psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203000006_phase4_storage_owner_id_fix.sql
 ```
 
 ---
 
-## 4. Run Live Multi-Role RLS Verification (Development Project Only)
+## 4. Run Live Multi-Role RLS & Storage Verification (Development Project Only)
 
-After applying Migrations `001`–`005`, execute the transactional RLS test suite against your **development** Supabase PostgreSQL instance (rolls back automatically):
+After applying Migrations `001`–`006`, execute the transactional RLS test suite against your **development** Supabase PostgreSQL instance (rolls back automatically):
 
 ```bash
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
 ```
 
 Confirm you see:
-`NOTICE: ALL PHASE 4.1 RLS SECURITY TESTS PASSED — rolling back synthetic fixtures.`
+`NOTICE: ALL PHASE 4.1.1 RLS & STORAGE SECURITY TESTS PASSED — rolling back synthetic fixtures.`
+
+> **Storage Upload Rule:** Direct `storage.objects` inserts in `rls_security.sql` are strictly isolated development-test fixtures. All real application uploads, moves, and deletes must go through the Supabase Storage API so the Storage service manages `owner_id` and object metadata safely.
 
 ---
 

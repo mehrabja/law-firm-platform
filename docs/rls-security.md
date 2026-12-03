@@ -1,6 +1,6 @@
-# Row Level Security (RLS) & RBAC Architecture (Phase 4 & 4.1)
+# Row Level Security (RLS) & RBAC Architecture (Phase 4, 4.1 & 4.1.1)
 
-This document defines the exact database-level security model enforced by Migrations `001` through `005` (`20261203000005_phase4_security_hardening.sql`). Every rule below maps directly to SQL policies, column grants, and triggers in `supabase/migrations/`.
+This document defines the exact database-level security model enforced by Migrations `001` through `006` (`20261203000005_phase4_security_hardening.sql` and `20261203000006_phase4_storage_owner_id_fix.sql`). Every rule below maps directly to SQL policies, column grants, and triggers in `supabase/migrations/`.
 
 ---
 
@@ -8,13 +8,13 @@ This document defines the exact database-level security model enforced by Migrat
 
 1. **Mandatory RLS Everywhere:** `ENABLE ROW LEVEL SECURITY` is enabled on all **26 tables** (20 core + 6 join tables) and `storage.objects`. No public table defaults to open access.
 2. **Admin-Only Publishing & Archiving:** Only an active `admin` may transition content to `published` or `archived`, modify already published/archived rows, verify credentials/case studies, approve testimonials, or delete content.
-3. **Strict Public Non-Demo Isolation:** Every public `anon` policy and every `public_*` view enforces `status = 'published' AND is_demo = false` (and `is_demo = false` on `categories`, `tags`, `media_metadata`). All 8 M:N join tables validate **both** parent sides. Demo content (`is_demo = true`) is never exposed publicly even when `status = 'published'`.
+3. **Strict Public Non-Demo Isolation:** Every public content `anon` policy and all **11** public content views enforce `status = 'published' AND is_demo = false` (plus `is_demo = false` on `categories`, `tags`, and `media_metadata`). All 8 M:N join tables validate **both** parent sides. The separate `public_site_settings` view is a singleton configuration view without publication or demo fields. Demo content (`is_demo = true`) is never exposed publicly even when `status = 'published'`.
 4. **Never Trust `user_metadata`:** Authorization reads exclusively from `public.profiles` (`role`, `is_active`) via `STABLE SECURITY DEFINER SET search_path = ''` helpers inside the non-exposed `private` schema (`private.current_user_role()`, `private.is_active_staff()`, `private.has_any_role(...)`, `private.is_admin()`, `private.current_lawyer_id()`), invoked inside `(SELECT ...)` subqueries to prevent RLS recursion.
 5. **Privilege Escalation Prevention:**
    - `private.handle_new_user()` initializes new `auth.users` profiles as inactive `reviewer` (`is_active = false`).
    - `private.prevent_profile_privilege_escalation()` blocks non-admins from changing `role`, `is_active`, or `id`, and blocks admins from self-demoting or self-deactivating.
 6. **Read-Only Reviewer Design:** `reviewer` has **zero** direct `INSERT`, `UPDATE`, or `DELETE` policies on content or comment tables. If a future phase adds a reviewer approval/comment-moderation workflow, it **must** be implemented via a narrowly scoped server-side endpoint (Netlify Function) or validated RPC rather than granting broad table-level `UPDATE` privileges.
-7. **Least-Privilege `anon` Column Grants:** Migration 005 revokes broad table privileges from `anon` across all 26 tables and grants `SELECT` strictly on public columns plus columns required by RLS predicates (`id`, `status`, `is_demo`, etc.). Internal editorial and PII columns (`created_by`, `reviewed_by`, `reviewed_at`, `author_profile_id`, `profile_id`, `approved_by`, `approved_at`, `uploaded_by`, `updated_by`, `last_publish_triggered_at`, `author_email`, `moderated_by`, `moderated_at`, `mux_upload_id`, `mux_asset_id`, `last_mux_event_id`) cannot be queried directly by `anon`, while all **12** `WITH (security_invoker = true)` public views remain fully operational under `anon`.
+7. **Least-Privilege `anon` Column Grants:** Migration 005 revokes broad table privileges from `anon` across all 26 tables and grants `SELECT` strictly on public columns plus columns required by RLS predicates (`id`, `status`, `is_demo`, etc.). Internal editorial and PII columns (`created_by`, `reviewed_by`, `reviewed_at`, `author_profile_id`, `profile_id`, `approved_by`, `approved_at`, `uploaded_by`, `updated_by`, `last_publish_triggered_at`, `author_email`, `moderated_by`, `moderated_at`, `mux_upload_id`, `mux_asset_id`, `last_mux_event_id`) cannot be queried directly by `anon`, while all **11** public content views plus `public_site_settings` (all `WITH (security_invoker = true)`) remain fully operational under `anon`.
 
 ---
 
@@ -38,12 +38,16 @@ This document defines the exact database-level security model enforced by Migrat
 
 ---
 
-## 3. Supabase Storage Bucket Policies
+## 3. Supabase Storage Bucket Policies (Updated in Migration 006)
 
 | Bucket | Public Flag | Max File Size | Allowed MIME Types | Access Rules |
 | :--- | :---: | :---: | :--- | :--- |
 | **`public-media`** | `true` | 10 MB | `image/jpeg`, `image/png`, `image/webp`, `image/avif` | Public SELECT; `admin`/`editor`/`lawyer` INSERT; `admin`/`editor` UPDATE; `admin` DELETE |
-| **`private-documents`** | `false` | 20 MB | `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `.docx` | **Zero `anon` access**; `admin` full access; `lawyer` SELECT own `owner = auth.uid()` objects & INSERT |
+| **`private-documents`** | `false` | 20 MB | `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `.docx` | **Zero `anon` access**; `admin` full access; `lawyer` SELECT & INSERT **only** when `owner_id = (SELECT auth.uid()::text)`; admin-only UPDATE & DELETE |
+
+### Storage API Ownership vs. Database RLS Ownership Checks
+- **Storage API ownership (runtime application layer):** Real application files must always be uploaded, moved, and deleted through the Supabase Storage API (`supabase.storage.from(...)`), which manages `storage.objects` metadata and populates the text `owner_id` column automatically. Never mutate `storage.objects` directly from application code.
+- **Database RLS ownership checks (PostgreSQL policy layer):** Migration 006 replaces the deprecated `storage.objects.owner` comparison from Migration 004 with `owner_id = (SELECT auth.uid()::text)` on both `SELECT` and `INSERT` policies for `private-documents`, preventing cross-lawyer reads and preventing any lawyer from uploading an object attributed to another user's `owner_id`. Direct `storage.objects` rows in `supabase/tests/rls_security.sql` are strictly isolated, rolled-back dev-test setup fixtures.
 
 ---
 

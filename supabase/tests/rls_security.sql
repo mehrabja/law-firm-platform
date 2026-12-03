@@ -6,7 +6,7 @@
 --   psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
 --
 -- Prerequisites:
---   Migrations 001 through 005 must already be applied to the target dev database.
+--   Migrations 001 through 006 must already be applied to the target dev database.
 --
 -- Every test runs inside a single transaction ending with ROLLBACK so zero
 -- synthetic test fixtures remain in the database.
@@ -141,12 +141,13 @@ BEGIN
   INSERT INTO public.activity_logs (id, actor_profile_id, action, entity_type, metadata)
   VALUES ('99990000-0000-4000-8000-000000000001', v_admin_id, 'rls.test.seed', 'system', '{}'::jsonb);
 
-  -- 11. Storage Objects (Public Media + Private Documents owned by Lawyer 1 & Lawyer 2)
-  INSERT INTO storage.objects (id, bucket_id, name, owner, metadata)
+  -- 11. Storage Objects (Isolated dev-test setup ONLY; real application uploads
+  --     must always use the Supabase Storage API rather than direct table inserts)
+  INSERT INTO storage.objects (id, bucket_id, name, owner_id, metadata)
   VALUES
-    ('88880000-0000-4000-8000-000000000001', 'public-media',      'rls-test/public-cover.webp',   v_admin_id,   '{"mimetype":"image/webp"}'::jsonb),
-    ('88880000-0000-4000-8000-000000000002', 'private-documents', 'rls-test/lawyer1-brief.pdf',   v_lawyer_id,  '{"mimetype":"application/pdf"}'::jsonb),
-    ('88880000-0000-4000-8000-000000000003', 'private-documents', 'rls-test/lawyer2-brief.pdf',   v_lawyer2_id, '{"mimetype":"application/pdf"}'::jsonb);
+    ('88880000-0000-4000-8000-000000000001', 'public-media',      'rls-test/public-cover.webp',   v_admin_id::text,   '{"mimetype":"image/webp"}'::jsonb),
+    ('88880000-0000-4000-8000-000000000002', 'private-documents', 'rls-test/lawyer1-brief.pdf',   v_lawyer_id::text,  '{"mimetype":"application/pdf"}'::jsonb),
+    ('88880000-0000-4000-8000-000000000003', 'private-documents', 'rls-test/lawyer2-brief.pdf',   v_lawyer2_id::text, '{"mimetype":"application/pdf"}'::jsonb);
 END
 $$;
 
@@ -380,7 +381,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL [editor]: Profile role escalation was NOT blocked';
   END IF;
 
-  -- 3f. Editor sees 0 consultations and 0 private-documents
+  -- 3f. Editor (authenticated non-lawyer) sees 0 consultations and 0 private-documents, and CANNOT upload to private-documents
   SELECT count(*) INTO v_cnt FROM public.consultation_requests;
   IF v_cnt <> 0 THEN
     RAISE EXCEPTION 'FAIL [editor]: Expected 0 consultation_requests, saw %', v_cnt;
@@ -390,11 +391,22 @@ BEGIN
   IF v_cnt <> 0 THEN
     RAISE EXCEPTION 'FAIL [editor]: Expected 0 private-documents, saw %', v_cnt;
   END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+    VALUES ('private-documents', 'rls-test/editor-blocked.pdf', 'aaaa0000-0000-4000-8000-000000000002', '{"mimetype":"application/pdf"}'::jsonb);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FAIL [editor]: Editor upload to private-documents was NOT blocked';
+  END IF;
 END
 $$;
 
 -- =============================================================================
--- TEST 4: LAWYER ROLE (OWN DRAFTS + OWN PRIVATE DOCS/CONSULTATIONS; NO PUBLISH)
+-- TEST 4A: LAWYER 1 ROLE (OWN DRAFTS + OWN PRIVATE DOCS/CONSULTATIONS; NO SPOOFED UPLOAD)
 -- =============================================================================
 SELECT set_config('request.jwt.claim.sub', 'aaaa0000-0000-4000-8000-000000000003', true);
 
@@ -403,39 +415,61 @@ DECLARE
   v_cnt integer;
   v_blocked boolean;
 BEGIN
-  -- 4a. Lawyer sees ONLY their own assigned consultation (1 of 2)
+  -- 4a. Lawyer 1 sees ONLY their own assigned consultation (1 of 2)
   SELECT count(*) INTO v_cnt FROM public.consultation_requests;
   IF v_cnt <> 1 THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Expected 1 assigned consultation, saw %', v_cnt;
+    RAISE EXCEPTION 'FAIL [lawyer1]: Expected 1 assigned consultation, saw %', v_cnt;
   END IF;
 
-  -- 4b. Lawyer sees ONLY their own private-documents object (1 of 2)
-  SELECT count(*) INTO v_cnt FROM storage.objects WHERE bucket_id = 'private-documents';
+  -- 4b. Lawyer 1 CAN read own private document and CANNOT read Lawyer 2's private document
+  SELECT count(*) INTO v_cnt FROM storage.objects
+  WHERE bucket_id = 'private-documents' AND name = 'rls-test/lawyer1-brief.pdf';
   IF v_cnt <> 1 THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Expected 1 own private-documents object, saw %', v_cnt;
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 could not read own private document';
   END IF;
 
-  -- 4c. Lawyer CAN edit own draft profile and own draft article
+  SELECT count(*) INTO v_cnt FROM storage.objects
+  WHERE bucket_id = 'private-documents' AND name = 'rls-test/lawyer2-brief.pdf';
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 unexpectedly read Lawyer 2 private document';
+  END IF;
+
+  -- 4c. Lawyer 1 CAN upload a private document with own owner_id, CANNOT spoof another user's owner_id
+  INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+  VALUES ('private-documents', 'rls-test/lawyer1-own-upload.pdf', 'aaaa0000-0000-4000-8000-000000000003', '{"mimetype":"application/pdf"}'::jsonb);
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+    VALUES ('private-documents', 'rls-test/lawyer1-spoofed-owner.pdf', 'aaaa0000-0000-4000-8000-000000000006', '{"mimetype":"application/pdf"}'::jsonb);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FAIL [lawyer1]: Uploading private-documents object with another user owner_id was NOT blocked';
+  END IF;
+
+  -- 4d. Lawyer 1 CAN edit own draft profile and own draft article
   UPDATE public.lawyers SET short_bio = 'به‌روزرسانی معرفی توسط خود وکیل' WHERE id = 'bbbb0000-0000-4000-8000-000000000001';
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   IF v_cnt <> 1 THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Lawyer could not update own draft lawyer profile';
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 could not update own draft lawyer profile';
   END IF;
 
   UPDATE public.legal_articles SET status = 'in_review' WHERE id = 'cccc0000-0000-4000-8000-000000000003';
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   IF v_cnt <> 1 THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Lawyer could not submit own draft to in_review';
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 could not submit own draft to in_review';
   END IF;
 
-  -- 4d. Lawyer CANNOT edit another lawyer's draft content
+  -- 4e. Lawyer 1 CANNOT edit another lawyer's draft content
   UPDATE public.legal_articles SET title = 'تغییر غیرمجاز مقاله وکیل دیگر' WHERE id = 'cccc0000-0000-4000-8000-000000000006';
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   IF v_cnt <> 0 THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Lawyer unexpectedly edited another lawyer draft';
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 unexpectedly edited another lawyer draft';
   END IF;
 
-  -- 4e. Lawyer CANNOT publish or archive own article
+  -- 4f. Lawyer 1 CANNOT publish or archive own article
   v_blocked := false;
   BEGIN
     UPDATE public.legal_articles SET status = 'published' WHERE id = 'cccc0000-0000-4000-8000-000000000003';
@@ -443,7 +477,7 @@ BEGIN
     v_blocked := true;
   END;
   IF NOT v_blocked THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Lawyer direct publish was NOT blocked';
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 direct publish was NOT blocked';
   END IF;
 
   v_blocked := false;
@@ -453,7 +487,32 @@ BEGIN
     v_blocked := true;
   END;
   IF NOT v_blocked THEN
-    RAISE EXCEPTION 'FAIL [lawyer]: Lawyer archive was NOT blocked';
+    RAISE EXCEPTION 'FAIL [lawyer1]: Lawyer 1 archive was NOT blocked';
+  END IF;
+END
+$$;
+
+-- =============================================================================
+-- TEST 4B: LAWYER 2 CROSS-TENANT PRIVATE DOCUMENT ISOLATION
+-- =============================================================================
+SELECT set_config('request.jwt.claim.sub', 'aaaa0000-0000-4000-8000-000000000006', true);
+
+DO $$
+DECLARE
+  v_cnt integer;
+BEGIN
+  -- Lawyer 2 CAN read own private document
+  SELECT count(*) INTO v_cnt FROM storage.objects
+  WHERE bucket_id = 'private-documents' AND name = 'rls-test/lawyer2-brief.pdf';
+  IF v_cnt <> 1 THEN
+    RAISE EXCEPTION 'FAIL [lawyer2]: Lawyer 2 could not read own private document';
+  END IF;
+
+  -- Lawyer 2 CANNOT read Lawyer 1's private documents
+  SELECT count(*) INTO v_cnt FROM storage.objects
+  WHERE bucket_id = 'private-documents' AND name IN ('rls-test/lawyer1-brief.pdf', 'rls-test/lawyer1-own-upload.pdf');
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'FAIL [lawyer2]: Lawyer 2 unexpectedly read Lawyer 1 private document(s)';
   END IF;
 END
 $$;
@@ -502,6 +561,12 @@ BEGIN
   IF v_cnt <> 0 THEN
     RAISE EXCEPTION 'FAIL [reviewer]: Expected 0 consultation_requests, saw %', v_cnt;
   END IF;
+
+  -- 5d. Reviewer (authenticated non-lawyer) sees 0 private-documents
+  SELECT count(*) INTO v_cnt FROM storage.objects WHERE bucket_id = 'private-documents';
+  IF v_cnt <> 0 THEN
+    RAISE EXCEPTION 'FAIL [reviewer]: Expected 0 private-documents, saw %', v_cnt;
+  END IF;
 END
 $$;
 
@@ -515,7 +580,7 @@ DECLARE
   v_cnt integer;
   v_blocked boolean;
 BEGIN
-  -- 6a. Admin CAN publish in_review content & see all consultations + private docs
+  -- 6a. Admin CAN publish in_review content & see all consultations + all private docs (2 seeded + 1 uploaded by Lawyer 1)
   UPDATE public.legal_articles SET status = 'published' WHERE id = 'cccc0000-0000-4000-8000-000000000004';
   GET DIAGNOSTICS v_cnt = ROW_COUNT;
   IF v_cnt <> 1 THEN
@@ -528,8 +593,8 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO v_cnt FROM storage.objects WHERE bucket_id = 'private-documents';
-  IF v_cnt <> 2 THEN
-    RAISE EXCEPTION 'FAIL [admin]: Expected 2 private-documents objects for admin, saw %', v_cnt;
+  IF v_cnt <> 3 THEN
+    RAISE EXCEPTION 'FAIL [admin]: Expected 3 private-documents objects for admin, saw %', v_cnt;
   END IF;
 
   -- 6b. Admin CANNOT accidentally self-demote or self-deactivate
@@ -570,7 +635,7 @@ $$;
 
 DO $$
 BEGIN
-  RAISE NOTICE 'ALL PHASE 4.1 RLS SECURITY TESTS PASSED — rolling back synthetic fixtures.';
+  RAISE NOTICE 'ALL PHASE 4.1.1 RLS & STORAGE SECURITY TESTS PASSED — rolling back synthetic fixtures.';
 END
 $$;
 

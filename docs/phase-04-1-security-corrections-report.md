@@ -32,8 +32,8 @@
    - *Fix in Migration `005`:* Dropped and recreated all `INSERT` and `UPDATE` policies across all 10 publication-controlled tables (`pages`, `practice_areas`, `lawyers`, `legal_articles`, `blog_posts`, `educational_videos`, `faqs`, `testimonials`, `case_studies`, `offices`) plus `comments` and the 8 M:N join tables. Both `USING` and `WITH CHECK` now restrict `editor` and `lawyer` strictly to `status IN ('draft', 'in_review')` (plus ownership checks for `lawyer` and `verified_credentials = false` / `is_approved = false` / `verified_by_firm = false` guards). All direct `reviewer` `UPDATE` shortcuts were removed; `reviewer` is strictly read-only on `in_review` and `published` content (future reviewer approvals must use a narrowly scoped server-side endpoint or validated RPC). Only active `admin` may publish, archive, delete, or edit published/archived rows.
 
 2. **Demo Content Public Exposure (`is_demo = true`):**
-   - *Previous weakness:* Public `anon` RLS policies and `public_*` views filtered only `status = 'published'`, allowing published demo fixtures (`is_demo = true`) or join rows linked to demo records to become publicly readable.
-   - *Fix in Migration `005`:* Enforced `status = 'published' AND is_demo = false` on all 10 publishable tables, `is_demo = false` on `categories`, `tags`, and `media_metadata`, dual-parent non-demo validation across all 8 M:N join tables, published non-demo target validation on `comments`, and matching `is_demo = false` filters across all `public_*` views (`WITH (security_invoker = true)`), including newly added `public_pages` and `public_faqs`.
+   - *Previous weakness:* Public `anon` RLS policies and public content views filtered only `status = 'published'`, allowing published demo fixtures (`is_demo = true`) or join rows linked to demo records to become publicly readable.
+   - *Fix in Migration `005`:* Enforced `status = 'published' AND is_demo = false` on all 10 publishable tables, `is_demo = false` on `categories`, `tags`, and `media_metadata`, dual-parent non-demo validation across all 8 M:N join tables, published non-demo target validation on `comments`, and matching publication/demo filters across all **11** public content views (`WITH (security_invoker = true)`), including newly added `public_pages` and `public_faqs`. The separate `public_site_settings` view is a singleton configuration view (`WITH (security_invoker = true)`) without publication or demo fields.
 
 3. **Over-Broad Direct `anon` Table/Column Privileges:**
    - *Previous weakness:* Direct `anon` table access could read internal editorial columns (`created_by`, `reviewed_by`, `reviewed_at`, `author_profile_id`, `profile_id`, `approved_by`, `approved_at`, `uploaded_by`, `updated_by`, `last_publish_triggered_at`, `mux_asset_id`) on public tables.
@@ -66,7 +66,7 @@
 | **`comments`** | `approved` on published non-demo target (no `author_email`) | None | Read all (Read-only) | None | Read all (Read-only) | Full CRUD |
 | **`activity_logs`** | **None (Revoked)** | None | Append own only | Append own only | Append own only | Read all & Append own (Immutable) |
 | **`media_metadata`** | `public-media` + `public` + `is_demo = false` (no `uploaded_by`) | None | Read `public-media` | `public-media` + own `private-documents` | `public-media` CRUD (no delete) | Full CRUD |
-| **`storage.objects` (`private-documents`)** | **None** | None | None | Own `owner = auth.uid()` SELECT & INSERT | None | Full CRUD |
+| **`storage.objects` (`private-documents`)** | **None** | None | None | Own `owner_id = (SELECT auth.uid()::text)` SELECT & INSERT (updated in Phase 4.1.1 Migration `006`; see `docs/phase-04-1-1-storage-owner-correction-report.md`) | None | Full CRUD |
 
 ---
 

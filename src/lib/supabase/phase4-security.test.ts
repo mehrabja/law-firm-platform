@@ -16,6 +16,7 @@ import { createServerSupabaseClient } from './server';
 const ROOT_DIR = process.cwd();
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
 const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
+const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id_fix.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -79,7 +80,7 @@ const PUBLICATION_CONTROLLED_TABLES = [
   'offices',
 ] as const;
 
-test('Phase 4.1 forward-only hardening migration exists alongside preserved migrations 001..004', () => {
+test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migrations 001..005', () => {
   const files = fs
     .readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith('.sql'))
@@ -91,6 +92,7 @@ test('Phase 4.1 forward-only hardening migration exists alongside preserved migr
     '20260401000003_rls_policies_and_public_views.sql',
     '20260401000004_storage_buckets_and_policies.sql',
     HARDENING_MIGRATION_FILE,
+    STORAGE_OWNER_FIX_MIGRATION_FILE,
   ]);
 });
 
@@ -393,18 +395,44 @@ test('Server Supabase client refuses to run inside a browser context', () => {
   }
 });
 
-test('RLS SQL test suite covers all 5 active roles, demo isolation, column denials, storage, and ends in ROLLBACK', () => {
+test('Migration 006 uses storage.objects.owner_id (text) for private-documents SELECT & INSERT and avoids deprecated owner', () => {
+  const storageFixSql = stripSqlComments(readMigration(STORAGE_OWNER_FIX_MIGRATION_FILE));
+
+  const selectPolicy = storageFixSql.match(
+    /CREATE POLICY "private_documents_select_admin_or_owner_lawyer"[\s\S]*?;/i
+  );
+  assert.ok(selectPolicy, 'Missing updated private-documents SELECT policy in Migration 006');
+  assert.match(selectPolicy[0], /owner_id\s*=\s*\(SELECT auth\.uid\(\)::text\)/i);
+  assert.doesNotMatch(selectPolicy[0], /\bowner\s*=/i);
+
+  const insertPolicy = storageFixSql.match(
+    /CREATE POLICY "private_documents_insert_admin_or_lawyer"[\s\S]*?;/i
+  );
+  assert.ok(insertPolicy, 'Missing updated private-documents INSERT policy in Migration 006');
+  assert.match(insertPolicy[0], /owner_id\s*=\s*\(SELECT auth\.uid\(\)::text\)/i);
+  assert.doesNotMatch(insertPolicy[0], /\bowner\s*=/i);
+
+  // Must not weaken public-media or add anon access to private-documents
+  assert.doesNotMatch(storageFixSql, /'public-media'/i);
+  assert.doesNotMatch(storageFixSql, /TO\s+anon\b/i);
+});
+
+test('RLS SQL test suite covers all roles, cross-tenant owner_id isolation, spoofed upload block, and ends in ROLLBACK', () => {
   const rlsTestSql = fs.readFileSync(
     path.join(ROOT_DIR, 'supabase', 'tests', 'rls_security.sql'),
     'utf8'
   );
+  const executableTestSql = stripSqlComments(rlsTestSql);
 
   assert.match(rlsTestSql, /TEST 1: ANON ROLE/i);
   assert.match(rlsTestSql, /TEST 2: INACTIVE AUTHENTICATED USER/i);
   assert.match(rlsTestSql, /TEST 3: EDITOR ROLE/i);
-  assert.match(rlsTestSql, /TEST 4: LAWYER ROLE/i);
+  assert.match(rlsTestSql, /TEST 4A: LAWYER 1 ROLE/i);
+  assert.match(rlsTestSql, /TEST 4B: LAWYER 2 CROSS-TENANT/i);
   assert.match(rlsTestSql, /TEST 5: REVIEWER ROLE/i);
   assert.match(rlsTestSql, /TEST 6: ADMIN ROLE/i);
+  assert.match(executableTestSql, /owner_id/i);
+  assert.doesNotMatch(executableTestSql, /INSERT INTO storage\.objects\s*\([^)]*\bowner\b/i);
   assert.match(rlsTestSql, /private-documents/i);
   assert.match(rlsTestSql, /public-media/i);
   assert.match(rlsTestSql, /ROLLBACK;/i);

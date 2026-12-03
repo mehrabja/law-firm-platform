@@ -5,8 +5,9 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 1. `20260401000001_extensions_enums_and_core_rbac.sql` — `pgcrypto`, `private` RBAC schema, domain enums, `profiles`, non-recursive role helpers, privilege-escalation trigger, `site_settings`, `media_metadata`, `pages`.
 2. `20260401000002_cms_content_and_relations.sql` — Core CMS content tables, taxonomy & M:N join tables, operational tables (`consultation_requests`, `comments`, `activity_logs`), `private.current_lawyer_id()`, indexes, and `updated_at` triggers.
 3. `20260401000003_rls_policies_and_public_views.sql` — Baseline RLS enablement on all 26 tables, baseline policies, and initial public views.
-4. `20260401000004_storage_buckets_and_policies.sql` — `public-media` and `private-documents` storage buckets with MIME/size caps and `storage.objects` RLS policies.
-5. `20261203000005_phase4_security_hardening.sql` — **Phase 4.1 forward-only security hardening**: admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` across all public tables/joins/views, and least-privilege `anon` column-level grants.
+4. `20260401000004_storage_buckets_and_policies.sql` — `public-media` and `private-documents` storage buckets with MIME/size caps and baseline `storage.objects` RLS policies.
+5. `20261203000005_phase4_security_hardening.sql` — **Phase 4.1 forward-only security hardening**: admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` across all public content tables/joins/views, and least-privilege `anon` column-level grants.
+6. `20261203000006_phase4_storage_owner_id_fix.sql` — **Phase 4.1.1 forward-only Storage ownership fix**: replaces deprecated `storage.objects.owner` with `owner_id = (SELECT auth.uid()::text)` on `private-documents` `SELECT` and `INSERT` policies.
 
 ---
 
@@ -68,9 +69,12 @@ All 6 supporting join tables validate **both** parent records (`status = 'publis
 
 ## 4. Safe Public Read Views (`WITH (security_invoker = true)`)
 
-All **12** public views project strictly non-sensitive public columns, run with `security_invoker = true` so PostgreSQL evaluates underlying base-table RLS and column grants under the caller's role, and enforce `status = 'published' AND is_demo = false` (plus approval/verification/target checks where applicable):
+There are **11 public content views** (each running with `security_invoker = true` and enforcing publication and non-demo filters, plus approval/verification/target checks where applicable) plus **1 singleton configuration view** (`public_site_settings`, also `WITH (security_invoker = true)`, which has no publication or demo columns):
 
+### Public Configuration View (1)
 - `public.public_site_settings`
+
+### Public Content Views with Publication/Demo Filters (11)
 - `public.public_pages`
 - `public.public_practice_areas`
 - `public.public_lawyers`
