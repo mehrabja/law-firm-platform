@@ -22,6 +22,8 @@ import {
   type TiptapDoc,
 } from '@/lib/richText';
 import { formatPersianDateTime, isSessionExpiredError, mapAuthErrorToPersian } from '../../authUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,
@@ -485,6 +487,15 @@ export function ArticlesManager({
               ? 'مقاله بایگانی شد'
               : 'پیش‌نویس مقاله با موفقیت ذخیره شد',
       );
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus,
+        entityType: 'legal_articles',
+        entityId: articleId,
+        reason: title,
+        onToast,
+      });
       onDataChanged?.();
       await loadArticles();
     } catch (err) {

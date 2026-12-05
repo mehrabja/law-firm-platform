@@ -20,6 +20,8 @@ import {
   isSessionExpiredError,
   mapAuthErrorToPersian,
 } from '../../authUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,
@@ -488,6 +490,15 @@ export function PracticeAreasManager({
               ? 'حوزه تخصصی بایگانی شد'
               : 'پیش‌نویس حوزه تخصصی ذخیره شد',
       );
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus,
+        entityType: 'practice_areas',
+        entityId: practiceAreaId,
+        reason: title,
+        onToast,
+      });
       onDataChanged?.();
       await loadPracticeAreas();
     } catch (err) {

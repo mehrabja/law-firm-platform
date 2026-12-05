@@ -1,4 +1,5 @@
 import type { PublishableEntity, RichTextBlock } from '@/types/content';
+import type { TiptapDoc } from '@/lib/richText';
 
 export interface TocItem {
   readonly id: string;
@@ -53,7 +54,13 @@ export function getPublishedItems<T extends PublishableEntity>(items: readonly T
 /**
  * Extracts Table of Contents heading entries from structured rich text blocks.
  */
-export function extractArticleToc(blocks: readonly RichTextBlock[]): readonly TocItem[] {
+export function extractArticleToc(
+  blocks: readonly RichTextBlock[],
+  richTextDoc?: TiptapDoc,
+): readonly TocItem[] {
+  if (richTextDoc && richTextDoc.content.length > 0) {
+    return extractTiptapToc(richTextDoc);
+  }
   return blocks
     .filter((block): block is Extract<RichTextBlock, { type: 'heading' }> => block.type === 'heading')
     .map((block) => ({
@@ -61,6 +68,38 @@ export function extractArticleToc(blocks: readonly RichTextBlock[]): readonly To
       text: block.text,
       level: block.level,
     }));
+}
+
+/**
+ * Extracts Table of Contents heading entries (H2 & H3) from a Tiptap JSON document,
+ * generating identical anchor IDs to `TiptapJsonRenderer.astro`.
+ */
+export function extractTiptapToc(doc: TiptapDoc): readonly TocItem[] {
+  const items: TocItem[] = [];
+  doc.content.forEach((node, index) => {
+    if (node.type !== 'heading') return;
+    const rawLevel = node.attrs?.level ?? 2;
+    if (rawLevel !== 2 && rawLevel !== 3) return;
+    const text = (node.content ?? [])
+      .map((child) => (child.type === 'text' && child.text ? child.text : ''))
+      .join('')
+      .trim();
+    if (!text) return;
+    const slug = text
+      .toLowerCase()
+      .replace(/[\u200C\u200D]/g, '-')
+      .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+    items.push({
+      id: slug ? `sec-${slug}` : `sec-${index + 1}`,
+      text,
+      level: rawLevel,
+    });
+  });
+  return items;
 }
 
 /**

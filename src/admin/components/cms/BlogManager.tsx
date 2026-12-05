@@ -22,6 +22,8 @@ import {
   type TiptapDoc,
 } from '@/lib/richText';
 import { formatPersianDateTime, isSessionExpiredError, mapAuthErrorToPersian } from '../../authUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,
@@ -433,6 +435,15 @@ export function BlogManager({
       }));
 
       onToast('success', 'مطلب وبلاگ با موفقیت در پایگاه داده ذخیره شد');
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus,
+        entityType: 'blog_posts',
+        entityId: postId,
+        reason: title,
+        onToast,
+      });
       onDataChanged?.();
       await loadPosts();
     } catch (err) {

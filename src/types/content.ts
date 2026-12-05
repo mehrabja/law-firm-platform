@@ -1,4 +1,5 @@
 import type { ImageMetadata } from 'astro';
+import type { TiptapDoc } from '@/lib/richText';
 
 /**
  * Shared publication lifecycle statuses aligned with the future Supabase CMS.
@@ -44,6 +45,7 @@ export type EditorialPlateVariant =
 
 export interface MediaAsset {
   readonly image?: ImageMetadata;
+  readonly remoteSrc?: string;
   readonly alt: string;
   readonly position?: string;
   readonly plateVariant?: EditorialPlateVariant;
@@ -118,6 +120,7 @@ export interface Lawyer extends PublishableEntity {
   readonly seniorityLabel: string;
   readonly shortBio: string;
   readonly fullBio: readonly string[];
+  readonly fullBioDoc?: TiptapDoc;
   readonly practiceAreaIds: readonly string[];
   readonly focusAreas: readonly string[];
   readonly education: readonly {
@@ -147,6 +150,7 @@ export interface LegalArticle extends PublishableEntity {
   readonly readingMinutes: number;
   readonly cover: MediaAsset;
   readonly body: readonly RichTextBlock[];
+  readonly bodyDoc?: TiptapDoc;
   readonly keyTakeaways: readonly string[];
   readonly legalDisclaimer: string;
   readonly featured: boolean;
@@ -161,6 +165,7 @@ export interface BlogPost extends PublishableEntity {
   readonly readingMinutes: number;
   readonly cover: MediaAsset;
   readonly body: readonly RichTextBlock[];
+  readonly bodyDoc?: TiptapDoc;
   readonly featured: boolean;
 }
 

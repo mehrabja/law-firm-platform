@@ -30,6 +30,8 @@ import {
   isSessionExpiredError,
   mapAuthErrorToPersian,
 } from '../../authUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,
@@ -355,6 +357,15 @@ function StaticPagesTab({
           targetStatus === 'published' ? prev.publishedAt ?? nowIso : prev.publishedAt,
       }));
       onToast('success', 'تغییرات صفحه با موفقیت ثبت شد');
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus,
+        entityType: 'pages',
+        entityId: pageId,
+        reason: title,
+        onToast,
+      });
       onDataChanged?.();
       await loadPages();
     } catch (err) {

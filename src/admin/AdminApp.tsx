@@ -568,6 +568,7 @@ export function AdminApp() {
       return (
         <DashboardOverview
           profile={profile}
+          client={activeClient}
           data={overview}
           loading={overviewLoading}
           error={overviewError}
@@ -575,6 +576,7 @@ export function AdminApp() {
             void loadOverview();
           }}
           onSelectSection={handleSelectSection}
+          onToast={pushToast}
         />
       );
     }

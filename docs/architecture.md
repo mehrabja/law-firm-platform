@@ -6,7 +6,7 @@
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with centralized Persian RTL design tokens
 - **Interactive Islands / Admin Panel:** React 19 (`@astrojs/react`), strictly limited to `/admin` and isolated interactive widgets where Astro static HTML + vanilla JS is insufficient
 - **Backend / Database / Auth / Storage:** Supabase (PostgreSQL + Row Level Security + Supabase Auth + Supabase Storage)
-- **Hosting & Serverless APIs:** Netlify (Static CDN + Netlify Functions v2 + Build Hooks)
+- **Hosting & Serverless APIs:** Provider-agnostic Static CDN + Web Standard Serverless Functions supporting **both Vercel (`/api/*` + `vercel.json` + Deploy Hooks) and Netlify (`netlify/functions/*` + `netlify.toml` + Build Hooks)**
 - **Video Pipeline:** Mux (Direct Uploads + Signed Webhooks + `<mux-player>` streaming)
 - **Animations:** GSAP + ScrollTrigger + CSS transitions + Astro View Transitions (respecting `prefers-reduced-motion`)
 - **Source Control:** GitHub
@@ -30,13 +30,13 @@ The application follows an **Islands + Static-First** architecture. Public pages
    - Rendered using `<AdminApp client:only="react" />` to skip SSR completely and isolate all admin JavaScript, Tiptap rich-text editor bundles, and Supabase Auth browser sessions from public pages.
    - Internal dashboard navigation uses state/hash or query/subpath routing with a Netlify rewrite fallback (`/admin/* -> /admin/index.html`) so deep links never 404 on static hosting.
 
-3. **Serverless Backend Layer (Netlify Functions v2 — `netlify/functions/*.ts`)**
-   - Uses Web Standard `Request` / `Response` handlers (`@netlify/functions`).
+3. **Serverless Backend Layer (Provider-Agnostic Web Standard Core + Thin Vercel/Netlify Adapters)**
+   - Core handler logic (`src/lib/publish/publishHandler.ts`, `deployHook.ts`) uses pure Web Standard `Request` / `Response` APIs so it executes identically on **Vercel** (`/api/publish-content.ts`) and **Netlify** (`netlify/functions/publish-content.ts`).
    - Handles all operations requiring server-side secrets, privileged verification, rate limiting, or third-party webhooks:
-     - `publish-content.ts`: Verifies Supabase JWT & RBAC role, updates content status, triggers `NETLIFY_BUILD_HOOK` with debounce/deduplication.
-     - `mux-create-upload.ts`: Verifies Supabase JWT & RBAC role, creates a Mux Direct Upload URL via `@mux/mux-node`.
-     - `mux-webhook.ts`: Verifies `Mux-Signature` against raw request body (`mux.webhooks.unwrap()`), enforces idempotency, updates `educational_videos` with Mux `asset_id` and `playback_id`.
-     - `submit-consultation.ts`: Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, enforces rate limiting, inserts into `consultation_requests` using server-side credentials.
+     - `publish-content.ts` (Vercel `/api/publish-content` & Netlify `/.netlify/functions/publish-content`): Verifies Supabase JWT & active `admin` role in `profiles`, updates content status, records `activity_logs`, enforces cooldown duplicate-build protection, and triggers `DEPLOY_BUILD_HOOK_URL` (or `VERCEL_DEPLOY_HOOK_URL` / `NETLIFY_BUILD_HOOK`) server-side with strict HTTPS + host allowlist validation.
+     - `mux-create-upload.ts` (Phase 8): Verifies Supabase JWT & RBAC role, creates a Mux Direct Upload URL via `@mux/mux-node`.
+     - `mux-webhook.ts` (Phase 8): Verifies `Mux-Signature` against raw request body (`mux.webhooks.unwrap()`), enforces idempotency, updates `educational_videos` with Mux `asset_id` and `playback_id`.
+     - `submit-consultation.ts` (Phase 9): Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, enforces rate limiting, inserts into `consultation_requests` using server-side credentials.
      - `submit-comment.ts` (optional, disabled by default): Validates and stores visitor comments in `pending` moderation status.
 
 4. **Shared Domain & Data Access Layer (`src/lib/**`, `src/types/**`)**
@@ -213,12 +213,11 @@ The CMS is custom-built (no Directus, WordPress, or headless SaaS CMS) and tailo
 
 1. **Drafting & Preview:** Authors/editors save drafts directly to Supabase (`status = 'draft'`). Draft autosaves **never** trigger Netlify builds. Authenticated staff preview drafts securely inside `/admin` using the same structured rich-text renderer styling.
 2. **Review & Approval:** Content moves to `in_review`, where a `reviewer` or `admin` inspects legal accuracy and approves it.
-3. **Protected Publish Action:** An authorized user clicks **انتشار (Publish)** in `/admin`.
-4. **Server Verification & Build Trigger:**
-   - `/admin` sends a `POST` request with the user's Supabase JWT to `/.netlify/functions/publish-content`.
-   - The function validates the JWT, verifies the caller's role in `profiles`, updates `status = 'published'` and `published_at`, logs the action to `activity_logs`, and triggers `NETLIFY_BUILD_HOOK` (never exposed to the client).
-   - **Duplicate Build Protection:** A cooldown/debounce record in `site_settings` or `publish_jobs` prevents burst clicks from queuing redundant Netlify builds (or batches rapid publishes within a short window).
-5. **Static Rebuild & Deploy:** Netlify fetches the latest published rows from Supabase during `npm run build`, regenerates static routes, removes archived/unpublished pages, and deploys atomically to CDN.
+3. **Protected Publish Action:** An active `admin` saves content as **منتشرشده (Published)** or **بایگانی (Archived)**, or clicks **انتشار و بازسازی سایت** in the Dashboard overview.
+4. **Server Verification & Build Trigger (Vercel & Netlify Compatible):**
+   - `/admin` (`src/admin/publishClient.ts`) sends a `POST` request with `Authorization: Bearer <supabase_access_token>` to `/api/publish-content` (Vercel) with automatic fallback to `/.netlify/functions/publish-content` (Netlify), or an explicit `PUBLIC_PUBLISH_ENDPOINT`.
+   - The shared handler validates the JWT via Supabase Auth `getUser()`, enforces active `admin` role from `public.profiles`, logs the event to `activity_logs`, enforces cooldown duplicate-build protection via `site_settings.last_publish_triggered_at`, and triggers the validated HTTPS Deploy/Build Hook (`DEPLOY_BUILD_HOOK_URL` -> `VERCEL_DEPLOY_HOOK_URL` -> `NETLIFY_BUILD_HOOK`) server-side without ever exposing the hook URL to the browser.
+5. **Static Rebuild & Deploy:** Vercel or Netlify runs `npm run build`, Astro fetches the latest published, non-demo rows from Supabase via `src/lib/repositories/publicContent.ts`, regenerates static HTML pages, excludes archived/draft items, and deploys atomically to CDN.
 
 ---
 

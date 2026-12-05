@@ -25,6 +25,8 @@ import {
   isSessionExpiredError,
   mapAuthErrorToPersian,
 } from '../../authUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,
@@ -502,6 +504,15 @@ export function LawyersManager({
               ? 'پروفایل وکیل بایگانی شد'
               : 'پیش‌نویس پروفایل وکیل ذخیره شد',
       );
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus,
+        entityType: 'lawyers',
+        entityId: lawyerId,
+        reason: fullName,
+        onToast,
+      });
       onDataChanged?.();
       await loadLawyers();
     } catch (err) {

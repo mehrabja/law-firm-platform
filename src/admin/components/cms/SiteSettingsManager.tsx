@@ -4,6 +4,7 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { Json } from '@/types/supabase';
 import { isSessionExpiredError, mapAuthErrorToPersian } from '../../authUtils';
 import { jsonObjectRecord, logAdminActivity } from '../../cmsUtils';
+import { notifyAdminPublishTrigger } from '../../publishClient';
 import type { AdminUserProfile } from '../../types';
 import {
   CmsFormSection,
@@ -264,6 +265,13 @@ export function SiteSettingsManager({
 
       setForm((prev) => ({ ...prev, id: settingsId }));
       onToast('success', 'تنظیمات سایت با موفقیت ذخیره شد');
+      void notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus: 'rebuild_only',
+        reason: 'به‌روزرسانی تنظیمات عمومی سایت',
+        onToast,
+      });
     } catch (err) {
       const msg = mapAuthErrorToPersian(err);
       setError(msg);

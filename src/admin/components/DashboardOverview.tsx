@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -5,17 +6,22 @@ import {
   FileEdit,
   FileText,
   Inbox,
+  Loader2,
   Newspaper,
   RefreshCw,
+  Rocket,
   Video,
 } from 'lucide-react';
 import { toPersianDigits } from '@/lib/formatters';
+import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import { formatPersianDateTime } from '../authUtils';
 import {
   getRoleDescriptionFa,
   getRoleLabelFa,
   getVisibleSectionsForRole,
 } from '../config';
+import { notifyAdminPublishTrigger } from '../publishClient';
+import type { ToastTone } from './cms/ToastRegion';
 import type {
   AdminSectionId,
   AdminUserProfile,
@@ -25,11 +31,13 @@ import type {
 
 interface DashboardOverviewProps {
   readonly profile: AdminUserProfile;
+  readonly client: TypedSupabaseClient | null;
   readonly data: DashboardOverviewData | null;
   readonly loading: boolean;
   readonly error: string | null;
   readonly onRetry: () => void;
   readonly onSelectSection: (section: AdminSectionId) => void;
+  readonly onToast?: (tone: ToastTone, title: string, detail?: string) => void;
 }
 
 function formatMetricDisplay(
@@ -84,13 +92,38 @@ function formatMetricDisplay(
 
 export function DashboardOverview({
   profile,
+  client,
   data,
   loading,
   error,
   onRetry,
   onSelectSection,
+  onToast,
 }: DashboardOverviewProps) {
   const visibleSections = getVisibleSectionsForRole(profile.role);
+  const [rebuilding, setRebuilding] = useState(false);
+  const [rebuildFeedback, setRebuildFeedback] = useState<string | null>(null);
+
+  async function handleManualSiteRebuild() {
+    if (!client || profile.role !== 'admin' || rebuilding) return;
+    setRebuilding(true);
+    setRebuildFeedback(null);
+    try {
+      const result = await notifyAdminPublishTrigger({
+        client,
+        role: profile.role,
+        targetStatus: 'rebuild_only',
+        reason: 'انتشار و بازسازی دستی از داشبورد مدیریت',
+        showLocalUnavailableNotice: true,
+        onToast: onToast ?? (() => {}),
+      });
+      if (result) {
+        setRebuildFeedback(result.message);
+      }
+    } finally {
+      setRebuilding(false);
+    }
+  }
 
   const consultationsHelper = (() => {
     const newMetric = data?.newConsultationRequests;
@@ -169,12 +202,39 @@ export function DashboardOverview({
           </p>
         </div>
 
-        {data?.fetchedAt && (
-          <p className="text-xs tabular-nums text-ink-soft">
-            آخرین همگام‌سازی: {formatPersianDateTime(data.fetchedAt)}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {profile.role === 'admin' && client && (
+            <button
+              type="button"
+              onClick={() => void handleManualSiteRebuild()}
+              disabled={rebuilding}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {rebuilding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{rebuilding ? 'در حال ارسال دستور بازسازی...' : 'انتشار و بازسازی سایت'}</span>
+            </button>
+          )}
+          {data?.fetchedAt && (
+            <p className="text-xs tabular-nums text-ink-soft">
+              آخرین همگام‌سازی: {formatPersianDateTime(data.fetchedAt)}
+            </p>
+          )}
+        </div>
       </div>
+
+      {rebuildFeedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border border-primary/25 bg-surface px-5 py-3.5 text-xs leading-6 text-ink-secondary"
+        >
+          {rebuildFeedback}
+        </div>
+      )}
 
       {/* Global or Partial Error Banner */}
       {(error || data?.hasPartialErrors) && (
