@@ -13,8 +13,8 @@ This roadmap tracks the 11-phase implementation plan. Each phase executes sequen
 | **Phase 3** | Complete Public Website | **Completed** | 42 static public pages (16-section editorial Home, About, Practice Areas + 6 detail pages, Lawyers + 4 demo profiles, Articles + search/filter + 6 detail pages, Blog + 6 detail pages, Videos Mux-ready library + 5 detail pages, FAQs, Contact, Consultation form preview, Offices, Legal drafts, 404), CMS-ready data model, `PRELAUNCH_MODE` + `robots.txt`, docs |
 | **Phase 4, 4.1 & 4.1.1** | Supabase Database and Security Foundation (+ Hardening) | **Completed** | 6 ordered forward-only SQL migrations (`001`–`006`), 20 core + 6 join tables, non-recursive `private` schema RBAC, admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` public isolation, least-privilege `anon` column grants, 12 `security_invoker` views, Storage buckets (`owner_id` ownership fix), dev-only `seed.sql`, expanded `tests/rls_security.sql`, strict modern `sb_publishable_`/`sb_secret_` key validation, docs & audit reports |
 | **Phase 5 & 5.1** | Admin Authentication, Dashboard Shell & Auth/Scope Hardening | **Completed** | Isolated React 19 `/admin` island (`noindex`, `client:only="react"`), single-client `AdminAuthClientManager` lifecycle + server-validated `getUser()` sessions, Persian RTL login/forgot-password/recovery/logout, Migration 005 role-gated 14-section sidebar + focus-trapped mobile drawer, schema-accurate lawyer/reviewer/editor ownership scoping, strict `MetricState` (never showing `0` on errors/denials), 41 unit/security tests & `docs/phase-05-1-report.md` |
-| **Phase 6** | Complete Custom CMS and Content Editors | **Next** | Reusable CRUD kit, Tiptap Persian RTL rich-text JSON editor, full CRUD for Articles, Blog, Practice Areas, Lawyers, FAQs, Testimonials moderation, Pages & Site Settings, Supabase Storage Media Manager |
-| **Phase 7** | Connect Astro to Supabase and Automated Publishing | Pending | Typed Supabase public repositories (Publishable key + RLS), static `getStaticPaths` for published rows only, Netlify Function `publish-content.ts` triggering `NETLIFY_BUILD_HOOK` with JWT/role check & duplicate protection, in-admin draft preview |
+| **Phase 6** | Complete Custom CMS and Content Editors | **Completed** | Reusable Persian RTL CRUD kit (`CmsPrimitives`, `ToastRegion`, `cmsUtils`), Tiptap v3 Persian RTL structured JSON editor (`PersianRichTextEditor`, `richText.ts`, `RichTextPreview`, `TiptapJsonRenderer.astro`), full Supabase-backed CRUD for Articles, Blog, Categories & Tags, Practice Areas, Lawyers (admin-only credential verification), Pages + FAQs (with reordering) + Testimonials moderation, Site Settings, and Supabase Storage Media Manager (`public-media` + `private-documents`), unit & security tests (`cms.test.ts`) & `docs/phase-06-report.md` |
+| **Phase 7** | Connect Astro to Supabase and Automated Publishing | **Next** | Typed Supabase public repositories (Publishable key + RLS), static `getStaticPaths` for published rows only, Netlify Function `publish-content.ts` triggering `NETLIFY_BUILD_HOOK` with JWT/role check & duplicate protection, in-admin draft preview |
 | **Phase 8** | Mux Video Upload and Streaming | Pending | Admin direct-to-Mux uploader (`mux-create-upload.ts`), raw-body verified idempotent webhook (`mux-webhook.ts`), public lazy-loaded `<mux-player>` video library & detail pages |
 | **Phase 9** | Consultation Forms and Visitor Interactions | Pending | Persian RTL consultation form, `netlify/functions/submit-consultation.ts` (Zod validation, phone normalization, rate limiting, Cloudflare Turnstile), Admin consultation triage module, optional moderated comments |
 | **Phase 10** | Animations, SEO, Performance and Accessibility | Pending | Restrained GSAP + ScrollTrigger + View Transitions (with `prefers-reduced-motion`), Persian SEO metadata, JSON-LD structured data, `@astrojs/sitemap`, `robots.txt`, Core Web Vitals & WCAG accessibility audit and fixes |
@@ -22,12 +22,12 @@ This roadmap tracks the 11-phase implementation plan. Each phase executes sequen
 
 ---
 
-## Next Phase Entry Plan (Phase 6 — Awaits Approval)
+## Next Phase Entry Plan (Phase 7 — Awaits Approval)
 
-Once Phase 6 is explicitly authorized:
-1. Build reusable Persian RTL CMS CRUD primitives (data tables, search/filter/status bar, confirmation dialogs, toast notifications, autosave/dirty-state guard).
-2. Integrate Tiptap rich-text editor configured for Persian RTL storing structured ProseMirror JSON into `JSONB` columns.
-3. Implement full CRUD modules (Articles, Blog, Practice Areas, Lawyers, Categories/Tags, FAQs, Testimonials moderation, Pages, Site Settings) and Supabase Storage media manager respecting Migration 005 RLS rules.
+Once Phase 7 is explicitly authorized:
+1. Build typed Supabase public content repositories (`src/lib/repositories/*`) fetching only published, approved, non-demo rows using the Publishable key constrained by RLS (with safe fallback when credentials are absent in local preview).
+2. Connect public Astro static routes (`getStaticPaths`) and `TiptapJsonRenderer.astro` to Supabase published data.
+3. Implement `netlify/functions/publish-content.ts` with Supabase JWT + active `admin` role verification, `activity_logs` entry, debounce/deduplication guard, and server-side `NETLIFY_BUILD_HOOK` trigger.
 
 ---
 

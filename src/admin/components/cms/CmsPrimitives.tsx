@@ -46,6 +46,13 @@ export interface CmsFilterOption {
   readonly label: string;
 }
 
+export interface CmsToolbarFilter {
+  readonly label: string;
+  readonly value: string;
+  readonly options: readonly CmsFilterOption[];
+  readonly onChange: (value: string) => void;
+}
+
 interface CmsToolbarProps {
   readonly searchValue: string;
   readonly searchPlaceholder?: string;
@@ -53,9 +60,14 @@ interface CmsToolbarProps {
   readonly statusFilter?: string;
   readonly statusOptions?: readonly CmsFilterOption[];
   readonly onStatusFilterChange?: (value: string) => void;
+  readonly filters?: readonly CmsToolbarFilter[];
   readonly extraFilters?: ReactNode;
   readonly createLabel?: string;
   readonly onCreate?: () => void;
+  readonly primaryAction?: {
+    readonly label: string;
+    readonly onClick: () => void;
+  };
   readonly onRefresh?: () => void;
   readonly loading?: boolean;
 }
@@ -67,12 +79,17 @@ export function CmsToolbar({
   statusFilter,
   statusOptions,
   onStatusFilterChange,
+  filters,
   extraFilters,
   createLabel,
   onCreate,
+  primaryAction,
   onRefresh,
   loading = false,
 }: CmsToolbarProps) {
+  const resolvedCreateLabel = primaryAction?.label ?? createLabel;
+  const resolvedOnCreate = primaryAction?.onClick ?? onCreate;
+
   return (
     <div className="flex flex-col gap-3 border border-border bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-1 flex-wrap items-center gap-2.5">
@@ -106,6 +123,22 @@ export function CmsToolbar({
           </select>
         )}
 
+        {filters?.map((filter) => (
+          <select
+            key={filter.label}
+            value={filter.value}
+            onChange={(e) => filter.onChange(e.target.value)}
+            aria-label={filter.label}
+            className="min-h-[38px] border border-border-strong bg-canvas/40 px-3 py-2 text-xs text-ink focus:border-primary focus:bg-surface focus:outline-none"
+          >
+            {filter.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        ))}
+
         {extraFilters}
       </div>
 
@@ -122,14 +155,14 @@ export function CmsToolbar({
           </button>
         )}
 
-        {createLabel && onCreate && (
+        {resolvedCreateLabel && resolvedOnCreate && (
           <button
             type="button"
-            onClick={onCreate}
+            onClick={resolvedOnCreate}
             className="inline-flex min-h-[38px] items-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{createLabel}</span>
+            <span>{resolvedCreateLabel}</span>
           </button>
         )}
       </div>
@@ -147,6 +180,7 @@ export interface CmsTableColumn<T> {
 interface CmsDataTableProps<T extends { readonly id: string }> {
   readonly columns: readonly CmsTableColumn<T>[];
   readonly rows: readonly T[];
+  readonly rowKey?: (row: T) => string;
   readonly loading: boolean;
   readonly error: string | null;
   readonly emptyTitle: string;
@@ -157,6 +191,7 @@ interface CmsDataTableProps<T extends { readonly id: string }> {
 export function CmsDataTable<T extends { readonly id: string }>({
   columns,
   rows,
+  rowKey,
   loading,
   error,
   emptyTitle,
@@ -229,7 +264,7 @@ export function CmsDataTable<T extends { readonly id: string }>({
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr key={row.id} className="transition-colors hover:bg-canvas/40">
+            <tr key={rowKey ? rowKey(row) : row.id} className="transition-colors hover:bg-canvas/40">
               {columns.map((col) => (
                 <td key={col.key} className={`px-4 py-3.5 align-middle ${col.className ?? ''}`}>
                   {col.render(row)}
@@ -293,11 +328,13 @@ export function CmsPagination({
 interface ConfirmDialogProps {
   readonly open: boolean;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string;
+  readonly message?: string;
   readonly confirmLabel: string;
   readonly cancelLabel?: string;
   readonly tone?: 'danger' | 'primary';
   readonly busy?: boolean;
+  readonly loading?: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -306,13 +343,17 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  message,
   confirmLabel,
   cancelLabel = 'انصراف',
   tone = 'danger',
-  busy = false,
+  busy: busyProp,
+  loading: loadingProp,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const busy = Boolean(busyProp ?? loadingProp);
+  const bodyText = description ?? message ?? '';
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -389,7 +430,7 @@ export function ConfirmDialog({
           </button>
         </div>
 
-        <p className="mt-3 text-xs leading-6 text-ink-muted">{description}</p>
+        <p className="mt-3 text-xs leading-6 text-ink-muted">{bodyText}</p>
 
         <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-border pt-4">
           <button

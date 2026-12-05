@@ -45,13 +45,13 @@ The application follows an **Islands + Static-First** architecture. Public pages
 
 ---
 
-## 2. Directory Structure (Updated Through Phase 5)
+## 2. Directory Structure (Updated Through Phase 6)
 
 ```text
 /
 ├── astro.config.mjs                # Astro 7 config (@astrojs/react, @tailwindcss/vite, static output)
 ├── netlify.toml                    # (Phase 11) Build command, dist/, netlify/functions, /admin/* rewrite
-├── package.json                    # Standardized on npm + package-lock.json (+ @supabase/supabase-js)
+├── package.json                    # Standardized on npm + package-lock.json (+ @supabase/supabase-js, @tiptap/* v3)
 ├── tsconfig.json                   # Extends astro/tsconfigs/strict with @/* -> ./src/*
 ├── .env.example                    # Modern Supabase key placeholders (PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY)
 ├── docs/                           # Architecture, audit, roadmap, design-system, IA, data model, database/RLS/setup, phase reports
@@ -70,7 +70,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-04-report.md
 │   ├── phase-04-1-security-corrections-report.md
 │   ├── phase-05-report.md
-│   └── phase-05-1-report.md
+│   ├── phase-05-1-report.md
+│   └── phase-06-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
 ├── supabase/                       # Phase 4/4.1/4.1.1 forward-only SQL migrations (001-006), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
@@ -89,13 +90,13 @@ The application follows an **Islands + Static-First** architecture. Public pages
     │   ├── common/                 # Container, SectionHeading, PageHero, PrimaryButton, SecondaryButton, Breadcrumbs, CTASection, FAQAccordion, SiteFooter
     │   ├── navigation/             # SiteHeader (with Phase 2.1 focus trap + inert + resize recovery), DesktopNavigation, MobileNavigation, MegaMenu
     │   ├── cards/                  # ArticleCard, BlogCard, VideoCard, LawyerCard, PracticeAreaCard
-    │   ├── content/                # RichTextBody, ArticleTableOfContents, AuthorProfileBox, ArchiveFilterBar
+    │   ├── content/                # RichTextBody, TiptapJsonRenderer (safe whitelisted JSON), ArticleTableOfContents, AuthorProfileBox, ArchiveFilterBar
     │   ├── media/                  # MediaFrame, EditorialPlate, VideoPlayerPlaceholder
     │   ├── conversion/             # ConsultationFormPreview, OfficeCard
     │   └── sections/               # HeroSection, FirmIntroSection, PracticeAreasSection, TrustPrinciplesSection, LawyersPreviewSection, CredentialsPlaceholderBand, ProcessTimeline, ArticlesPreviewSection, BlogAndVideosSection, PracticeFeatureSpotlight, FaqPreviewSection
     ├── data/                       # Centralized typed CMS-ready demo datasets (site, homepage, taxonomies, practiceAreas, lawyers, articles, blogPosts, videos, faqs, offices, testimonials)
-    ├── lib/                        # config.ts, content.ts, contentUtils.ts, formatters.ts, focusTrap.ts, supabase/{env,client,server}.ts + unit/security tests
-    ├── admin/                      # Isolated React 19 admin app (AdminApp, authClientManager, types, config, authUtils, dashboardData, components/*, admin.test.ts)
+    ├── lib/                        # config.ts, content.ts, contentUtils.ts, formatters.ts, focusTrap.ts, richText.ts, supabase/{env,client,server}.ts + tests
+    ├── admin/                      # Isolated React 19 admin CMS (AdminApp, authClientManager, cmsUtils, dashboardData, components/cms/*, admin.test.ts, cms.test.ts)
     └── pages/                      # 42 static public pages + isolated /admin/index.astro (noindex, client:only="react")
 ```
 

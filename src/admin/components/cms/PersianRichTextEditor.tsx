@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
@@ -92,7 +92,7 @@ export function PersianRichTextEditor({
         placeholder,
       }),
     ],
-    content: normalizeTiptapDoc(value),
+    content: normalizeTiptapDoc(value) as JSONContent,
     editorProps: {
       attributes: {
         dir: 'rtl',

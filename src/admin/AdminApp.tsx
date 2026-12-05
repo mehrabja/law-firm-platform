@@ -36,6 +36,27 @@ import { AdminSidebar } from './components/AdminSidebar';
 import { AuthScreen } from './components/AuthScreen';
 import { DashboardOverview } from './components/DashboardOverview';
 import { SectionShellView } from './components/SectionShellView';
+import { ArticlesManager } from './components/cms/ArticlesManager';
+import { BlogManager } from './components/cms/BlogManager';
+import { LawyersManager } from './components/cms/LawyersManager';
+import { MediaManager } from './components/cms/MediaManager';
+import { PagesAndBlocksManager } from './components/cms/PagesAndBlocksManager';
+import { PracticeAreasManager } from './components/cms/PracticeAreasManager';
+import { SiteSettingsManager } from './components/cms/SiteSettingsManager';
+import { TaxonomyManager } from './components/cms/TaxonomyManager';
+import { ToastRegion, useToasts } from './components/cms/ToastRegion';
+
+const PHASE6_CMS_SECTIONS: ReadonlySet<AdminSectionId> = new Set<AdminSectionId>([
+  'articles',
+  'blog',
+  'practice-areas',
+  'lawyers',
+  'categories',
+  'tags',
+  'pages',
+  'media',
+  'settings',
+]);
 
 const REMEMBER_PREF_KEY = 'mizan_admin_remember_session';
 
@@ -79,6 +100,8 @@ export function AdminApp() {
   const [sectionPreview, setSectionPreview] = useState<SectionPreviewData | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [sectionError, setSectionError] = useState<string | null>(null);
+  const [cmsRefreshNonce, setCmsRefreshNonce] = useState(0);
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   const clearDashboardData = useCallback(() => {
     setOverview(null);
@@ -351,7 +374,7 @@ export function AdminApp() {
     if (authState.status !== 'authenticated') {
       return;
     }
-    if (activeSection === 'dashboard') {
+    if (activeSection === 'dashboard' || PHASE6_CMS_SECTIONS.has(activeSection)) {
       setSectionPreview(null);
       setSectionError(null);
       return;
@@ -456,7 +479,9 @@ export function AdminApp() {
 
   function handleRefreshCurrentView() {
     void loadOverview();
-    if (activeSection !== 'dashboard') {
+    if (PHASE6_CMS_SECTIONS.has(activeSection)) {
+      setCmsRefreshNonce((n) => n + 1);
+    } else if (activeSection !== 'dashboard') {
       void loadSectionData(activeSection);
     }
   }
@@ -521,8 +546,117 @@ export function AdminApp() {
 
   // 4. Authenticated Role-Scoped Dashboard Shell
   const { profile } = authState;
+  const activeClient = managerRef.current?.getActiveClient() ?? null;
   const isSectionAuthorized = canRoleAccessSection(profile.role, activeSection);
   const sectionMeta = getSectionMeta(activeSection);
+
+  function renderActiveWorkspace() {
+    if (!isSectionAuthorized) {
+      return (
+        <AccessDeniedState
+          title={`عدم دسترسی به بخش «${sectionMeta.labelFa}»`}
+          description={`نقش فعلی شما (${getRoleLabelFa(profile.role)}) مجوز مشاهده یا مدیریت این بخش را ندارد.`}
+          detail="این محدودیت علاوه بر رابط کاربری، در سطح سیاست‌های امنیتی پایگاه داده (RLS) نیز اعمال می‌شود."
+          actionLabel="بازگشت به داشبورد"
+          actionType="back-dashboard"
+          onAction={() => handleSelectSection('dashboard')}
+        />
+      );
+    }
+
+    if (activeSection === 'dashboard') {
+      return (
+        <DashboardOverview
+          profile={profile}
+          data={overview}
+          loading={overviewLoading}
+          error={overviewError}
+          onRetry={() => {
+            void loadOverview();
+          }}
+          onSelectSection={handleSelectSection}
+        />
+      );
+    }
+
+    if (activeClient) {
+      const commonProps = {
+        client: activeClient,
+        profile,
+        onToast: pushToast,
+        onSessionExpired: handleExpiredSession,
+        onDataChanged: () => {
+          void loadOverview();
+        },
+      };
+
+      switch (activeSection) {
+        case 'articles':
+          return <ArticlesManager key={`articles-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'blog':
+          return <BlogManager key={`blog-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'practice-areas':
+          return (
+            <PracticeAreasManager key={`pa-${cmsRefreshNonce}`} {...commonProps} />
+          );
+        case 'lawyers':
+          return <LawyersManager key={`lawyers-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'categories':
+          return (
+            <TaxonomyManager
+              key={`categories-${cmsRefreshNonce}`}
+              mode="categories"
+              client={activeClient}
+              profile={profile}
+              onToast={pushToast}
+              onSessionExpired={handleExpiredSession}
+            />
+          );
+        case 'tags':
+          return (
+            <TaxonomyManager
+              key={`tags-${cmsRefreshNonce}`}
+              mode="tags"
+              client={activeClient}
+              profile={profile}
+              onToast={pushToast}
+              onSessionExpired={handleExpiredSession}
+            />
+          );
+        case 'pages':
+          return (
+            <PagesAndBlocksManager key={`pages-${cmsRefreshNonce}`} {...commonProps} />
+          );
+        case 'media':
+          return <MediaManager key={`media-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'settings':
+          return (
+            <SiteSettingsManager
+              key={`settings-${cmsRefreshNonce}`}
+              client={activeClient}
+              profile={profile}
+              onToast={pushToast}
+              onSessionExpired={handleExpiredSession}
+            />
+          );
+        default:
+          break;
+      }
+    }
+
+    return (
+      <SectionShellView
+        sectionId={activeSection}
+        profile={profile}
+        preview={sectionPreview}
+        loading={sectionLoading}
+        error={sectionError}
+        onRetry={() => {
+          void loadSectionData(activeSection);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -548,42 +682,11 @@ export function AdminApp() {
         />
 
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto max-w-6xl">
-            {!isSectionAuthorized ? (
-              <AccessDeniedState
-                title={`عدم دسترسی به بخش «${sectionMeta.labelFa}»`}
-                description={`نقش فعلی شما (${getRoleLabelFa(profile.role)}) مجوز مشاهده یا مدیریت این بخش را ندارد.`}
-                detail="این محدودیت علاوه بر رابط کاربری، در سطح سیاست‌های امنیتی پایگاه داده (RLS) نیز اعمال می‌شود."
-                actionLabel="بازگشت به داشبورد"
-                actionType="back-dashboard"
-                onAction={() => handleSelectSection('dashboard')}
-              />
-            ) : activeSection === 'dashboard' ? (
-              <DashboardOverview
-                profile={profile}
-                data={overview}
-                loading={overviewLoading}
-                error={overviewError}
-                onRetry={() => {
-                  void loadOverview();
-                }}
-                onSelectSection={handleSelectSection}
-              />
-            ) : (
-              <SectionShellView
-                sectionId={activeSection}
-                profile={profile}
-                preview={sectionPreview}
-                loading={sectionLoading}
-                error={sectionError}
-                onRetry={() => {
-                  void loadSectionData(activeSection);
-                }}
-              />
-            )}
-          </div>
+          <div className="mx-auto max-w-6xl">{renderActiveWorkspace()}</div>
         </div>
       </div>
+
+      <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
