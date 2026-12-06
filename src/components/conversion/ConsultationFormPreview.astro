@@ -1,19 +1,39 @@
 ---
-import { getPublishedPracticeAreas } from '@/lib/content';
+import { getPublishedPracticeAreas } from '@/lib/repositories/publicContent';
 
-const practiceAreas = getPublishedPracticeAreas();
+const practiceAreas = await getPublishedPracticeAreas();
+const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? '').trim();
 ---
 
 <div class="border border-border bg-surface p-6 sm:p-8 lg:p-10" data-consultation-form-wrapper>
-  <!-- Honest Prelaunch Notice -->
+  <!-- Confidentiality & Intake Notice -->
   <div class="mb-8 border border-border-strong bg-surface-subtle p-5 text-xs leading-7 text-ink-secondary sm:text-sm">
-    <p class="font-semibold text-primary">توجه: فرم پیش‌نمایش طراحی و اعتبارسنجی (فاز ۳)</p>
+    <p class="font-semibold text-primary">راهنمای ثبت امن درخواست مشاوره</p>
     <p class="mt-1.5">
-      این فرم در نسخه پیش‌نمایش صرفاً برای ارزیابی ساختار و اعتبارسنجی ورودی‌ها فعال است و در حال حاضر هیچ داده‌ای به سرور ارسال یا در پایگاه‌داده ذخیره نمی‌شود. اتصال رسمی و امن فرم در فاز ۹ انجام خواهد شد. لطفاً از وارد کردن اسرار یا مدارک محرمانه پرونده خودداری فرمایید.
+      درخواست شما از طریق درگاه امن سرورلس و پس از بررسی ضد هرزنامه در دبیرخانه دفتر ثبت می‌شود. لطفاً در این مرحله از ارسال مدارک محرمانه، اسناد هویتی یا جزئیات حساس پرونده خودداری کرده و تنها خلاصه‌ای کلی از موضوع را درج فرمایید.
     </p>
   </div>
 
-  <form novalidate class="space-y-6" data-consultation-form>
+  <form
+    novalidate
+    class="space-y-6"
+    data-consultation-form
+    data-endpoint={consultationEndpoint}
+    data-turnstile-site-key={turnstileSiteKey}
+  >
+    <!-- Honeypot field (hidden from human visitors, catches automated bots) -->
+    <div class="sr-only" aria-hidden="true">
+      <label for="consult-website">وب‌سایت</label>
+      <input
+        id="consult-website"
+        name="website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
       <!-- 1. Full Name -->
       <div class="space-y-2">
@@ -26,6 +46,7 @@ const practiceAreas = getPublishedPracticeAreas();
           type="text"
           autocomplete="name"
           required
+          maxlength="120"
           placeholder="مثال: علیرضا محمدی"
           class="w-full min-h-12 border border-border bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-primary"
         />
@@ -43,6 +64,7 @@ const practiceAreas = getPublishedPracticeAreas();
           type="tel"
           autocomplete="tel"
           required
+          maxlength="40"
           dir="ltr"
           placeholder="+98 912 000 0000"
           class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
@@ -62,6 +84,7 @@ const practiceAreas = getPublishedPracticeAreas();
           name="email"
           type="email"
           autocomplete="email"
+          maxlength="160"
           dir="ltr"
           placeholder="name@company.ir"
           class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
@@ -95,18 +118,22 @@ const practiceAreas = getPublishedPracticeAreas();
       <legend class="text-sm font-semibold text-ink">
         روش ترجیحی تماس و هماهنگی <span class="text-accent">*</span>
       </legend>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
           <input type="radio" name="contactMethod" value="phone" checked class="accent-primary" />
           <span>تماس تلفنی</span>
         </label>
         <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
-          <input type="radio" name="contactMethod" value="online-meeting" class="accent-primary" />
+          <input type="radio" name="contactMethod" value="video" class="accent-primary" />
           <span>جلسه آنلاین تصویری</span>
         </label>
         <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
-          <input type="radio" name="contactMethod" value="in-person" class="accent-primary" />
+          <input type="radio" name="contactMethod" value="in_person" class="accent-primary" />
           <span>مشاوره حضوری در دفتر</span>
+        </label>
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+          <input type="radio" name="contactMethod" value="email" class="accent-primary" />
+          <span>هماهنگی از طریق ایمیل</span>
         </label>
       </div>
       <p id="err-contactMethod" data-field-error="contactMethod" class="text-xs text-red-700" hidden></p>
@@ -122,6 +149,7 @@ const practiceAreas = getPublishedPracticeAreas();
         name="summary"
         rows="5"
         required
+        maxlength="2000"
         placeholder="لطفاً بدون درج اطلاعات محرمانه یا مدارک حساس، موضوع کلی درخواست مشاوره را شرح دهید..."
         class="w-full border border-border bg-canvas p-4 text-sm leading-7 text-ink placeholder:text-ink-muted focus:border-primary"
       ></textarea>
@@ -158,44 +186,77 @@ const practiceAreas = getPublishedPracticeAreas();
       ></p>
     </div>
 
+    <!-- 8. Optional Cloudflare Turnstile Challenge -->
+    {turnstileSiteKey && (
+      <div class="space-y-2">
+        <div
+          class="cf-turnstile"
+          data-sitekey={turnstileSiteKey}
+          data-language="fa"
+          data-theme="light"
+        ></div>
+        <p id="err-turnstile" data-turnstile-error class="text-xs text-red-700" hidden></p>
+      </div>
+    )}
+
     <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
       <button
         type="submit"
-        class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover"
+        data-consultation-submit
+        class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
-        بررسی و پیش‌نمایش فرم
+        ارسال درخواست مشاوره
       </button>
       <span class="text-xs text-ink-muted">
-        ارسال واقعی سرورلس در فاز ۹ فعال می‌شود.
+        پاسخ‌گویی دبیرخانه در ساعات اداری ظرف یک روز کاری
       </span>
     </div>
 
-    <!-- Honest Preview Feedback Region (Never fakes real submission) -->
+    <!-- Generic Accessible Status Banner (Never echoes PII or internal errors) -->
     <div
-      data-preview-result
+      data-submission-feedback
       role="status"
       aria-live="polite"
       hidden
-      class="border border-primary/40 bg-surface-subtle p-5 text-sm leading-8 text-ink"
+      class="border p-5 text-sm leading-8"
     >
-      <p class="font-bold text-primary">اعتبارسنجی فرم در حالت پیش‌نمایش با موفقیت بررسی شد</p>
-      <p class="mt-1.5 text-xs leading-7 text-ink-secondary sm:text-sm">
-        تمامی فیلدهای الزامی شما معتبر هستند؛ اما همان‌گونه که اعلام شده، این نسخه صرفاً پیش‌نمایش عمومی (فاز ۳) است و هیچ درخواستی به سرور ارسال یا ذخیره نشده است. پس از پیاده‌سازی زیرساخت سرورلس در فاز ۹، ثبت واقعی درخواست مشاوره فعال خواهد شد.
-      </p>
+      <p data-feedback-title class="font-bold"></p>
+      <p data-feedback-body class="mt-1.5 text-xs leading-7 sm:text-sm"></p>
     </div>
   </form>
 </div>
 
+{turnstileSiteKey && (
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+)}
+
 <script>
-  import { validateConsultationForm } from '@/lib/contentUtils';
+  import {
+    validateConsultationPayload,
+    type ConsultationFieldKey,
+  } from '@/lib/consultation/consultationValidation';
+  import { submitConsultationRequest } from '@/lib/consultation/consultationClient';
+
+  declare global {
+    interface Window {
+      turnstile?: {
+        reset?: () => void;
+      };
+    }
+  }
 
   const form = document.querySelector<HTMLFormElement>('[data-consultation-form]');
-  const resultBox = document.querySelector<HTMLElement>('[data-preview-result]');
+  const submitBtn = form?.querySelector<HTMLButtonElement>('[data-consultation-submit]') ?? null;
+  const feedbackBox = form?.querySelector<HTMLElement>('[data-submission-feedback]') ?? null;
+  const feedbackTitle = form?.querySelector<HTMLElement>('[data-feedback-title]') ?? null;
+  const feedbackBody = form?.querySelector<HTMLElement>('[data-feedback-body]') ?? null;
+  const turnstileErrorEl = form?.querySelector<HTMLElement>('[data-turnstile-error]') ?? null;
 
-  if (form && resultBox && form.dataset.bound !== 'true') {
+  if (form && submitBtn && feedbackBox && feedbackTitle && feedbackBody && form.dataset.bound !== 'true') {
     form.dataset.bound = 'true';
 
-    const fieldNames = [
+    const defaultSubmitLabel = submitBtn.textContent?.trim() || 'ارسال درخواست مشاوره';
+    const fieldNames: readonly ConsultationFieldKey[] = [
       'fullName',
       'phone',
       'email',
@@ -203,7 +264,7 @@ const practiceAreas = getPublishedPracticeAreas();
       'contactMethod',
       'summary',
       'confidentialityAccepted',
-    ] as const;
+    ];
 
     const clearErrors = () => {
       fieldNames.forEach((field) => {
@@ -218,15 +279,78 @@ const practiceAreas = getPublishedPracticeAreas();
           input.removeAttribute('aria-describedby');
         }
       });
+      if (turnstileErrorEl) {
+        turnstileErrorEl.textContent = '';
+        turnstileErrorEl.hidden = true;
+      }
     };
 
-    form.addEventListener('submit', (event) => {
+    const showFieldErrors = (errors: Partial<Record<ConsultationFieldKey, string>>) => {
+      let firstInvalid: HTMLElement | null = null;
+      for (const field of fieldNames) {
+        const msg = errors[field];
+        if (!msg) continue;
+        const errEl = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+        const inputEl = form.querySelector<HTMLElement>(`[name="${field}"]`);
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.hidden = false;
+        }
+        if (inputEl) {
+          inputEl.setAttribute('aria-invalid', 'true');
+          inputEl.setAttribute('aria-describedby', `err-${field}`);
+          if (!firstInvalid) firstInvalid = inputEl;
+        }
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+      }
+    };
+
+    const showFeedback = (variant: 'success' | 'error', title: string, body: string) => {
+      feedbackBox.classList.remove(
+        'border-primary/40',
+        'bg-surface-subtle',
+        'text-ink',
+        'border-red-300',
+        'bg-red-50',
+        'text-red-950',
+      );
+      feedbackTitle.classList.remove('text-primary', 'text-red-800');
+      feedbackBody.classList.remove('text-ink-secondary', 'text-red-900');
+
+      if (variant === 'success') {
+        feedbackBox.classList.add('border-primary/40', 'bg-surface-subtle', 'text-ink');
+        feedbackTitle.classList.add('text-primary');
+        feedbackBody.classList.add('text-ink-secondary');
+      } else {
+        feedbackBox.classList.add('border-red-300', 'bg-red-50', 'text-red-950');
+        feedbackTitle.classList.add('text-red-800');
+        feedbackBody.classList.add('text-red-900');
+      }
+
+      feedbackTitle.textContent = title;
+      feedbackBody.textContent = body;
+      feedbackBox.hidden = false;
+      feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    const setSubmitting = (submitting: boolean) => {
+      submitBtn.disabled = submitting;
+      submitBtn.setAttribute('aria-busy', submitting ? 'true' : 'false');
+      submitBtn.textContent = submitting ? 'در حال ثبت درخواست...' : defaultSubmitLabel;
+    };
+
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearErrors();
-      resultBox.hidden = true;
+      feedbackBox.hidden = true;
 
       const data = new FormData(form);
-      const validation = validateConsultationForm({
+      const turnstileSiteKey = (form.dataset.turnstileSiteKey ?? '').trim();
+      const turnstileToken = String(data.get('cf-turnstile-response') ?? '').trim();
+
+      const payload = {
         fullName: String(data.get('fullName') ?? ''),
         phone: String(data.get('phone') ?? ''),
         email: String(data.get('email') ?? ''),
@@ -234,33 +358,64 @@ const practiceAreas = getPublishedPracticeAreas();
         contactMethod: String(data.get('contactMethod') ?? ''),
         summary: String(data.get('summary') ?? ''),
         confidentialityAccepted: data.get('confidentialityAccepted') === 'on',
-      });
+        website: String(data.get('website') ?? ''),
+        turnstileToken: turnstileToken || null,
+      };
 
-      if (!validation.valid) {
-        let firstInvalid: HTMLElement | null = null;
-        for (const field of fieldNames) {
-          const msg = validation.errors[field];
-          if (!msg) continue;
-          const errEl = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
-          const inputEl = form.querySelector<HTMLElement>(`[name="${field}"]`);
-          if (errEl) {
-            errEl.textContent = msg;
-            errEl.hidden = false;
-          }
-          if (inputEl) {
-            inputEl.setAttribute('aria-invalid', 'true');
-            inputEl.setAttribute('aria-describedby', `err-${field}`);
-            if (!firstInvalid) firstInvalid = inputEl;
-          }
-        }
-        if (firstInvalid) {
-          firstInvalid.focus();
+      const validation = validateConsultationPayload(payload);
+      if (!validation.valid && !validation.honeypotTriggered) {
+        showFieldErrors(validation.fieldErrors);
+        return;
+      }
+
+      if (turnstileSiteKey && !turnstileToken) {
+        if (turnstileErrorEl) {
+          turnstileErrorEl.textContent = 'لطفاً بررسی امنیتی ضد ربات را تکمیل فرمایید.';
+          turnstileErrorEl.hidden = false;
         }
         return;
       }
 
-      resultBox.hidden = false;
-      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setSubmitting(true);
+
+      try {
+        const result = await submitConsultationRequest(payload, {
+          endpointOverride: form.dataset.endpoint || null,
+        });
+
+        if (result.ok) {
+          form.reset();
+          window.turnstile?.reset?.();
+          showFeedback(
+            'success',
+            'درخواست مشاوره با موفقیت ثبت شد',
+            result.message ||
+              'درخواست شما دریافت و در دبیرخانه دفتر ثبت گردید. همکاران ما جهت بررسی عدم تعارض منافع و هماهنگی زمان جلسه با شما تماس خواهند گرفت.',
+          );
+          return;
+        }
+
+        if (result.fieldErrors && Object.keys(result.fieldErrors).length > 0) {
+          showFieldErrors(result.fieldErrors);
+        }
+
+        window.turnstile?.reset?.();
+
+        const retryNotice =
+          result.retryAfterSeconds && result.retryAfterSeconds > 0
+            ? ` لطفاً حدود ${Math.max(1, Math.ceil(result.retryAfterSeconds / 60))} دقیقه دیگر مجدداً تلاش کنید.`
+            : '';
+
+        showFeedback(
+          'error',
+          result.code === 'RATE_LIMITED'
+            ? 'محدودیت موقت ارسال درخواست'
+            : 'امکان ثبت درخواست در این لحظه وجود ندارد',
+          `${result.message}${retryNotice}`,
+        );
+      } finally {
+        setSubmitting(false);
+      }
     });
   }
 </script>

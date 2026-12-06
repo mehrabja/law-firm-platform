@@ -38,6 +38,8 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { SectionShellView } from './components/SectionShellView';
 import { ArticlesManager } from './components/cms/ArticlesManager';
 import { BlogManager } from './components/cms/BlogManager';
+import { CommentsManager } from './components/cms/CommentsManager';
+import { ConsultationsManager } from './components/cms/ConsultationsManager';
 import { LawyersManager } from './components/cms/LawyersManager';
 import { MediaManager } from './components/cms/MediaManager';
 import { PagesAndBlocksManager } from './components/cms/PagesAndBlocksManager';
@@ -55,6 +57,8 @@ const PHASE6_CMS_SECTIONS: ReadonlySet<AdminSectionId> = new Set<AdminSectionId>
   'lawyers',
   'categories',
   'tags',
+  'comments',
+  'consultations',
   'pages',
   'media',
   'settings',
@@ -628,6 +632,12 @@ export function AdminApp() {
               onToast={pushToast}
               onSessionExpired={handleExpiredSession}
             />
+          );
+        case 'comments':
+          return <CommentsManager key={`comments-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'consultations':
+          return (
+            <ConsultationsManager key={`consultations-${cmsRefreshNonce}`} {...commonProps} />
           );
         case 'pages':
           return (

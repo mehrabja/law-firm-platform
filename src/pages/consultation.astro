@@ -3,18 +3,20 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
 import ConsultationFormPreview from '@/components/conversion/ConsultationFormPreview.astro';
-import { SITE_CONFIG } from '@/data/site';
+import { getSiteSettings } from '@/lib/repositories/publicContent';
+
+const siteSettings = await getSiteSettings();
 ---
 
 <PublicLayout
-  title={`درخواست مشاوره حقوقی | ${SITE_CONFIG.brandName}`}
-  description="فرم پیش‌نمایش درخواست مشاوره تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+  title={`درخواست مشاوره حقوقی | ${siteSettings.brandName}`}
+  description="ثبت آنلاین درخواست مشاوره تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
 >
   <PageHero
     tone="navy"
     kicker="هماهنگی جلسه تخصصی"
     title="درخواست مشاوره حقوقی"
-    description="مشخصات تماس و خلاصه‌ای کوتاه و غیرمحرمانه از موضوع خود را وارد کنید تا ساختار اعتبارسنجی فرم را بررسی نمایید. اتصال سرورلس ثبت درخواست در فاز ۹ انجام خواهد شد."
+    description="مشخصات تماس و خلاصه‌ای کوتاه و غیرمحرمانه از موضوع خود را ارسال کنید تا دبیرخانه دفتر پس از بررسی اولیه و کنترل تعارض منافع، جهت هماهنگی جلسه با شما تماس بگیرد."
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'درخواست مشاوره' },
@@ -51,21 +53,21 @@ import { SITE_CONFIG } from '@/data/site';
           </div>
 
           <div class="border border-border bg-surface-subtle p-6 sm:p-7">
-            <h3 class="text-base font-bold text-primary">راه‌های تماس مستقیم (نمونه)</h3>
+            <h3 class="text-base font-bold text-primary">راه‌های تماس مستقیم</h3>
             <div class="mt-4 space-y-3 text-sm text-ink-secondary">
               <p>
                 <span class="text-ink-muted">تلفن: </span>
-                <a href={SITE_CONFIG.contact.phoneHref} class="bidi-ltr font-medium text-ink hover:text-primary">
-                  {SITE_CONFIG.contact.phoneDisplay}
+                <a href={siteSettings.contact.phoneHref} class="bidi-ltr font-medium text-ink hover:text-primary">
+                  {siteSettings.contact.phoneDisplay}
                 </a>
               </p>
               <p>
                 <span class="text-ink-muted">ایمیل: </span>
-                <a href={`mailto:${SITE_CONFIG.contact.email}`} class="bidi-ltr font-medium text-ink hover:text-primary">
-                  {SITE_CONFIG.contact.email}
+                <a href={`mailto:${siteSettings.contact.email}`} class="bidi-ltr font-medium text-ink hover:text-primary">
+                  {siteSettings.contact.email}
                 </a>
               </p>
-              <p class="text-xs leading-6 text-ink-muted">{SITE_CONFIG.contact.hours}</p>
+              <p class="text-xs leading-6 text-ink-muted">{siteSettings.contact.hours}</p>
             </div>
           </div>
         </aside>
