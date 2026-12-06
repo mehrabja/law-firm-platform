@@ -7,11 +7,25 @@ import CTASection from '@/components/common/CTASection.astro';
 import { FAQ_GROUPS } from '@/data/faqs';
 import { SITE_CONFIG } from '@/data/site';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+import { buildBreadcrumbListSchema, buildFaqPageSchema } from '@/lib/seo/structuredData';
+
+const allFaqItems = FAQ_GROUPS.flatMap((group) => group.items);
+const faqSchemas = [
+  buildFaqPageSchema(allFaqItems),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'پرسش‌های متداول' },
+    ],
+    '/faqs',
+  ),
+];
 ---
 
 <PublicLayout
   title={`پرسش‌های متداول حقوقی | ${SITE_CONFIG.brandName}`}
   description="پاسخ به پرسش‌های پرتکرار درباره فرآیند مشاوره، محرمانگی، حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+  structuredData={faqSchemas}
 >
   <PageHero
     tone="subtle"

@@ -20,6 +20,14 @@ import {
   getVideoById,
 } from '@/lib/content';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+import { SITE_CONFIG } from '@/data/site';
+import {
+  buildBreadcrumbListSchema,
+  buildFaqPageSchema,
+  buildPracticeAreaSchema,
+  resolveMediaAbsoluteUrl,
+  type JsonLdNode,
+} from '@/lib/seo/structuredData';
 
 export const getStaticPaths: GetStaticPaths = () => {
   const areas = getPublishedPracticeAreas();
@@ -39,9 +47,28 @@ const relatedArticles = area.relatedArticleIds.map((id) => getArticleById(id)).f
 const relatedVideos = area.relatedVideoIds.map((id) => getVideoById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
 const siblingAreas = getPublishedPracticeAreas().filter((item) => item.id !== area.id).slice(0, 3);
 const isDarkHero = area.editorialLayout === 'band';
+const areaPath = `/practice-areas/${area.slug}`;
+const practiceSchemas: JsonLdNode[] = [
+  buildPracticeAreaSchema(area, SITE_CONFIG.brandName),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'حوزه‌های تخصصی', href: '/practice-areas' },
+      { label: area.title },
+    ],
+    areaPath,
+  ),
+  ...(area.faqs.length > 0 ? [buildFaqPageSchema(area.faqs)] : []),
+];
 ---
 
-<PublicLayout title={area.seoTitle} description={area.seoDescription}>
+<PublicLayout
+  title={area.seoTitle}
+  description={area.seoDescription}
+  ogImage={resolveMediaAbsoluteUrl(area.cover)}
+  ogImageAlt={area.cover.alt}
+  structuredData={practiceSchemas}
+>
   <!-- Service Hero with Intentional Layout Variation by Practice Area -->
   <section
     class:list={[

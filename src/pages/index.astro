@@ -13,12 +13,23 @@ import PracticeFeatureSpotlight from '@/components/sections/PracticeFeatureSpotl
 import FaqPreviewSection from '@/components/sections/FaqPreviewSection.astro';
 import CTASection from '@/components/common/CTASection.astro';
 import { CONSULTATION_CTA } from '@/data/homepage';
-import { SITE_CONFIG } from '@/data/site';
+import { getPublishedOffices, getSiteSettings } from '@/lib/repositories/publicContent';
+import { buildLegalServiceSchema, buildWebSiteSchema } from '@/lib/seo/structuredData';
+
+const [siteSettings, offices] = await Promise.all([
+  getSiteSettings(),
+  getPublishedOffices(),
+]);
+const homeSchemas = [
+  buildWebSiteSchema(siteSettings),
+  buildLegalServiceSchema(siteSettings, offices),
+];
 ---
 
 <PublicLayout
-  title={`${SITE_CONFIG.brandName} | مشاوره حقوقی، تنظیم قراردادها و وکالت تخصصی`}
-  description={SITE_CONFIG.tagline}
+  title={`${siteSettings.brandName} | مشاوره حقوقی، تنظیم قراردادها و وکالت تخصصی`}
+  description={siteSettings.tagline}
+  structuredData={homeSchemas}
 >
   <!-- 1-2. Art-Directed Hero + Firm Statement Band -->
   <HeroSection />

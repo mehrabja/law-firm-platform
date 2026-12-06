@@ -6,12 +6,26 @@ import Container from '@/components/common/Container.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import { SITE_CONFIG } from '@/data/site';
+import { getPublishedOffices } from '@/lib/content';
+import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 import officeMeetingImg from '@/assets/images/firm_office_meeting_1796300256883.jpg';
+
+const contactSchemas = [
+  buildLegalServiceSchema(SITE_CONFIG, getPublishedOffices()),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'تماس با ما' },
+    ],
+    '/contact',
+  ),
+];
 ---
 
 <PublicLayout
   title={`تماس با ما | ${SITE_CONFIG.brandName}`}
-  description="راه‌های ارتباطی نمونه، ساعات پاسخ‌گویی و نحوه هماهنگی جلسه مشاوره با موسسه حقوقی میزان."
+  description="راه‌های ارتباطی، ساعات پاسخ‌گویی و نحوه هماهنگی جلسه مشاوره با موسسه حقوقی میزان."
+  structuredData={contactSchemas}
 >
   <PageHero
     tone="dark"

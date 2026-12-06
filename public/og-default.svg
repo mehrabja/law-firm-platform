@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="دفتر وکالت و مشاوره حقوقی">
+  <rect width="1200" height="630" fill="#10382B" />
+  <rect x="44" y="44" width="1112" height="542" fill="none" stroke="#C8A253" stroke-opacity="0.45" stroke-width="1.5" />
+  <rect x="64" y="64" width="1072" height="502" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1" />
+  <line x1="120" y1="220" x2="1080" y2="220" stroke="#C8A253" stroke-opacity="0.35" stroke-width="1" />
+  <text x="1080" y="185" text-anchor="end" fill="#C8A253" font-family="Vazirmatn, Tahoma, sans-serif" font-size="24" font-weight="600">
+    مشاوره حقوقی و وکالت تخصصی
+  </text>
+  <text x="1080" y="330" text-anchor="end" fill="#FAF8F3" font-family="Vazirmatn, Tahoma, sans-serif" font-size="60" font-weight="700">
+    دفتر وکالت و مشاوره حقوقی
+  </text>
+  <text x="1080" y="405" text-anchor="end" fill="#D5DDD8" font-family="Vazirmatn, Tahoma, sans-serif" font-size="28" font-weight="400">
+    حقوق شرکت‌ها · قراردادهای تجاری · داوری · املاک · مالکیت فکری
+  </text>
+  <line x1="120" y1="470" x2="1080" y2="470" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1" />
+  <text x="120" y="520" text-anchor="start" fill="#C8A253" font-family="Georgia, serif" font-size="22" letter-spacing="2">
+    INSTITUTIONAL LEGAL COUNSEL
+  </text>
+</svg>

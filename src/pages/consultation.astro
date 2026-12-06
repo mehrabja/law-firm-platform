@@ -3,14 +3,29 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
 import ConsultationFormPreview from '@/components/conversion/ConsultationFormPreview.astro';
-import { getSiteSettings } from '@/lib/repositories/publicContent';
+import { getPublishedOffices, getSiteSettings } from '@/lib/repositories/publicContent';
+import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
-const siteSettings = await getSiteSettings();
+const [siteSettings, offices] = await Promise.all([
+  getSiteSettings(),
+  getPublishedOffices(),
+]);
+const consultationSchemas = [
+  buildLegalServiceSchema(siteSettings, offices),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'درخواست مشاوره' },
+    ],
+    '/consultation',
+  ),
+];
 ---
 
 <PublicLayout
   title={`درخواست مشاوره حقوقی | ${siteSettings.brandName}`}
   description="ثبت آنلاین درخواست مشاوره تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+  structuredData={consultationSchemas}
 >
   <PageHero
     tone="navy"

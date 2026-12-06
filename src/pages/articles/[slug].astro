@@ -20,6 +20,12 @@ import {
   getTagById,
 } from '@/lib/content';
 import { formatReadingTimeFa } from '@/lib/formatters';
+import { SITE_CONFIG } from '@/data/site';
+import {
+  buildArticleSchema,
+  buildBreadcrumbListSchema,
+  resolveMediaAbsoluteUrl,
+} from '@/lib/seo/structuredData';
 
 export const getStaticPaths: GetStaticPaths = () => {
   const articles = getPublishedArticles();
@@ -42,12 +48,35 @@ const practiceAreas = article.practiceAreaIds
   .filter((x): x is NonNullable<typeof x> => Boolean(x));
 const tocItems = extractArticleToc(article.body);
 const relatedArticles = getRelatedArticles(article, 3);
+const articlePath = `/articles/${article.slug}`;
+const articleSchemas = [
+  buildArticleSchema({
+    schemaType: 'Article',
+    article,
+    pathname: articlePath,
+    author,
+    brandName: SITE_CONFIG.brandName,
+  }),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'مقالات حقوقی', href: '/articles' },
+      { label: article.title },
+    ],
+    articlePath,
+  ),
+];
 ---
 
 <PublicLayout
   title={article.seoTitle}
   description={article.seoDescription}
   ogType="article"
+  ogImage={resolveMediaAbsoluteUrl(article.cover)}
+  ogImageAlt={article.cover.alt}
+  publishedTime={article.publishedIso}
+  authorName={author?.fullName}
+  structuredData={articleSchemas}
 >
   <article>
     <!-- Editorial Article Header -->

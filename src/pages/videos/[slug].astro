@@ -15,8 +15,14 @@ import {
   getLawyerById,
   getPublishedVideos,
   getRelatedVideos,
+  getSiteSettings,
 } from '@/lib/repositories/publicContent';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+import {
+  buildBreadcrumbListSchema,
+  buildVideoObjectSchema,
+  resolveMediaAbsoluteUrl,
+} from '@/lib/seo/structuredData';
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const videos = await getPublishedVideos();
@@ -31,16 +37,39 @@ interface Props {
 }
 
 const { video } = Astro.props;
-const [category, presenter, relatedArticlesRaw, relatedVideos] = await Promise.all([
+const [category, presenter, relatedArticlesRaw, relatedVideos, siteSettings] = await Promise.all([
   getCategoryById(video.categoryId),
   getLawyerById(video.presenterId),
   Promise.all(video.relatedArticleIds.map((id) => getArticleById(id))),
   getRelatedVideos(video, 3),
+  getSiteSettings(),
 ]);
 const relatedArticles = relatedArticlesRaw.filter((x): x is NonNullable<typeof x> => Boolean(x));
+const videoPath = `/videos/${video.slug}`;
+const videoSchemas = [
+  buildVideoObjectSchema({
+    video,
+    presenter,
+    brandName: siteSettings.brandName,
+  }),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'ویدئوهای آموزشی', href: '/videos' },
+      { label: video.title },
+    ],
+    videoPath,
+  ),
+];
 ---
 
-<PublicLayout title={video.seoTitle} description={video.seoDescription}>
+<PublicLayout
+  title={video.seoTitle}
+  description={video.seoDescription}
+  ogImage={resolveMediaAbsoluteUrl(video.cover)}
+  ogImageAlt={video.cover.alt}
+  structuredData={videoSchemas}
+>
   <!-- Cinema Stage Header + Lazy-Loaded Mux Adaptive Player -->
   <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
     <Container class="py-10 lg:py-16">

@@ -16,6 +16,12 @@ import {
   getPublishedLawyers,
   getVideosByPresenter,
 } from '@/lib/content';
+import { SITE_CONFIG } from '@/data/site';
+import {
+  buildAttorneySchema,
+  buildBreadcrumbListSchema,
+  resolveMediaAbsoluteUrl,
+} from '@/lib/seo/structuredData';
 
 export const getStaticPaths: GetStaticPaths = () => {
   const lawyers = getPublishedLawyers();
@@ -35,9 +41,31 @@ const practiceAreas = lawyer.practiceAreaIds
   .filter((x): x is NonNullable<typeof x> => Boolean(x));
 const authoredArticles = getArticlesByAuthor(lawyer.id);
 const presentedVideos = getVideosByPresenter(lawyer.id);
+const lawyerPath = `/lawyers/${lawyer.slug}`;
+const lawyerSchemas = [
+  buildAttorneySchema(
+    lawyer,
+    SITE_CONFIG.brandName,
+    practiceAreas.map((area) => area.title),
+  ),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'وکلا', href: '/lawyers' },
+      { label: lawyer.fullName },
+    ],
+    lawyerPath,
+  ),
+];
 ---
 
-<PublicLayout title={lawyer.seoTitle} description={lawyer.seoDescription}>
+<PublicLayout
+  title={lawyer.seoTitle}
+  description={lawyer.seoDescription}
+  ogImage={resolveMediaAbsoluteUrl(lawyer.portrait)}
+  ogImageAlt={lawyer.portrait.alt}
+  structuredData={lawyerSchemas}
+>
   <!-- Large Portrait Institutional Header -->
   <section class="border-b border-border bg-surface-subtle">
     <Container class="py-12 lg:py-20">

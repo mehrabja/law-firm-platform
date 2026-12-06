@@ -15,15 +15,27 @@ import {
   WHY_CHOOSE_PILLARS,
 } from '@/data/homepage';
 import { SITE_CONFIG } from '@/data/site';
-import { getPublishedLawyers } from '@/lib/content';
+import { getPublishedLawyers, getPublishedOffices } from '@/lib/content';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
 const lawyers = getPublishedLawyers().slice(0, 4);
+const aboutSchemas = [
+  buildLegalServiceSchema(SITE_CONFIG, getPublishedOffices()),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'درباره ما' },
+    ],
+    '/about',
+  ),
+];
 ---
 
 <PublicLayout
   title={`درباره ما | ${SITE_CONFIG.brandName}`}
-  description="آشنایی با ساختار حرفه‌ای، ارزش‌ها، رویکرد مشاوره و تیم تخصصی موسسه حقوقی میزان (نسخه پیش‌نمایش)."
+  description="آشنایی با ساختار حرفه‌ای، ارزش‌ها، رویکرد مشاوره و تیم تخصصی موسسه حقوقی میزان."
+  structuredData={aboutSchemas}
 >
   <PageHero
     tone="dark"

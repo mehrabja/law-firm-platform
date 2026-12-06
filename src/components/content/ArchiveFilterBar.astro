@@ -119,142 +119,147 @@ const {
   const toFa = (n: number) =>
     String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)] ?? d);
 
-  const filterBars = document.querySelectorAll<HTMLElement>('[data-archive-filter]');
+  function initArchiveFilterBars(): void {
+    const filterBars = document.querySelectorAll<HTMLElement>('[data-archive-filter]');
 
-  filterBars.forEach((bar) => {
-    if (bar.dataset.bound === 'true') return;
-    bar.dataset.bound = 'true';
+    filterBars.forEach((bar) => {
+      if (bar.dataset.bound === 'true') return;
+      bar.dataset.bound = 'true';
 
-    const gridId = bar.dataset.targetGrid;
-    if (!gridId) return;
-    const grid = document.getElementById(gridId);
-    if (!grid) return;
+      const gridId = bar.dataset.targetGrid;
+      if (!gridId) return;
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
 
-    const initialLimit = Number(bar.dataset.initialVisible ?? '6') || 6;
-    let visibleLimit = initialLimit;
-    let activeCategory = 'all';
-    let activeTag = 'all';
-    let query = '';
+      const initialLimit = Number(bar.dataset.initialVisible ?? '6') || 6;
+      let visibleLimit = initialLimit;
+      let activeCategory = 'all';
+      let activeTag = 'all';
+      let query = '';
 
-    const searchInput = bar.querySelector<HTMLInputElement>('[data-filter-search]');
-    const categoryButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-category]');
-    const tagButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-tag]');
-    const statusEl = bar.querySelector<HTMLElement>('[data-filter-status]');
-    const resetBtn = bar.querySelector<HTMLButtonElement>('[data-filter-reset]');
-    const emptyEl = document.querySelector<HTMLElement>(`[data-empty-for="${gridId}"]`);
-    const loadMoreWrap = document.querySelector<HTMLElement>(`[data-load-more-wrap="${gridId}"]`);
-    const loadMoreBtn = loadMoreWrap?.querySelector<HTMLButtonElement>('[data-load-more-btn]');
+      const searchInput = bar.querySelector<HTMLInputElement>('[data-filter-search]');
+      const categoryButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-category]');
+      const tagButtons = bar.querySelectorAll<HTMLButtonElement>('[data-filter-tag]');
+      const statusEl = bar.querySelector<HTMLElement>('[data-filter-status]');
+      const resetBtn = bar.querySelector<HTMLButtonElement>('[data-filter-reset]');
+      const emptyEl = document.querySelector<HTMLElement>(`[data-empty-for="${gridId}"]`);
+      const loadMoreWrap = document.querySelector<HTMLElement>(`[data-load-more-wrap="${gridId}"]`);
+      const loadMoreBtn = loadMoreWrap?.querySelector<HTMLButtonElement>('[data-load-more-btn]');
 
-    const items = Array.from(grid.querySelectorAll<HTMLElement>('[data-filter-item]'));
+      const items = Array.from(grid.querySelectorAll<HTMLElement>('[data-filter-item]'));
 
-    const updateButtonStates = () => {
+      const updateButtonStates = () => {
+        categoryButtons.forEach((btn) => {
+          const isActive = btn.dataset.filterCategory === activeCategory;
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.classList.toggle('border-primary', isActive);
+          btn.classList.toggle('bg-primary', isActive);
+          btn.classList.toggle('text-ink-inverse', isActive);
+          btn.classList.toggle('border-border', !isActive);
+          btn.classList.toggle('bg-canvas', !isActive);
+          btn.classList.toggle('text-ink-secondary', !isActive);
+        });
+
+        tagButtons.forEach((btn) => {
+          const isActive = btn.dataset.filterTag === activeTag;
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.classList.toggle('font-semibold', isActive);
+          btn.classList.toggle('text-primary', isActive);
+          btn.classList.toggle('underline', isActive);
+          btn.classList.toggle('underline-offset-4', isActive);
+          btn.classList.toggle('text-ink-muted', !isActive);
+        });
+      };
+
+      const applyFilter = () => {
+        const normalizedQuery = query.trim().toLocaleLowerCase('fa');
+        const matched: HTMLElement[] = [];
+
+        items.forEach((item) => {
+          const cat = item.dataset.category ?? '';
+          const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
+          const searchText = item.dataset.searchText ?? '';
+
+          const matchCat = activeCategory === 'all' || cat === activeCategory;
+          const matchTag = activeTag === 'all' || tags.includes(activeTag);
+          const matchQuery = !normalizedQuery || searchText.includes(normalizedQuery);
+
+          if (matchCat && matchTag && matchQuery) {
+            matched.push(item);
+          } else {
+            item.hidden = true;
+          }
+        });
+
+        const isFiltering =
+          activeCategory !== 'all' || activeTag !== 'all' || normalizedQuery.length > 0;
+        const effectiveLimit = isFiltering ? matched.length : visibleLimit;
+
+        matched.forEach((item, index) => {
+          item.hidden = index >= effectiveLimit;
+        });
+
+        const shownCount = Math.min(matched.length, effectiveLimit);
+        if (statusEl) {
+          statusEl.textContent =
+            matched.length === 0
+              ? 'هیچ موردی با معیارهای انتخاب‌شده یافت نشد.'
+              : `نمایش ${toFa(shownCount)} از ${toFa(matched.length)} مورد`;
+        }
+
+        if (emptyEl) {
+          emptyEl.hidden = matched.length > 0;
+        }
+
+        if (resetBtn) {
+          resetBtn.hidden = !isFiltering;
+        }
+
+        if (loadMoreWrap) {
+          loadMoreWrap.hidden = isFiltering || matched.length <= effectiveLimit;
+        }
+      };
+
+      searchInput?.addEventListener('input', () => {
+        query = searchInput.value;
+        applyFilter();
+      });
+
       categoryButtons.forEach((btn) => {
-        const isActive = btn.dataset.filterCategory === activeCategory;
-        btn.setAttribute('aria-pressed', String(isActive));
-        btn.classList.toggle('border-primary', isActive);
-        btn.classList.toggle('bg-primary', isActive);
-        btn.classList.toggle('text-ink-inverse', isActive);
-        btn.classList.toggle('border-border', !isActive);
-        btn.classList.toggle('bg-canvas', !isActive);
-        btn.classList.toggle('text-ink-secondary', !isActive);
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.filterCategory ?? 'all';
+          updateButtonStates();
+          applyFilter();
+        });
       });
 
       tagButtons.forEach((btn) => {
-        const isActive = btn.dataset.filterTag === activeTag;
-        btn.setAttribute('aria-pressed', String(isActive));
-        btn.classList.toggle('font-semibold', isActive);
-        btn.classList.toggle('text-primary', isActive);
-        btn.classList.toggle('underline', isActive);
-        btn.classList.toggle('underline-offset-4', isActive);
-        btn.classList.toggle('text-ink-muted', !isActive);
-      });
-    };
-
-    const applyFilter = () => {
-      const normalizedQuery = query.trim().toLocaleLowerCase('fa');
-      const matched: HTMLElement[] = [];
-
-      items.forEach((item) => {
-        const cat = item.dataset.category ?? '';
-        const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
-        const searchText = item.dataset.searchText ?? '';
-
-        const matchCat = activeCategory === 'all' || cat === activeCategory;
-        const matchTag = activeTag === 'all' || tags.includes(activeTag);
-        const matchQuery = !normalizedQuery || searchText.includes(normalizedQuery);
-
-        if (matchCat && matchTag && matchQuery) {
-          matched.push(item);
-        } else {
-          item.hidden = true;
-        }
+        btn.addEventListener('click', () => {
+          activeTag = btn.dataset.filterTag ?? 'all';
+          updateButtonStates();
+          applyFilter();
+        });
       });
 
-      const isFiltering = activeCategory !== 'all' || activeTag !== 'all' || normalizedQuery.length > 0;
-      const effectiveLimit = isFiltering ? matched.length : visibleLimit;
-
-      matched.forEach((item, index) => {
-        item.hidden = index >= effectiveLimit;
-      });
-
-      const shownCount = Math.min(matched.length, effectiveLimit);
-      if (statusEl) {
-        statusEl.textContent =
-          matched.length === 0
-            ? 'هیچ موردی با معیارهای انتخاب‌شده یافت نشد.'
-            : `نمایش ${toFa(shownCount)} از ${toFa(matched.length)} مورد`;
-      }
-
-      if (emptyEl) {
-        emptyEl.hidden = matched.length > 0;
-      }
-
-      if (resetBtn) {
-        resetBtn.hidden = !isFiltering;
-      }
-
-      if (loadMoreWrap) {
-        loadMoreWrap.hidden = isFiltering || matched.length <= effectiveLimit;
-      }
-    };
-
-    searchInput?.addEventListener('input', () => {
-      query = searchInput.value;
-      applyFilter();
-    });
-
-    categoryButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCategory = btn.dataset.filterCategory ?? 'all';
+      resetBtn?.addEventListener('click', () => {
+        activeCategory = 'all';
+        activeTag = 'all';
+        query = '';
+        if (searchInput) searchInput.value = '';
+        visibleLimit = initialLimit;
         updateButtonStates();
         applyFilter();
       });
-    });
 
-    tagButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeTag = btn.dataset.filterTag ?? 'all';
-        updateButtonStates();
+      loadMoreBtn?.addEventListener('click', () => {
+        visibleLimit += initialLimit;
         applyFilter();
       });
-    });
 
-    resetBtn?.addEventListener('click', () => {
-      activeCategory = 'all';
-      activeTag = 'all';
-      query = '';
-      if (searchInput) searchInput.value = '';
-      visibleLimit = initialLimit;
       updateButtonStates();
       applyFilter();
     });
+  }
 
-    loadMoreBtn?.addEventListener('click', () => {
-      visibleLimit += initialLimit;
-      applyFilter();
-    });
-
-    updateButtonStates();
-    applyFilter();
-  });
+  document.addEventListener('astro:page-load', initArchiveFilterBars);
 </script>

@@ -162,77 +162,81 @@ const statusLabelFa = isStreamReady
     return muxPlayerScriptPromise;
   }
 
-  const stages = document.querySelectorAll<HTMLElement>('[data-mux-video-stage]');
-  stages.forEach((stage) => {
-    if (stage.dataset.bound === 'true') return;
-    stage.dataset.bound = 'true';
+  function initMuxVideoStages(): void {
+    const stages = document.querySelectorAll<HTMLElement>('[data-mux-video-stage]');
+    stages.forEach((stage) => {
+      if (stage.dataset.bound === 'true') return;
+      stage.dataset.bound = 'true';
 
-    const previewToggle = stage.querySelector<HTMLButtonElement>('[data-video-preview-toggle]');
-    const previewPanel = stage.querySelector<HTMLElement>('[data-video-preview-panel]');
-    const noticeBody = stage.querySelector<HTMLElement>('[data-video-notice-body]');
+      const previewToggle = stage.querySelector<HTMLButtonElement>('[data-video-preview-toggle]');
+      const previewPanel = stage.querySelector<HTMLElement>('[data-video-preview-panel]');
+      const noticeBody = stage.querySelector<HTMLElement>('[data-video-notice-body]');
 
-    if (previewToggle && previewPanel) {
-      previewToggle.addEventListener('click', () => {
-        const next = previewToggle.getAttribute('aria-expanded') !== 'true';
-        previewToggle.setAttribute('aria-expanded', String(next));
-        previewPanel.hidden = !next;
-      });
-    }
-
-    const playTrigger = stage.querySelector<HTMLButtonElement>('[data-mux-play-trigger]');
-    const posterLayer = stage.querySelector<HTMLElement>('[data-mux-poster-layer]');
-    const playerHost = stage.querySelector<HTMLElement>('[data-mux-player-host]');
-    const statusHint = stage.querySelector<HTMLElement>('[data-mux-status-hint]');
-
-    const playbackId = (stage.dataset.playbackId ?? '').trim();
-    const videoTitle = (stage.dataset.videoTitle ?? '').trim();
-    const posterUrl = (stage.dataset.posterUrl ?? '').trim();
-
-    if (!playTrigger || !posterLayer || !playerHost || !PLAYBACK_ID_PATTERN.test(playbackId)) {
-      return;
-    }
-
-    playTrigger.addEventListener('click', async () => {
-      playTrigger.disabled = true;
-      if (statusHint) {
-        statusHint.textContent = 'در حال بارگذاری پخش‌کننده ویدئو...';
+      if (previewToggle && previewPanel) {
+        previewToggle.addEventListener('click', () => {
+          const next = previewToggle.getAttribute('aria-expanded') !== 'true';
+          previewToggle.setAttribute('aria-expanded', String(next));
+          previewPanel.hidden = !next;
+        });
       }
 
-      try {
-        await ensureMuxPlayerLoaded();
+      const playTrigger = stage.querySelector<HTMLButtonElement>('[data-mux-play-trigger]');
+      const posterLayer = stage.querySelector<HTMLElement>('[data-mux-poster-layer]');
+      const playerHost = stage.querySelector<HTMLElement>('[data-mux-player-host]');
+      const statusHint = stage.querySelector<HTMLElement>('[data-mux-status-hint]');
 
-        const player = document.createElement('mux-player');
-        player.setAttribute('playback-id', playbackId);
-        player.setAttribute('stream-type', 'on-demand');
-        player.setAttribute('accent-color', '#C8A253');
-        player.setAttribute('primary-color', '#FFFFFF');
-        player.setAttribute('secondary-color', '#0D1A15');
-        player.setAttribute('metadata-video-title', videoTitle);
-        player.setAttribute('autoplay', '');
-        player.setAttribute('playsinline', '');
-        if (posterUrl.startsWith('https://') || posterUrl.startsWith('/')) {
-          player.setAttribute('poster', posterUrl);
-        }
-        player.style.width = '100%';
-        player.style.height = '100%';
-        player.style.display = 'block';
+      const playbackId = (stage.dataset.playbackId ?? '').trim();
+      const videoTitle = (stage.dataset.videoTitle ?? '').trim();
+      const posterUrl = (stage.dataset.posterUrl ?? '').trim();
 
-        playerHost.replaceChildren(player);
-        posterLayer.hidden = true;
-        playerHost.hidden = false;
-      } catch {
-        playTrigger.disabled = false;
+      if (!playTrigger || !posterLayer || !playerHost || !PLAYBACK_ID_PATTERN.test(playbackId)) {
+        return;
+      }
+
+      playTrigger.addEventListener('click', async () => {
+        playTrigger.disabled = true;
         if (statusHint) {
-          statusHint.textContent = 'بارگذاری پخش‌کننده با خطا مواجه شد؛ دوباره تلاش کنید.';
+          statusHint.textContent = 'در حال بارگذاری پخش‌کننده ویدئو...';
         }
-        if (previewPanel) {
-          previewPanel.hidden = false;
+
+        try {
+          await ensureMuxPlayerLoaded();
+
+          const player = document.createElement('mux-player');
+          player.setAttribute('playback-id', playbackId);
+          player.setAttribute('stream-type', 'on-demand');
+          player.setAttribute('accent-color', '#C8A253');
+          player.setAttribute('primary-color', '#FFFFFF');
+          player.setAttribute('secondary-color', '#0D1A15');
+          player.setAttribute('metadata-video-title', videoTitle);
+          player.setAttribute('autoplay', '');
+          player.setAttribute('playsinline', '');
+          if (posterUrl.startsWith('https://') || posterUrl.startsWith('/')) {
+            player.setAttribute('poster', posterUrl);
+          }
+          player.style.width = '100%';
+          player.style.height = '100%';
+          player.style.display = 'block';
+
+          playerHost.replaceChildren(player);
+          posterLayer.hidden = true;
+          playerHost.hidden = false;
+        } catch {
+          playTrigger.disabled = false;
+          if (statusHint) {
+            statusHint.textContent = 'بارگذاری پخش‌کننده با خطا مواجه شد؛ دوباره تلاش کنید.';
+          }
+          if (previewPanel) {
+            previewPanel.hidden = false;
+          }
+          if (noticeBody) {
+            noticeBody.textContent =
+              'امکان بارگذاری ماژول پخش‌کننده Mux از شبکه وجود نداشت. لطفاً اتصال اینترنت خود را بررسی کرده و دوباره تلاش کنید.';
+          }
         }
-        if (noticeBody) {
-          noticeBody.textContent =
-            'امکان بارگذاری ماژول پخش‌کننده Mux از شبکه وجود نداشت. لطفاً اتصال اینترنت خود را بررسی کرده و دوباره تلاش کنید.';
-        }
-      }
+      });
     });
-  });
+  }
+
+  document.addEventListener('astro:page-load', initMuxVideoStages);
 </script>

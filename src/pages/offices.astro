@@ -6,13 +6,25 @@ import OfficeCard from '@/components/conversion/OfficeCard.astro';
 import CTASection from '@/components/common/CTASection.astro';
 import { SITE_CONFIG } from '@/data/site';
 import { getPublishedOffices } from '@/lib/content';
+import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
 const offices = getPublishedOffices();
+const officesSchemas = [
+  buildLegalServiceSchema(SITE_CONFIG, offices),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'دفاتر موسسه' },
+    ],
+    '/offices',
+  ),
+];
 ---
 
 <PublicLayout
-  title={`دفاتر و واحدهای مشاوره (نمونه) | ${SITE_CONFIG.brandName}`}
-  description="معرفی ساختار دفاتر و واحدهای مشاوره حضوری و آنلاین موسسه حقوقی میزان در نسخه پیش‌نمایش."
+  title={`دفاتر و واحدهای مشاوره | ${SITE_CONFIG.brandName}`}
+  description="معرفی ساختار دفاتر و واحدهای مشاوره حضوری و آنلاین موسسه حقوقی میزان."
+  structuredData={officesSchemas}
 >
   <PageHero
     tone="subtle"

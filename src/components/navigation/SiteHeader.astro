@@ -71,172 +71,222 @@ const { currentPath } = Astro.props;
 <script>
   import { FOCUSABLE_SELECTOR, getWrappedFocusIndex } from '@/lib/focusTrap';
 
-  const header = document.querySelector<HTMLElement>('[data-site-header]');
-  const megaTrigger = document.querySelector<HTMLButtonElement>('[data-mega-menu-trigger]');
-  const megaPanel = document.querySelector<HTMLElement>('[data-mega-menu-panel]');
-  const megaChevron = document.querySelector<HTMLElement>('[data-mega-menu-chevron]');
+  let headerAbortController: AbortController | null = null;
 
-  const setMegaOpen = (open: boolean) => {
-    if (!megaTrigger || !megaPanel) return;
-    megaTrigger.setAttribute('aria-expanded', String(open));
-    megaPanel.hidden = !open;
-    if (megaChevron) {
-      megaChevron.classList.toggle('rotate-180', open);
-    }
-  };
+  function initSiteHeader(): void {
+    headerAbortController?.abort();
+    const controller = new AbortController();
+    headerAbortController = controller;
+    const { signal } = controller;
 
-  if (megaTrigger && megaPanel) {
-    megaTrigger.addEventListener('click', () => {
-      const currentlyOpen = megaTrigger.getAttribute('aria-expanded') === 'true';
-      setMegaOpen(!currentlyOpen);
-    });
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    const megaTrigger = document.querySelector<HTMLButtonElement>('[data-mega-menu-trigger]');
+    const megaPanel = document.querySelector<HTMLElement>('[data-mega-menu-panel]');
+    const megaChevron = document.querySelector<HTMLElement>('[data-mega-menu-chevron]');
 
-    document.addEventListener('click', (event) => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (header && !header.contains(target)) {
-        setMegaOpen(false);
-      }
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && megaTrigger.getAttribute('aria-expanded') === 'true') {
-        setMegaOpen(false);
-        megaTrigger.focus();
-      }
-    });
-  }
-
-  // Mobile Drawer Modal Accessibility (Focus Trap + Background Inert + Resize Recovery)
-  const mobileOpenBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-open]');
-  const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-nav-drawer]');
-  const mobilePanel = document.querySelector<HTMLElement>('[data-mobile-nav-panel]');
-  const mobileCloseBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-close]');
-  const mobileBackdrop = document.querySelector<HTMLElement>('[data-mobile-nav-backdrop]');
-
-  const getBackgroundLandmarks = (): HTMLElement[] => {
-    const candidates = [
-      document.querySelector<HTMLElement>('.skip-link'),
-      header,
-      document.getElementById('main-content'),
-      document.querySelector<HTMLElement>('footer'),
-    ];
-    return candidates.filter((el): el is HTMLElement => el !== null);
-  };
-
-  const getFocusableElements = (): HTMLElement[] => {
-    if (!mobilePanel) return [];
-    return Array.from(mobilePanel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
-    );
-  };
-
-  const setBackgroundInert = (inertState: boolean) => {
-    for (const landmark of getBackgroundLandmarks()) {
-      landmark.inert = inertState;
-      if (inertState) {
-        landmark.setAttribute('aria-hidden', 'true');
-      } else {
-        landmark.removeAttribute('aria-hidden');
-      }
-    }
-  };
-
-  let lastTriggerElement: HTMLElement | null = null;
-  let isMobileDrawerOpen = false;
-
-  const openMobileDrawer = () => {
-    if (!mobileOpenBtn || !mobileDrawer || isMobileDrawerOpen) return;
-
-    lastTriggerElement =
-      document.activeElement instanceof HTMLElement ? document.activeElement : mobileOpenBtn;
-
-    isMobileDrawerOpen = true;
-    setMegaOpen(false);
-    mobileOpenBtn.setAttribute('aria-expanded', 'true');
-    mobileDrawer.hidden = false;
-    document.body.style.overflow = 'hidden';
-    setBackgroundInert(true);
-
-    // Move keyboard focus inside the modal dialog
-    const focusables = getFocusableElements();
-    const initialFocusTarget = mobileCloseBtn ?? focusables[0] ?? mobilePanel;
-    initialFocusTarget?.focus();
-  };
-
-  const closeMobileDrawer = (options?: { restoreFocus?: boolean }) => {
-    if (!mobileOpenBtn || !mobileDrawer || !isMobileDrawerOpen) return;
-
-    const shouldRestoreFocus = options?.restoreFocus ?? true;
-    isMobileDrawerOpen = false;
-    mobileOpenBtn.setAttribute('aria-expanded', 'false');
-    mobileDrawer.hidden = true;
-    document.body.style.overflow = '';
-    setBackgroundInert(false);
-
-    if (shouldRestoreFocus) {
-      const target = lastTriggerElement ?? mobileOpenBtn;
-      if (target.isConnected && target.offsetParent !== null) {
-        target.focus();
-      }
-    }
-    lastTriggerElement = null;
-  };
-
-  if (mobileOpenBtn && mobileDrawer && mobilePanel) {
-    mobileOpenBtn.addEventListener('click', () => openMobileDrawer());
-    mobileCloseBtn?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }));
-    mobileBackdrop?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }));
-
-    mobileDrawer.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => closeMobileDrawer({ restoreFocus: false }));
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (!isMobileDrawerOpen) return;
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeMobileDrawer({ restoreFocus: true });
-        return;
-      }
-
-      if (event.key === 'Tab') {
-        const focusables = getFocusableElements();
-        if (focusables.length === 0) {
-          event.preventDefault();
-          mobilePanel.focus();
-          return;
-        }
-
-        const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        const currentIndex = activeEl ? focusables.indexOf(activeEl) : -1;
-        const wrappedIndex = getWrappedFocusIndex(currentIndex, focusables.length, event.shiftKey);
-
-        if (wrappedIndex !== null) {
-          event.preventDefault();
-          focusables[wrappedIndex]?.focus();
-        }
-      }
-    });
-
-    // Guard against focus escaping to background via programmatic focus
-    document.addEventListener('focusin', (event) => {
-      if (!isMobileDrawerOpen) return;
-      const target = event.target as Node | null;
-      if (target && !mobileDrawer.contains(target)) {
-        const focusables = getFocusableElements();
-        (focusables[0] ?? mobilePanel).focus();
-      }
-    });
-
-    // Close drawer & restore scrolling cleanly when resizing to desktop (xl: >= 1280px)
-    const desktopBreakpoint = window.matchMedia('(min-width: 1280px)');
-    const handleBreakpointChange = (event: MediaQueryListEvent | MediaQueryList) => {
-      if (event.matches && isMobileDrawerOpen) {
-        closeMobileDrawer({ restoreFocus: false });
+    const setMegaOpen = (open: boolean) => {
+      if (!megaTrigger || !megaPanel) return;
+      megaTrigger.setAttribute('aria-expanded', String(open));
+      megaPanel.hidden = !open;
+      if (megaChevron) {
+        megaChevron.classList.toggle('rotate-180', open);
       }
     };
-    desktopBreakpoint.addEventListener('change', handleBreakpointChange);
+
+    if (megaTrigger && megaPanel) {
+      megaTrigger.addEventListener(
+        'click',
+        () => {
+          const currentlyOpen = megaTrigger.getAttribute('aria-expanded') === 'true';
+          setMegaOpen(!currentlyOpen);
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target as Node | null;
+          if (!target) return;
+          if (header && !header.contains(target)) {
+            setMegaOpen(false);
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape' && megaTrigger.getAttribute('aria-expanded') === 'true') {
+            setMegaOpen(false);
+            megaTrigger.focus();
+          }
+        },
+        { signal },
+      );
+    }
+
+    // Mobile Drawer Modal Accessibility (Focus Trap + Background Inert + Resize Recovery)
+    const mobileOpenBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-open]');
+    const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-nav-drawer]');
+    const mobilePanel = document.querySelector<HTMLElement>('[data-mobile-nav-panel]');
+    const mobileCloseBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-close]');
+    const mobileBackdrop = document.querySelector<HTMLElement>('[data-mobile-nav-backdrop]');
+
+    const getBackgroundLandmarks = (): HTMLElement[] => {
+      const candidates = [
+        document.querySelector<HTMLElement>('.skip-link'),
+        header,
+        document.getElementById('main-content'),
+        document.querySelector<HTMLElement>('footer'),
+      ];
+      return candidates.filter((el): el is HTMLElement => el !== null);
+    };
+
+    const getFocusableElements = (): HTMLElement[] => {
+      if (!mobilePanel) return [];
+      return Array.from(mobilePanel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true',
+      );
+    };
+
+    const setBackgroundInert = (inertState: boolean) => {
+      for (const landmark of getBackgroundLandmarks()) {
+        landmark.inert = inertState;
+        if (inertState) {
+          landmark.setAttribute('aria-hidden', 'true');
+        } else {
+          landmark.removeAttribute('aria-hidden');
+        }
+      }
+    };
+
+    let lastTriggerElement: HTMLElement | null = null;
+    let isMobileDrawerOpen = false;
+
+    const openMobileDrawer = () => {
+      if (!mobileOpenBtn || !mobileDrawer || isMobileDrawerOpen) return;
+
+      lastTriggerElement =
+        document.activeElement instanceof HTMLElement ? document.activeElement : mobileOpenBtn;
+
+      isMobileDrawerOpen = true;
+      setMegaOpen(false);
+      mobileOpenBtn.setAttribute('aria-expanded', 'true');
+      mobileDrawer.hidden = false;
+      document.body.style.overflow = 'hidden';
+      setBackgroundInert(true);
+
+      const focusables = getFocusableElements();
+      const initialFocusTarget = mobileCloseBtn ?? focusables[0] ?? mobilePanel;
+      initialFocusTarget?.focus();
+    };
+
+    const closeMobileDrawer = (options?: { restoreFocus?: boolean }) => {
+      if (!mobileOpenBtn || !mobileDrawer || !isMobileDrawerOpen) return;
+
+      const shouldRestoreFocus = options?.restoreFocus ?? true;
+      isMobileDrawerOpen = false;
+      mobileOpenBtn.setAttribute('aria-expanded', 'false');
+      mobileDrawer.hidden = true;
+      document.body.style.overflow = '';
+      setBackgroundInert(false);
+
+      if (shouldRestoreFocus) {
+        const target = lastTriggerElement ?? mobileOpenBtn;
+        if (target.isConnected && target.offsetParent !== null) {
+          target.focus();
+        }
+      }
+      lastTriggerElement = null;
+    };
+
+    if (mobileOpenBtn && mobileDrawer && mobilePanel) {
+      mobileOpenBtn.addEventListener('click', () => openMobileDrawer(), { signal });
+      mobileCloseBtn?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }), {
+        signal,
+      });
+      mobileBackdrop?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }), {
+        signal,
+      });
+
+      mobileDrawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => closeMobileDrawer({ restoreFocus: false }), {
+          signal,
+        });
+      });
+
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (!isMobileDrawerOpen) return;
+
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMobileDrawer({ restoreFocus: true });
+            return;
+          }
+
+          if (event.key === 'Tab') {
+            const focusables = getFocusableElements();
+            if (focusables.length === 0) {
+              event.preventDefault();
+              mobilePanel.focus();
+              return;
+            }
+
+            const activeEl =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const currentIndex = activeEl ? focusables.indexOf(activeEl) : -1;
+            const wrappedIndex = getWrappedFocusIndex(
+              currentIndex,
+              focusables.length,
+              event.shiftKey,
+            );
+
+            if (wrappedIndex !== null) {
+              event.preventDefault();
+              focusables[wrappedIndex]?.focus();
+            }
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        'focusin',
+        (event) => {
+          if (!isMobileDrawerOpen) return;
+          const target = event.target as Node | null;
+          if (target && !mobileDrawer.contains(target)) {
+            const focusables = getFocusableElements();
+            (focusables[0] ?? mobilePanel).focus();
+          }
+        },
+        { signal },
+      );
+
+      const desktopBreakpoint = window.matchMedia('(min-width: 1280px)');
+      const handleBreakpointChange = (event: MediaQueryListEvent | MediaQueryList) => {
+        if (event.matches && isMobileDrawerOpen) {
+          closeMobileDrawer({ restoreFocus: false });
+        }
+      };
+      desktopBreakpoint.addEventListener('change', handleBreakpointChange, { signal });
+    }
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        closeMobileDrawer({ restoreFocus: false });
+        setMegaOpen(false);
+        document.body.style.overflow = '';
+        controller.abort();
+      },
+      { once: true, signal },
+    );
   }
+
+  document.addEventListener('astro:page-load', initSiteHeader);
 </script>

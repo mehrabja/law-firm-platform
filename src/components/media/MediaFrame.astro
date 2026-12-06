@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { MediaAsset } from '@/types/content';
+import { isSafeImageSrc } from '@/lib/richText';
 import EditorialPlate from './EditorialPlate.astro';
 
 export interface Props {
@@ -20,6 +21,9 @@ const {
   class: className = '',
   imgClass = '',
 } = Astro.props;
+
+const safeRemoteSrc =
+  media.remoteSrc && isSafeImageSrc(media.remoteSrc) ? media.remoteSrc : null;
 ---
 
 <div class:list={['relative overflow-hidden bg-surface-subtle', className]} data-image-reveal>
@@ -29,6 +33,19 @@ const {
       alt={media.alt}
       widths={widths}
       sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding={eager ? 'sync' : 'async'}
+      class:list={[
+        'h-full w-full object-cover',
+        media.position ?? 'object-center',
+        imgClass,
+      ]}
+    />
+  ) : safeRemoteSrc ? (
+    <img
+      src={safeRemoteSrc}
+      alt={media.alt}
       loading={eager ? 'eager' : 'lazy'}
       fetchpriority={eager ? 'high' : undefined}
       decoding={eager ? 'sync' : 'async'}

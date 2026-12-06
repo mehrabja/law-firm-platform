@@ -1,5 +1,0 @@
-# Prelaunch safety policy (PRELAUNCH_MODE = true in src/lib/config.ts)
-# Search engine indexing is disabled until Phase 11 production launch
-# and replacement of all demo law firm content.
-User-agent: *
-Disallow: /

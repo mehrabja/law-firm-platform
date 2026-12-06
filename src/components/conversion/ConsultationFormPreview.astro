@@ -245,14 +245,25 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
     }
   }
 
-  const form = document.querySelector<HTMLFormElement>('[data-consultation-form]');
-  const submitBtn = form?.querySelector<HTMLButtonElement>('[data-consultation-submit]') ?? null;
-  const feedbackBox = form?.querySelector<HTMLElement>('[data-submission-feedback]') ?? null;
-  const feedbackTitle = form?.querySelector<HTMLElement>('[data-feedback-title]') ?? null;
-  const feedbackBody = form?.querySelector<HTMLElement>('[data-feedback-body]') ?? null;
-  const turnstileErrorEl = form?.querySelector<HTMLElement>('[data-turnstile-error]') ?? null;
+  function initConsultationForm(): void {
+    const form = document.querySelector<HTMLFormElement>('[data-consultation-form]');
+    const submitBtn = form?.querySelector<HTMLButtonElement>('[data-consultation-submit]') ?? null;
+    const feedbackBox = form?.querySelector<HTMLElement>('[data-submission-feedback]') ?? null;
+    const feedbackTitle = form?.querySelector<HTMLElement>('[data-feedback-title]') ?? null;
+    const feedbackBody = form?.querySelector<HTMLElement>('[data-feedback-body]') ?? null;
+    const turnstileErrorEl = form?.querySelector<HTMLElement>('[data-turnstile-error]') ?? null;
 
-  if (form && submitBtn && feedbackBox && feedbackTitle && feedbackBody && form.dataset.bound !== 'true') {
+    if (
+      !form ||
+      !submitBtn ||
+      !feedbackBox ||
+      !feedbackTitle ||
+      !feedbackBody ||
+      form.dataset.bound === 'true'
+    ) {
+      return;
+    }
+
     form.dataset.bound = 'true';
 
     const defaultSubmitLabel = submitBtn.textContent?.trim() || 'ارسال درخواست مشاوره';
@@ -418,4 +429,6 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
       }
     });
   }
+
+  document.addEventListener('astro:page-load', initConsultationForm);
 </script>

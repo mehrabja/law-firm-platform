@@ -85,32 +85,36 @@ const { items, defaultOpenFirst = true, class: className = '' } = Astro.props;
 </div>
 
 <script>
-  const accordions = document.querySelectorAll<HTMLElement>('[data-faq-accordion]');
+  function initFaqAccordions(): void {
+    const accordions = document.querySelectorAll<HTMLElement>('[data-faq-accordion]');
 
-  accordions.forEach((accordion) => {
-    if (accordion.dataset.faqBound === 'true') return;
-    accordion.dataset.faqBound = 'true';
+    accordions.forEach((accordion) => {
+      if (accordion.dataset.faqBound === 'true') return;
+      accordion.dataset.faqBound = 'true';
 
-    const triggers = accordion.querySelectorAll<HTMLButtonElement>('[data-faq-trigger]');
+      const triggers = accordion.querySelectorAll<HTMLButtonElement>('[data-faq-trigger]');
 
-    triggers.forEach((trigger) => {
-      trigger.addEventListener('click', () => {
-        const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
-        const panelId = trigger.getAttribute('aria-controls');
-        if (!panelId) return;
+      triggers.forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+          const panelId = trigger.getAttribute('aria-controls');
+          if (!panelId) return;
 
-        const panel = document.getElementById(panelId);
-        const icon = trigger.querySelector<HTMLElement>('[data-faq-icon]');
-        if (!panel) return;
+          const panel = document.getElementById(panelId);
+          const icon = trigger.querySelector<HTMLElement>('[data-faq-icon]');
+          if (!panel) return;
 
-        const nextExpanded = !isExpanded;
-        trigger.setAttribute('aria-expanded', String(nextExpanded));
-        panel.hidden = !nextExpanded;
+          const nextExpanded = !isExpanded;
+          trigger.setAttribute('aria-expanded', String(nextExpanded));
+          panel.hidden = !nextExpanded;
 
-        if (icon) {
-          icon.classList.toggle('rotate-45', nextExpanded);
-        }
+          if (icon) {
+            icon.classList.toggle('rotate-45', nextExpanded);
+          }
+        });
       });
     });
-  });
+  }
+
+  document.addEventListener('astro:page-load', initFaqAccordions);
 </script>

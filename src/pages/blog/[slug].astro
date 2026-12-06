@@ -16,6 +16,12 @@ import {
   getRelatedBlogPosts,
 } from '@/lib/content';
 import { formatReadingTimeFa } from '@/lib/formatters';
+import { SITE_CONFIG } from '@/data/site';
+import {
+  buildArticleSchema,
+  buildBreadcrumbListSchema,
+  resolveMediaAbsoluteUrl,
+} from '@/lib/seo/structuredData';
 
 export const getStaticPaths: GetStaticPaths = () => {
   const posts = getPublishedBlogPosts();
@@ -33,11 +39,38 @@ const { post } = Astro.props;
 const category = getCategoryById(post.categoryId);
 const author = getLawyerById(post.authorId);
 const relatedPosts = getRelatedBlogPosts(post, 3);
-const shareUrl = encodeURIComponent(buildCanonicalUrl(`/blog/${post.slug}`));
+const blogPath = `/blog/${post.slug}`;
+const shareUrl = encodeURIComponent(buildCanonicalUrl(blogPath));
 const shareTitle = encodeURIComponent(post.title);
+const blogSchemas = [
+  buildArticleSchema({
+    schemaType: 'BlogPosting',
+    article: post,
+    pathname: blogPath,
+    author,
+    brandName: SITE_CONFIG.brandName,
+  }),
+  buildBreadcrumbListSchema(
+    [
+      { label: 'صفحه اصلی', href: '/' },
+      { label: 'وبلاگ', href: '/blog' },
+      { label: post.title },
+    ],
+    blogPath,
+  ),
+];
 ---
 
-<PublicLayout title={post.seoTitle} description={post.seoDescription} ogType="article">
+<PublicLayout
+  title={post.seoTitle}
+  description={post.seoDescription}
+  ogType="article"
+  ogImage={resolveMediaAbsoluteUrl(post.cover)}
+  ogImageAlt={post.cover.alt}
+  publishedTime={post.publishedIso}
+  authorName={author?.fullName}
+  structuredData={blogSchemas}
+>
   <article>
     <header class="border-b border-border bg-canvas">
       <Container class="py-12 lg:py-16">
