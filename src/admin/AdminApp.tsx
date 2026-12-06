@@ -45,10 +45,12 @@ import { PracticeAreasManager } from './components/cms/PracticeAreasManager';
 import { SiteSettingsManager } from './components/cms/SiteSettingsManager';
 import { TaxonomyManager } from './components/cms/TaxonomyManager';
 import { ToastRegion, useToasts } from './components/cms/ToastRegion';
+import { VideosManager } from './components/cms/VideosManager';
 
 const PHASE6_CMS_SECTIONS: ReadonlySet<AdminSectionId> = new Set<AdminSectionId>([
   'articles',
   'blog',
+  'videos',
   'practice-areas',
   'lawyers',
   'categories',
@@ -597,6 +599,8 @@ export function AdminApp() {
           return <ArticlesManager key={`articles-${cmsRefreshNonce}`} {...commonProps} />;
         case 'blog':
           return <BlogManager key={`blog-${cmsRefreshNonce}`} {...commonProps} />;
+        case 'videos':
+          return <VideosManager key={`videos-${cmsRefreshNonce}`} {...commonProps} />;
         case 'practice-areas':
           return (
             <PracticeAreasManager key={`pa-${cmsRefreshNonce}`} {...commonProps} />

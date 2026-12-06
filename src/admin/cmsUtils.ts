@@ -168,6 +168,7 @@ export function getAllowedTargetStatuses(role: AppRole): readonly PublicationSta
 export type CmsEntityKind =
   | 'article'
   | 'blog'
+  | 'video'
   | 'practice_area'
   | 'lawyer'
   | 'category'
@@ -182,6 +183,7 @@ export interface EntityPermissionContext {
   readonly status?: PublicationStatus;
   readonly createdBy?: string | null;
   readonly authorLawyerId?: string | null;
+  readonly presenterLawyerId?: string | null;
   readonly profileId?: string | null;
   readonly isApproved?: boolean;
   readonly bucketId?: 'public-media' | 'private-documents';
@@ -205,7 +207,7 @@ export function canProfileCreateEntity(
   }
 
   // role === 'lawyer'
-  return entity === 'article' || entity === 'blog' || entity === 'media';
+  return entity === 'article' || entity === 'blog' || entity === 'video' || entity === 'media';
 }
 
 export function canProfileEditEntity(
@@ -253,6 +255,12 @@ export function canProfileEditEntity(
     return (
       ctx.createdBy === profile.id ||
       (Boolean(profile.lawyerId) && ctx.authorLawyerId === profile.lawyerId)
+    );
+  }
+  if (entity === 'video') {
+    return (
+      ctx.createdBy === profile.id ||
+      (Boolean(profile.lawyerId) && ctx.presenterLawyerId === profile.lawyerId)
     );
   }
   if (entity === 'lawyer') {

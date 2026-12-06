@@ -182,11 +182,12 @@ export interface EducationalVideo extends PublishableEntity {
   readonly keyTakeaways: readonly string[];
   readonly cover: MediaAsset;
   /**
-   * Future Phase 8 Mux streaming metadata. Kept null/placeholder in Phase 3.
+   * Mux streaming metadata populated via Supabase & Phase 8 Mux webhooks.
+   * Demo fallback videos remain in `placeholder_phase_3` with null playbackId.
    */
   readonly mux: {
     readonly playbackId: string | null;
-    readonly status: 'placeholder_phase_3';
+    readonly status: 'ready' | 'processing' | 'errored' | 'placeholder_phase_3';
     readonly note: string;
   };
   readonly featured: boolean;

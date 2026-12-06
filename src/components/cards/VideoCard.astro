@@ -1,6 +1,6 @@
 ---
 import type { EducationalVideo } from '@/types/content';
-import { getCategoryById, getLawyerById } from '@/lib/content';
+import { getCategoryById, getLawyerById } from '@/lib/repositories/publicContent';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 
 export interface Props {
@@ -9,8 +9,10 @@ export interface Props {
 
 const { video } = Astro.props;
 const href = `/videos/${video.slug}`;
-const category = getCategoryById(video.categoryId);
-const presenter = getLawyerById(video.presenterId);
+const [category, presenter] = await Promise.all([
+  getCategoryById(video.categoryId),
+  getLawyerById(video.presenterId),
+]);
 ---
 
 <article

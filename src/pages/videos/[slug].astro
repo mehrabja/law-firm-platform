@@ -4,7 +4,7 @@ import type { EducationalVideo } from '@/types/content';
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import Container from '@/components/common/Container.astro';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
-import VideoPlayerPlaceholder from '@/components/media/VideoPlayerPlaceholder.astro';
+import MuxVideoPlayer from '@/components/media/MuxVideoPlayer.astro';
 import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
 import ArticleCard from '@/components/cards/ArticleCard.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
@@ -15,11 +15,11 @@ import {
   getLawyerById,
   getPublishedVideos,
   getRelatedVideos,
-} from '@/lib/content';
+} from '@/lib/repositories/publicContent';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 
-export const getStaticPaths: GetStaticPaths = () => {
-  const videos = getPublishedVideos();
+export const getStaticPaths: GetStaticPaths = async () => {
+  const videos = await getPublishedVideos();
   return videos.map((video) => ({
     params: { slug: video.slug },
     props: { video },
@@ -31,16 +31,17 @@ interface Props {
 }
 
 const { video } = Astro.props;
-const category = getCategoryById(video.categoryId);
-const presenter = getLawyerById(video.presenterId);
-const relatedArticles = video.relatedArticleIds
-  .map((id) => getArticleById(id))
-  .filter((x): x is NonNullable<typeof x> => Boolean(x));
-const relatedVideos = getRelatedVideos(video, 3);
+const [category, presenter, relatedArticlesRaw, relatedVideos] = await Promise.all([
+  getCategoryById(video.categoryId),
+  getLawyerById(video.presenterId),
+  Promise.all(video.relatedArticleIds.map((id) => getArticleById(id))),
+  getRelatedVideos(video, 3),
+]);
+const relatedArticles = relatedArticlesRaw.filter((x): x is NonNullable<typeof x> => Boolean(x));
 ---
 
 <PublicLayout title={video.seoTitle} description={video.seoDescription}>
-  <!-- Cinema Stage Header + Replaceable Mux-Ready Player Frame -->
+  <!-- Cinema Stage Header + Lazy-Loaded Mux Adaptive Player -->
   <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
     <Container class="py-10 lg:py-16">
       <Breadcrumbs
@@ -64,7 +65,7 @@ const relatedVideos = getRelatedVideos(video, 3);
 
         <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>{video.title}</h1>
 
-        <VideoPlayerPlaceholder video={video} />
+        <MuxVideoPlayer video={video} />
       </div>
     </Container>
   </section>

@@ -34,8 +34,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
    - Core handler logic (`src/lib/publish/publishHandler.ts`, `deployHook.ts`) uses pure Web Standard `Request` / `Response` APIs so it executes identically on **Vercel** (`/api/publish-content.ts`) and **Netlify** (`netlify/functions/publish-content.ts`).
    - Handles all operations requiring server-side secrets, privileged verification, rate limiting, or third-party webhooks:
      - `publish-content.ts` (Vercel `/api/publish-content` & Netlify `/.netlify/functions/publish-content`): Verifies Supabase JWT & active `admin` role in `profiles`, updates content status, records `activity_logs`, enforces cooldown duplicate-build protection, and triggers `DEPLOY_BUILD_HOOK_URL` (or `VERCEL_DEPLOY_HOOK_URL` / `NETLIFY_BUILD_HOOK`) server-side with strict HTTPS + host allowlist validation.
-     - `mux-create-upload.ts` (Phase 8): Verifies Supabase JWT & RBAC role, creates a Mux Direct Upload URL via `@mux/mux-node`.
-     - `mux-webhook.ts` (Phase 8): Verifies `Mux-Signature` against raw request body (`mux.webhooks.unwrap()`), enforces idempotency, updates `educational_videos` with Mux `asset_id` and `playback_id`.
+     - `mux-create-upload.ts` (Vercel `/api/mux-create-upload` & Netlify `/.netlify/functions/mux-create-upload`): Verifies Supabase JWT, active role (`admin`/`editor`/`lawyer`), and video ownership, calls Mux Direct Uploads API with non-wildcard `cors_origin` and `passthrough: videoId`, and returns a one-time direct upload URL.
+     - `mux-webhook.ts` (Vercel `/api/mux-webhook` & Netlify `/.netlify/functions/mux-webhook`): Verifies `Mux-Signature` via HMAC-SHA256 + `timingSafeEqual` against the exact raw request body (`await req.text()`), enforces event idempotency (`last_mux_event_id`) and monotonic status transitions, and updates `educational_videos` with `mux_asset_id`, `mux_playback_id`, duration, and processing status.
      - `submit-consultation.ts` (Phase 9): Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, enforces rate limiting, inserts into `consultation_requests` using server-side credentials.
      - `submit-comment.ts` (optional, disabled by default): Validates and stores visitor comments in `pending` moderation status.
 
@@ -224,28 +224,28 @@ The CMS is custom-built (no Directus, WordPress, or headless SaaS CMS) and tailo
 ## 9. Video Workflow (Mux Direct Upload & Streaming)
 
 ```text
-1. Admin selects video file & metadata in /admin
+1. Staff member selects video file & metadata in /admin?section=videos
         │
-2. Browser calls POST /.netlify/functions/mux-create-upload (with Supabase JWT)
-        │  • Verifies JWT & role (admin/editor/lawyer)
-        │  • Creates draft row in `educational_videos` (status: uploading)
-        │  • Calls Mux API `mux.video.uploads.create(...)` with `passthrough: videoId`
-        │  • Returns one-time Direct Upload URL to browser (Mux keys stay on server)
+2. Browser calls POST /api/mux-create-upload (Vercel) or /.netlify/functions/mux-create-upload (Netlify)
+        │  • Verifies Supabase JWT & active role (admin/editor/lawyer + ownership scope)
+        │  • Creates or updates draft row in `educational_videos` (processing_status: uploading)
+        │  • Calls Mux REST API `/video/v1/uploads` with non-wildcard `cors_origin` & `passthrough: videoId`
+        │  • Returns one-time Direct Upload URL to browser (Mux credentials stay strictly on server)
         ▼
-3. Browser uploads video directly to Mux (never proxied through Netlify Functions)
-        │  • Displays real-time upload progress & handles retry/cancel
+3. Browser uploads video directly to Mux via XHR PUT (never proxied through serverless functions)
+        │  • Displays real-time upload progress bar, cancel, and retry controls
         ▼
-4. Mux transcodes asset & sends webhooks to POST /.netlify/functions/mux-webhook
-        │  • Reads raw unparsed request body (`await req.text()`)
-        │  • Verifies `Mux-Signature` via `mux.webhooks.unwrap(rawBody, req.headers)`
-        │  • Checks event idempotency (ignoring duplicate webhook deliveries)
+4. Mux transcodes asset & sends webhooks to /api/mux-webhook or /.netlify/functions/mux-webhook
+        │  • Reads exact raw unparsed request body (`await req.text()`)
+        │  • Cryptographically verifies `Mux-Signature` (HMAC-SHA256 + timingSafeEqual + 300s window)
+        │  • Enforces event idempotency (`last_mux_event_id`) & monotonic status transitions
         │  • Handles `video.upload.asset_created`, `video.asset.ready`,
-        │    `video.asset.errored`, `video.upload.errored`
-        │  • Stores `mux_asset_id`, `mux_playback_id`, duration, and processing status
+        │    `video.asset.errored`, `video.upload.errored`, `video.upload.cancelled`
+        │  • Stores `mux_asset_id`, `mux_playback_id`, `duration_seconds`, `duration_display`, `processing_status`
         ▼
-5. Once `processing_status = 'ready'`, authorized admin publishes the video
+5. Once `processing_status = 'ready'`, authorized admin publishes the video (triggers site rebuild)
         │
         ▼
-6. Public Astro `/videos/[slug]` page renders lazy-loaded `<mux-player>` web component
-   using `playback-id` + cover poster (player script loaded only on interaction/viewport)
+6. Public Astro `/videos/[slug]` page renders zero-React `MuxVideoPlayer.astro`
+   (poster initially; lazily mounts `<mux-player>` web component only when user clicks Play)
 ```

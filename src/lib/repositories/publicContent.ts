@@ -613,36 +613,71 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
   );
 
   const videos: EducationalVideo[] = filterPublicProductionRows(videosRes.data ?? [], env).map(
-    (vid) => ({
-      id: vid.id,
-      slug: vid.slug,
-      status: 'published',
-      publishedAt: formatPersianDate(vid.published_at ?? vid.updated_at),
-      publishedIso: vid.published_at ?? vid.updated_at,
-      updatedAt: vid.updated_at,
-      seoTitle: vid.seo_title || vid.title,
-      seoDescription: vid.seo_description || vid.summary,
-      isDemo: vid.is_demo,
-      title: vid.title,
-      summary: vid.summary,
-      description: vid.description,
-      categoryId: vid.primary_category_id ?? '',
-      presenterId: vid.presenter_lawyer_id ?? '',
-      practiceAreaIds: paIdsByVideo.get(vid.id) ?? [],
-      relatedArticleIds: articleIdsByVideo.get(vid.id) ?? [],
-      duration: vid.duration_display || '۰:۰۰',
-      durationSeconds: vid.duration_seconds ?? 0,
-      keyTakeaways: toStringList(vid.key_takeaways),
-      cover: makeCoverAsset(vid.cover_media_id, mediaMap, vid.title, 'chambers-grid'),
-      mux: {
-        playbackId: vid.mux_playback_id,
-        status: 'placeholder_phase_3',
-        note: vid.mux_playback_id
-          ? 'پخش ویدئو در فاز ۸ از طریق Mux فعال خواهد شد.'
-          : 'ویدئو در انتظار اتصال جریان پخش Mux است.',
-      },
-      featured: vid.featured,
-    }),
+    (vid) => {
+      const validPlaybackId =
+        typeof vid.mux_playback_id === 'string' &&
+        /^[A-Za-z0-9_-]{8,128}$/.test(vid.mux_playback_id.trim())
+          ? vid.mux_playback_id.trim()
+          : null;
+
+      const muxStatus: EducationalVideo['mux']['status'] =
+        validPlaybackId && vid.processing_status === 'ready'
+          ? 'ready'
+          : vid.processing_status === 'processing' || vid.processing_status === 'uploading'
+            ? 'processing'
+            : vid.processing_status === 'errored'
+              ? 'errored'
+              : 'placeholder_phase_3';
+
+      const muxNote =
+        muxStatus === 'ready'
+          ? 'استریم تطبیقی HLS این ویدئو از طریق زیرساخت Mux فعال و آماده پخش است.'
+          : muxStatus === 'processing'
+            ? 'فایل ویدئو دریافت شده و در حال رمزگذاری روی سرورهای Mux است؛ به‌زودی آماده پخش خواهد شد.'
+            : muxStatus === 'errored'
+              ? 'پردازش فایل ویدئویی با خطا مواجه شده است و توسط تیم فنی در حال پیگیری است.'
+              : 'این نشست در حالت پیش‌نمایش است و هنوز فایل استریم Mux به آن متصل نشده است.';
+
+      const customCover = makeCoverAsset(vid.cover_media_id, mediaMap, vid.title, 'chambers-grid');
+      const resolvedCover: MediaAsset =
+        customCover.isPlaceholder && validPlaybackId
+          ? {
+              remoteSrc: `https://image.mux.com/${validPlaybackId}/thumbnail.webp?time=2`,
+              alt: vid.title,
+              plateVariant: 'chambers-grid',
+              plateLabel: vid.title,
+            }
+          : customCover;
+
+      return {
+        id: vid.id,
+        slug: vid.slug,
+        status: 'published',
+        publishedAt: formatPersianDate(vid.published_at ?? vid.updated_at),
+        publishedIso: vid.published_at ?? vid.updated_at,
+        updatedAt: vid.updated_at,
+        seoTitle: vid.seo_title || vid.title,
+        seoDescription: vid.seo_description || vid.summary,
+        isDemo: vid.is_demo,
+        title: vid.title,
+        summary: vid.summary,
+        description: vid.description,
+        categoryId: vid.primary_category_id ?? '',
+        presenterId: vid.presenter_lawyer_id ?? '',
+        practiceAreaIds: paIdsByVideo.get(vid.id) ?? [],
+        relatedArticleIds: articleIdsByVideo.get(vid.id) ?? [],
+        duration: vid.duration_display || '۰:۰۰',
+        durationSeconds: vid.duration_seconds ?? 0,
+        keyTakeaways: toStringList(vid.key_takeaways),
+        cover: resolvedCover,
+        mux: {
+          playbackId: validPlaybackId,
+          status: muxStatus,
+          note: muxNote,
+        },
+        featured: vid.featured,
+      };
+    },
   );
 
   const offices: OfficeLocation[] = filterPublicProductionRows(officesRes.data ?? [], env).map(

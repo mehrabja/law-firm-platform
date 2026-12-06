@@ -7,22 +7,34 @@ import MediaFrame from '@/components/media/MediaFrame.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
 import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { CATEGORIES } from '@/data/taxonomies';
-import { SITE_CONFIG } from '@/data/site';
-import { getCategoryById, getLawyerById, getPublishedVideos } from '@/lib/content';
+import {
+  getCategories,
+  getCategoryById,
+  getLawyerById,
+  getPublishedVideos,
+  getSiteSettings,
+} from '@/lib/repositories/publicContent';
 
-const videos = getPublishedVideos();
+const [siteSettings, videos, allCategories] = await Promise.all([
+  getSiteSettings(),
+  getPublishedVideos(),
+  getCategories(),
+]);
 const [featuredVideo] = videos;
-const featuredCategory = featuredVideo ? getCategoryById(featuredVideo.categoryId) : undefined;
-const featuredPresenter = featuredVideo ? getLawyerById(featuredVideo.presenterId) : undefined;
+const [featuredCategory, featuredPresenter] = featuredVideo
+  ? await Promise.all([
+      getCategoryById(featuredVideo.categoryId),
+      getLawyerById(featuredVideo.presenterId),
+    ])
+  : [undefined, undefined];
 
 const usedCategoryIds = new Set(videos.map((v) => v.categoryId));
-const videoCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
+const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id));
 ---
 
 <PublicLayout
-  title={`ویدئوهای آموزشی حقوقی | ${SITE_CONFIG.brandName}`}
-  description="کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک (پیش‌نمایش آماده اتصال به Mux در فاز ۸)."
+  title={`ویدئوهای آموزشی حقوقی | ${siteSettings.brandName}`}
+  description="کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک با پخش استریم تطبیقی Mux."
 >
   <!-- Media-Focused Dark Featured Showcase Hero -->
   <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
@@ -40,7 +52,7 @@ const videoCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
         <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div class="space-y-5 lg:col-span-5">
             <p class="text-xs font-semibold tracking-wide text-accent-gold">
-              کتابخانه ویدئوهای آموزشی (پیش‌نمایش) · {featuredCategory?.name}
+              کتابخانه ویدئوهای آموزشی · {featuredCategory?.name ?? 'نشست تخصصی'}
             </p>
             <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
               {featuredVideo.title}
@@ -97,7 +109,7 @@ const videoCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
           <h2 class="mt-1 text-ink">تمامی ویدئوهای آموزشی</h2>
         </div>
         <p class="text-xs text-ink-muted">
-          اتصال پخش‌کننده رسمی Mux و استریم تطبیقی در فاز ۸ پیاده‌سازی می‌شود.
+          پخش تطبیقی HLS از طریق Mux با بارگذاری تنبل (Lazy Load) پس از کلیک کاربر.
         </p>
       </div>
 
