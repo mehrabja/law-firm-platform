@@ -21,7 +21,6 @@ import {
   mapAuthErrorToPersian,
 } from '../../authUtils';
 import { notifyAdminPublishTrigger } from '../../publishClient';
-import { notifyAdminPublishTrigger } from '../../publishClient';
 import {
   canProfileCreateEntity,
   canProfileDeleteEntity,

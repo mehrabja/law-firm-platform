@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, UserRole } from '../../types/supabase';
+import type { AppRole, Database } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
-import { createAdminSupabaseClient } from '../supabase/server';
+import { createServerSupabaseClient } from '../supabase/server';
 import {
   evaluateCooldown,
   parseCooldownSeconds,
@@ -44,7 +44,7 @@ export interface PublishResponsePayload {
 
 export interface PublishActor {
   readonly userId: string;
-  readonly role: UserRole;
+  readonly role: AppRole;
   readonly isActive: boolean;
 }
 
@@ -223,7 +223,7 @@ function createSupabaseDeps(env: EnvRecord): Required<
     | 'recordAuditLog'
   >
 > {
-  const supabase: SupabaseClient<Database> = createAdminSupabaseClient(env);
+  const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
 
   return {
     async verifyBearerUser(token: string) {
@@ -252,6 +252,17 @@ function createSupabaseDeps(env: EnvRecord): Required<
     },
 
     async updateEntityStatus(entityType, entityId, status, nowIso) {
+      if (entityType === 'faqs') {
+        const { error } = await supabase
+          .from('faqs')
+          .update({ status })
+          .eq('id', entityId);
+        if (error) {
+          throw new Error('Failed to update FAQ publication status.');
+        }
+        return;
+      }
+
       const patch =
         status === 'published'
           ? { status: 'published' as const, published_at: nowIso }
@@ -270,8 +281,8 @@ function createSupabaseDeps(env: EnvRecord): Required<
     async getLastPublishTriggeredAt() {
       const { data, error } = await supabase
         .from('site_settings')
-        .select('last_publish_triggered_at')
-        .eq('id', 1)
+        .select('id, last_publish_triggered_at')
+        .limit(1)
         .maybeSingle();
 
       if (error || !data) return null;
@@ -279,19 +290,27 @@ function createSupabaseDeps(env: EnvRecord): Required<
     },
 
     async setLastPublishTriggeredAt(isoTimestamp: string) {
-      await supabase
+      const { data } = await supabase
         .from('site_settings')
-        .update({ last_publish_triggered_at: isoTimestamp })
-        .eq('id', 1);
+        .select('id')
+        .limit(1)
+        .maybeSingle();
+
+      if (data?.id) {
+        await supabase
+          .from('site_settings')
+          .update({ last_publish_triggered_at: isoTimestamp })
+          .eq('id', data.id);
+      }
     },
 
     async recordAuditLog(entry) {
       await supabase.from('activity_logs').insert({
-        actor_id: entry.actorId,
+        actor_profile_id: entry.actorId,
         action: entry.action,
         entity_type: entry.entityType,
         entity_id: entry.entityId,
-        summary: entry.summary,
+        metadata: { summary: entry.summary },
       });
     },
   };

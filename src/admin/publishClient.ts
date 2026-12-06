@@ -49,8 +49,8 @@ function readPublicEndpointOverride(): string | undefined {
  * Calls the protected server-side publishing endpoint using the admin's active
  * Supabase session JWT. Automatically detects Vercel vs Netlify endpoint paths.
  *
- * Security invariant: Deploy/Build Hook URLs and SUPABASE_SECRET_KEY NEVER enter
- * browser code; this helper only forwards the user's Supabase Bearer JWT.
+ * Security invariant: Deploy/Build Hook URLs and server-side secret credentials
+ * NEVER enter browser code; this helper only forwards the user's Supabase Bearer JWT.
  */
 export async function triggerSiteRebuild(
   client: SupabaseClient<Database>,

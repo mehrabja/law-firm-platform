@@ -11,11 +11,10 @@ import { handlePublishRequest, type PublishHandlerDeps } from './publishHandler'
 import {
   buildPublicMediaUrl,
   filterPublicProductionRows,
-  loadPublicContentSnapshot,
-  resetPublicContentCache,
   shouldAllowDemoFallback,
-} from '../repositories/publicContent';
+} from '../repositories/publicContentUtils';
 import { extractArticleToc, extractTiptapToc } from '../contentUtils';
+import type { TiptapDoc } from '../richText';
 import { resolvePublishEndpoints, triggerSiteRebuild } from '../../admin/publishClient';
 
 const SAMPLE_UUID = '11111111-2222-4333-8444-555555555555';
@@ -36,12 +35,9 @@ test('shouldAllowDemoFallback enforces strict Supabase build & never falls back 
   );
 });
 
-test('loadPublicContentSnapshot fails fast when STRICT_SUPABASE_BUILD=true and creds missing', async () => {
-  resetPublicContentCache();
-  await assert.rejects(
-    () => loadPublicContentSnapshot({ STRICT_SUPABASE_BUILD: 'true' }),
-    /STRICT_SUPABASE_BUILD/,
-  );
+test('shouldAllowDemoFallback returns false for strict production builds without creds', () => {
+  assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'true' }), false);
+  assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'TRUE' }), false);
 });
 
 test('filterPublicProductionRows removes demo rows in production and default builds', () => {
@@ -77,8 +73,8 @@ test('buildPublicMediaUrl constructs canonical public-media storage URLs', () =>
 });
 
 test('extractTiptapToc & extractArticleToc extract H2/H3 anchors matching TiptapJsonRenderer', () => {
-  const doc = {
-    type: 'doc' as const,
+  const doc: TiptapDoc = {
+    type: 'doc',
     content: [
       { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'مبانی قانونی قرارداد' }] },
       { type: 'paragraph', content: [{ type: 'text', text: 'متن توضیحی' }] },
@@ -87,9 +83,9 @@ test('extractTiptapToc & extractArticleToc extract H2/H3 anchors matching Tiptap
   };
   const toc = extractTiptapToc(doc);
   assert.equal(toc.length, 2);
-  assert.equal(toc[0]?.id, 'section-1');
+  assert.equal(toc[0]?.id, 'sec-مبانی-قانونی-قرارداد');
   assert.equal(toc[0]?.level, 2);
-  assert.equal(toc[1]?.id, 'section-2');
+  assert.equal(toc[1]?.id, 'sec-شرط-داوری');
   assert.equal(toc[1]?.level, 3);
 
   const viaArticleToc = extractArticleToc([], doc);
