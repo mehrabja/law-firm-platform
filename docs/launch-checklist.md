@@ -1,0 +1,107 @@
+# Deployment, Staging vs. Production & Launch Handover Checklist
+
+This checklist governs moving the **Persian Law Firm Web Platform** from staging preview to live production on either **Vercel** or **Netlify** (both are supported natively by the exact same codebase).
+
+---
+
+## 1. Environment Separation Matrix (Staging vs. Production)
+
+| Variable | Scope | Staging Value | Production Value |
+| :--- | :--- | :--- | :--- |
+| `PUBLIC_SUPABASE_URL` | Public / Build | Staging Supabase project URL | Production Supabase project URL |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public / Build | Staging `sb_publishable_...` | Production `sb_publishable_...` |
+| `SUPABASE_SECRET_KEY` | **Server-Only** | Staging `sb_secret_...` | Production `sb_secret_...` |
+| `PUBLIC_SITE_URL` | Public / Build | `https://staging.your-domain.ir` | `https://your-domain.ir` (HTTPS required) |
+| `PUBLIC_PRELAUNCH_MODE` | Public / Build | `true` (**must remain true**) | `false` (**flip only at final go-live**) |
+| `STRICT_SUPABASE_BUILD` | Build / CI | `true` | `true` (**required**) |
+| `DEPLOY_BUILD_HOOK_URL` | **Server-Only** | Staging Vercel/Netlify Deploy Hook | Production Vercel/Netlify Deploy Hook |
+| `PUBLISH_COOLDOWN_SECONDS` | Server-Only | `45` | `45` (or `60`) |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Public / Build | Cloudflare Turnstile test or staging key | Production Turnstile site key |
+| `TURNSTILE_SECRET_KEY` | **Server-Only** | Cloudflare Turnstile staging secret | Production Turnstile secret |
+| `REQUIRE_TURNSTILE` | **Server-Only** | `true` (recommended) | `true` (**required — fail closed**) |
+| `CONSULTATION_RATE_LIMIT_SALT` | **Server-Only** | Random 32-char staging secret | Random 32+ char production secret |
+| `MUX_TOKEN_ID` | **Server-Only** | Staging Mux token ID | Production Mux token ID |
+| `MUX_TOKEN_SECRET` | **Server-Only** | Staging Mux token secret | Production Mux token secret |
+| `MUX_WEBHOOK_SECRET` | **Server-Only** | Staging Mux webhook signing secret | Production Mux webhook signing secret |
+
+> **Preflight CLI Check:** Before any deployment, run:
+> - Staging: `npm run verify:release -- --target=staging --strict`
+> - Production: `npm run verify:release -- --target=production --strict`
+
+---
+
+## 2. Database & Security Setup (Supabase)
+
+- [ ] Provision separate **Staging** and **Production** Supabase projects.
+- [ ] Apply all 6 forward-only migrations in exact order (`supabase/migrations/20260401000001` through `20261204000006`).
+- [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
+- [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
+- [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
+- [ ] Confirm **zero** `is_demo = true` rows remain in Production before public launch.
+- [ ] Confirm modern keys (`sb_publishable_...` and `sb_secret_...`) are used everywhere and legacy `service_role` keys are never exposed.
+
+---
+
+## 3. Hosting Setup (Choose Vercel OR Netlify)
+
+### Option A — Vercel
+- [ ] Connect Git repository to Vercel (`vercel.json` is already configured with `npm run build` and `dist`).
+- [ ] Add all environment variables from Section 1 in **Project Settings → Environment Variables** (split cleanly by Preview/Staging vs. Production).
+- [ ] Create a **Deploy Hook** in **Project Settings → Git → Deploy Hooks** and store it in `DEPLOY_BUILD_HOOK_URL`.
+- [ ] Verify serverless endpoints are reachable:
+  - `/api/publish-content`
+  - `/api/mux-create-upload`
+  - `/api/mux-webhook`
+  - `/api/submit-consultation`
+  - `/api/submit-comment`
+- [ ] Attach custom HTTPS domain and verify automatic SSL + apex/www canonical redirect.
+
+### Option B — Netlify
+- [ ] Connect Git repository to Netlify (`netlify.toml` is already configured with `npm run build`, `dist`, and `netlify/functions`).
+- [ ] Add all environment variables from Section 1 in **Site configuration → Environment variables**.
+- [ ] Create a **Build Hook** in **Site configuration → Build & deploy → Build hooks** and store it in `DEPLOY_BUILD_HOOK_URL`.
+- [ ] Verify serverless endpoints are reachable:
+  - `/.netlify/functions/publish-content`
+  - `/.netlify/functions/mux-create-upload`
+  - `/.netlify/functions/mux-webhook`
+  - `/.netlify/functions/submit-consultation`
+  - `/.netlify/functions/submit-comment`
+- [ ] Attach custom HTTPS domain and verify automatic Let's Encrypt SSL.
+
+---
+
+## 4. External Services Registration
+
+- [ ] **Cloudflare Turnstile:** Register production hostname, copy Site Key → `PUBLIC_TURNSTILE_SITE_KEY` and Secret Key → `TURNSTILE_SECRET_KEY`, and set `REQUIRE_TURNSTILE=true`.
+- [ ] **Mux Video (if using educational videos):**
+  - Generate Access Token with `Mux Video: Write` permission → `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET`.
+  - Register Webhook pointing to `https://<your-domain>/api/mux-webhook` (Vercel) or `https://<your-domain>/.netlify/functions/mux-webhook` (Netlify), copy signing secret → `MUX_WEBHOOK_SECRET`.
+
+---
+
+## 5. Content & Legal Sign-Off (Before Flipping `PUBLIC_PRELAUNCH_MODE=false`)
+
+- [ ] Replace all demo firm details (brand name, phone numbers, email addresses, physical office addresses, working hours) in `/admin` → **تنظیمات سایت** and **دفاتر**.
+- [ ] Replace all demo lawyer profiles with verified attorneys and verified credentials.
+- [ ] Publish real initial Practice Areas, FAQs, Legal Articles, and Blog Posts.
+- [ ] Obtain legal counsel review and approval for:
+  - `/legal-disclaimer` (سلب مسئولیت حقوقی)
+  - `/privacy-policy` (حریم خصوصی)
+  - `/terms` (شرایط استفاده)
+- [ ] Trigger a production rebuild and verify all live pages load real Supabase content (zero demo notices remaining).
+
+---
+
+## 6. Final Go-Live & Post-Launch Verification
+
+- [ ] Run local CI verification:
+  - `npm test` (all unit & security suites pass)
+  - `npm run lint` (`astro check` — 0 errors)
+  - `npm run build` (static build succeeds)
+- [ ] Flip `PUBLIC_PRELAUNCH_MODE=false` on Production and trigger one clean rebuild.
+- [ ] Verify `https://<your-domain>/robots.txt` returns `Allow: /`, `Disallow: /admin`, and `Sitemap: https://<your-domain>/sitemap-index.xml`.
+- [ ] Verify `https://<your-domain>/sitemap-index.xml` and `sitemap-0.xml` list public routes and exclude `/admin` and `/404`.
+- [ ] Verify `https://<your-domain>/admin` returns HTTP header `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
+- [ ] Submit a real end-to-end test consultation on `/consultation` with Turnstile enabled, confirm it appears in `/admin?section=consultations`, verify lawyer role scoping, and delete the test entry.
+- [ ] Test a real Mux video upload (if Mux is configured) and confirm lazy-loaded `<mux-player>` playback on `/videos/[slug]`.
+- [ ] Submit `https://<your-domain>/sitemap-index.xml` to Google Search Console and validate structured data with Google Rich Results Test.

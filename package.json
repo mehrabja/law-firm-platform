@@ -9,6 +9,8 @@
     "preview": "astro preview --port 3000 --host 0.0.0.0",
     "check": "astro check",
     "lint": "astro check",
+    "test": "tsx --test src/lib/formatters.test.ts src/lib/focusTrap.test.ts src/lib/content.test.ts src/lib/supabase/phase4-security.test.ts src/admin/admin.test.ts src/admin/cms.test.ts src/lib/publish/phase7.test.ts src/lib/mux/phase8.test.ts src/lib/consultation/phase9.test.ts src/lib/seo/phase10.test.ts src/lib/release/phase11.test.ts",
+    "verify:release": "tsx scripts/verify-release.ts",
     "clean": "rm -rf dist .astro"
   },
   "dependencies": {
