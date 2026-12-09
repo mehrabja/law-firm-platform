@@ -7,6 +7,9 @@
       "dependencies": {
         "@astrojs/react": "^7.1.9",
         "@astrojs/sitemap": "^3.7.7",
+        "@fontsource-variable/estedad": "^5.3.1",
+        "@fontsource-variable/vazirmatn": "^5.3.1",
+        "@fontsource/cormorant-garamond": "^5.3.1",
         "@supabase/supabase-js": "^2.120.0",
         "@tailwindcss/vite": "^4.3.3",
         "@tiptap/extension-image": "^3.35.1",
@@ -109,6 +112,12 @@
     "@floating-ui/dom": ["@floating-ui/dom@1.8.0", "", { "dependencies": { "@floating-ui/core": "^1.8.0", "@floating-ui/utils": "^0.2.12" } }, "sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
+
+    "@fontsource-variable/estedad": ["@fontsource-variable/estedad@5.3.1", "", {}, "sha512-ptid7RLa0QOhh4h9rDdtgQB1YDMX1R28kDbQ9dsoXxmmWZMlMMsbtXBbZ45USBWZmXQkIDhGtxzC8K6+eJGOvQ=="],
+
+    "@fontsource-variable/vazirmatn": ["@fontsource-variable/vazirmatn@5.3.1", "", {}, "sha512-xchDk3DMPwF9kN3YiGnj7sVgc6SwHxtsbdYijPyBX9S6O24lw+SNt4EdUZkBABy9RyMPRBPqp5x0CwdUgIbZqg=="],
+
+    "@fontsource/cormorant-garamond": ["@fontsource/cormorant-garamond@5.3.1", "", {}, "sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, ""],
 

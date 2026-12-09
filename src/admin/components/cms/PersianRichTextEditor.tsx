@@ -97,7 +97,7 @@ export function PersianRichTextEditor({
       attributes: {
         dir: 'rtl',
         class:
-          'min-h-[300px] px-5 py-4 text-sm leading-8 text-ink focus:outline-none [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-primary [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pr-6 [&_ol]:mb-3 [&_blockquote]:my-4 [&_blockquote]:border-y [&_blockquote]:border-border [&_blockquote]:bg-surface-subtle [&_blockquote]:px-4 [&_blockquote]:py-3 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-canvas [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_img]:max-w-full [&_img]:border [&_img]:border-border [&_img]:my-3',
+          'min-h-[300px] px-5 py-4 text-sm leading-8 text-ink focus:outline-none [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-primary [&_p]:mb-3 [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:mb-3 [&_blockquote]:my-4 [&_blockquote]:border-y [&_blockquote]:border-border [&_blockquote]:bg-surface-subtle [&_blockquote]:px-4 [&_blockquote]:py-3 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-canvas [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_img]:max-w-full [&_img]:border [&_img]:border-border [&_img]:my-3',
       },
     },
     onUpdate: ({ editor: activeEditor }) => {
@@ -366,7 +366,7 @@ export function PersianRichTextEditor({
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="https://example.com یا /practice-areas/corporate"
-            className="min-w-[220px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-xs text-ink"
+            className="min-w-[220px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
           />
           <button
             type="button"
@@ -395,14 +395,14 @@ export function PersianRichTextEditor({
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="نشانی تصویر (https://...)"
-            className="min-w-[200px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-xs text-ink"
+            className="min-w-[200px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
           />
           <input
             type="text"
             value={imageAlt}
             onChange={(e) => setImageAlt(e.target.value)}
             placeholder="متن جایگزین تصویر (Alt)"
-            className="min-w-[160px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-xs text-ink"
+            className="min-w-[160px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-base text-ink sm:text-xs"
           />
           {onOpenMediaPicker && (
             <button
@@ -475,7 +475,7 @@ function ToolBtn({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center border text-xs transition-colors disabled:opacity-40 ${
+      className={`flex h-9 w-9 items-center justify-center border text-xs transition-colors disabled:opacity-40 sm:h-8 sm:w-8 ${
         active
           ? 'border-primary bg-primary text-ink-inverse'
           : 'border-transparent text-ink-muted hover:border-border hover:bg-surface hover:text-ink'

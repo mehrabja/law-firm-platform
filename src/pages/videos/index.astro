@@ -48,18 +48,18 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
       <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-80 w-80" />
     </div>
 
-    <Container class="relative z-10 py-12 lg:py-20">
+    <Container class="relative z-10 py-10 sm:py-14 lg:py-20">
       <Breadcrumbs
         tone="dark"
         items={[
           { label: 'صفحه اصلی', href: '/' },
           { label: 'ویدئوهای آموزشی' },
         ]}
-        class="mb-8"
+        class="mb-7 sm:mb-8"
       />
 
       {featuredVideo && (
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           <div class="space-y-5 lg:col-span-5">
             <div class="inline-flex items-center gap-3">
               <span aria-hidden="true" class="h-px w-6 bg-accent-gold"></span>
@@ -103,7 +103,7 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-obsidian/85 via-black/20 to-transparent"></div>
             <span
               aria-hidden="true"
-              class="absolute start-1/2 top-1/2 inline-flex h-18 w-18 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold bg-surface-obsidian/85 text-accent-gold backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:bg-accent-gold group-hover:text-primary"
+              class="absolute left-1/2 top-1/2 inline-flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold bg-surface-obsidian/85 text-accent-gold backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:bg-accent-gold group-hover:text-primary"
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M7 4.5L15.5 10L7 15.5V4.5Z" fill="currentColor" />

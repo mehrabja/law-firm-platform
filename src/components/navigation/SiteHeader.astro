@@ -14,35 +14,35 @@ const { currentPath } = Astro.props;
 ---
 
 <header
-  class="sticky top-0 z-40 border-b border-border/80 bg-canvas/85 backdrop-blur-md"
+  class="sticky top-0 z-40 border-b border-border/80 bg-canvas/88 backdrop-blur-md"
   data-site-header
   data-scrolled="false"
 >
-  <Container class="flex h-[4.5rem] items-center justify-between gap-6">
+  <Container class="flex h-[4.25rem] items-center justify-between gap-3 sm:h-[4.5rem] sm:gap-6">
     <!-- Zone 1: Architectural Brand Monogram + Wordmark -->
     <a
       href="/"
-      class="group inline-flex min-h-10 items-center gap-2.5 text-lg font-bold tracking-tight text-primary whitespace-nowrap shrink-0 hover:text-primary-hover sm:text-xl"
+      class="group inline-flex min-h-10 min-w-0 items-center gap-2 text-base font-bold text-primary whitespace-nowrap hover:text-primary-hover sm:gap-2.5 sm:text-xl"
     >
       <svg
-        width="26"
-        height="26"
+        width="25"
+        height="25"
         viewBox="0 0 28 28"
         fill="none"
         aria-hidden="true"
-        class="text-accent transition-transform duration-300 group-hover:scale-105"
+        class="shrink-0 text-accent transition-transform duration-300 group-hover:scale-105"
       >
         <rect x="1.5" y="1.5" width="25" height="25" rx="5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.55" />
         <path d="M14 6V22M8.5 9.5H19.5M8.5 9.5L6.5 15H10.5L8.5 9.5ZM19.5 9.5L17.5 15H21.5L19.5 9.5ZM10.5 22H17.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
-      <span>{SITE_CONFIG.brandName}</span>
+      <span class="truncate">{SITE_CONFIG.brandName}</span>
     </a>
 
     <!-- Zone 2: Desktop Navigation -->
     <DesktopNavigation currentPath={currentPath} />
 
     <!-- Zone 3: Consultation CTA + Mobile Menu Trigger -->
-    <div class="flex items-center gap-3 shrink-0">
+    <div class="flex items-center gap-2.5 shrink-0 sm:gap-3">
       <div class="hidden sm:block">
         <PrimaryButton
           href={SITE_CONFIG.consultationCta.href}
@@ -59,11 +59,35 @@ const { currentPath } = Astro.props;
         aria-expanded="false"
         aria-controls="mobile-navigation-drawer"
         data-mobile-nav-open
-        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface/70 text-ink hover:border-primary hover:text-primary xl:hidden"
+        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface/80 text-ink hover:border-primary hover:text-primary xl:hidden"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path
-            d="M3 5.5H17M3 10H17M3 14.5H17"
+          <line
+            data-line-top
+            x1="3"
+            y1="5.5"
+            x2="17"
+            y2="5.5"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+          <line
+            data-line-mid
+            x1="3"
+            y1="10"
+            x2="17"
+            y2="10"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+          <line
+            data-line-bot
+            x1="3"
+            y1="14.5"
+            x2="17"
+            y2="14.5"
             stroke="currentColor"
             stroke-width="1.6"
             stroke-linecap="round"
@@ -139,7 +163,7 @@ const { currentPath } = Astro.props;
       );
     }
 
-    // Mobile Drawer Modal Accessibility (Focus Trap + Background Inert + Resize Recovery)
+    // Mobile Drawer Modal Accessibility (Smooth Slide + Focus Trap + Background Inert)
     const mobileOpenBtn = document.querySelector<HTMLButtonElement>('[data-mobile-nav-open]');
     const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-nav-drawer]');
     const mobilePanel = document.querySelector<HTMLElement>('[data-mobile-nav-panel]');
@@ -186,13 +210,16 @@ const { currentPath } = Astro.props;
       isMobileDrawerOpen = true;
       setMegaOpen(false);
       mobileOpenBtn.setAttribute('aria-expanded', 'true');
-      mobileDrawer.hidden = false;
+      mobileDrawer.setAttribute('data-state', 'open');
+      mobileDrawer.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
       setBackgroundInert(true);
 
-      const focusables = getFocusableElements();
-      const initialFocusTarget = mobileCloseBtn ?? focusables[0] ?? mobilePanel;
-      initialFocusTarget?.focus();
+      window.requestAnimationFrame(() => {
+        const focusables = getFocusableElements();
+        const initialFocusTarget = mobileCloseBtn ?? focusables[0] ?? mobilePanel;
+        initialFocusTarget?.focus();
+      });
     };
 
     const closeMobileDrawer = (options?: { restoreFocus?: boolean }) => {
@@ -201,7 +228,8 @@ const { currentPath } = Astro.props;
       const shouldRestoreFocus = options?.restoreFocus ?? true;
       isMobileDrawerOpen = false;
       mobileOpenBtn.setAttribute('aria-expanded', 'false');
-      mobileDrawer.hidden = true;
+      mobileDrawer.setAttribute('data-state', 'closed');
+      mobileDrawer.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
       setBackgroundInert(false);
 
@@ -215,7 +243,17 @@ const { currentPath } = Astro.props;
     };
 
     if (mobileOpenBtn && mobileDrawer && mobilePanel) {
-      mobileOpenBtn.addEventListener('click', () => openMobileDrawer(), { signal });
+      mobileOpenBtn.addEventListener(
+        'click',
+        () => {
+          if (isMobileDrawerOpen) {
+            closeMobileDrawer({ restoreFocus: true });
+          } else {
+            openMobileDrawer();
+          }
+        },
+        { signal },
+      );
       mobileCloseBtn?.addEventListener('click', () => closeMobileDrawer({ restoreFocus: true }), {
         signal,
       });

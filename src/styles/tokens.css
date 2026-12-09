@@ -1,7 +1,67 @@
 /* ==========================================================================
-   Centralized Design Tokens — Persian Law Firm Visual Identity
+   Centralized Design Tokens — Mizan Legal Partners
    Architectural Luxury Palette: Obsidian Forest · Warm Alabaster Limestone · Champagne Gold
+   Self-Hosted Typography: Estedad Variable (Display) + Vazirmatn Variable (Body) + Cormorant Garamond (Latin)
    ========================================================================== */
+
+/* Estedad Variable — Arabic / Persian Script (SIL OFL 1.1) */
+@font-face {
+  font-family: 'Estedad';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/estedad-arabic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* Estedad Variable — Latin & Numerals Fallback */
+@font-face {
+  font-family: 'Estedad';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/estedad-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+/* Vazirmatn Variable — Arabic / Persian Script (SIL OFL 1.1) */
+@font-face {
+  font-family: 'Vazirmatn';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/vazirmatn-arabic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* Vazirmatn Variable — Latin & Tabular Numerals */
+@font-face {
+  font-family: 'Vazirmatn';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/vazirmatn-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
+/* Cormorant Garamond — Secondary English Legal Subtitles */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('/fonts/cormorant-garamond-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F;
+}
 
 :root {
   /* Raw Brand Surface & Canvas Palette */
@@ -27,7 +87,8 @@
   /* Raw Ink / Typography Palette (WCAG AA+ Verified) */
   --brand-ink: #171916;
   --brand-ink-secondary: #3f433d;
-  --brand-ink-muted: #5b5f57;
+  --brand-ink-muted: #585c54;
+  --brand-ink-soft: #646860;
   --brand-ink-inverse: #faf7f0;
   --brand-ink-inverse-secondary: #d5ded9;
   --brand-ink-inverse-muted: #9eb1a9;
@@ -42,16 +103,16 @@
   --brand-focus-ring: #8e6731;
   --brand-focus-ring-inverse: #d5b473;
 
-  /* Raw Typography Families */
-  --brand-font-sans: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
-  --brand-font-display: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+  /* Self-Hosted Typography Families */
+  --brand-font-sans: 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+  --brand-font-display: 'Estedad', 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
   --brand-font-latin: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 
-  /* Editorial Type Scale */
-  --text-hero: clamp(2.125rem, 3.5vw, 3.35rem);
-  --text-page-title: clamp(1.85rem, 3vw, 2.75rem);
-  --text-section: clamp(1.55rem, 2.45vw, 2.25rem);
-  --text-card: clamp(1.125rem, 1.3vw, 1.28rem);
+  /* Fluid Mobile-First Editorial Type Scale (320px -> 1920px) */
+  --text-hero: clamp(1.85rem, 1.25rem + 2.6vw, 3.35rem);
+  --text-page-title: clamp(1.65rem, 1.15rem + 2.2vw, 2.75rem);
+  --text-section: clamp(1.42rem, 1.05rem + 1.65vw, 2.25rem);
+  --text-card: clamp(1.08rem, 0.98rem + 0.45vw, 1.28rem);
   --text-body-lg: 1.0625rem;
   --text-body: 0.96875rem;
   --text-caption: 0.8125rem;
@@ -61,13 +122,13 @@
   /* Leading & Measure */
   --leading-display: 1.38;
   --leading-heading: 1.44;
-  --leading-body: 1.85;
-  --measure-prose: 68ch;
+  --leading-body: 1.88;
+  --measure-prose: 66ch;
 
   /* Layout & Spacing Scale */
   --container-max: 82rem;
-  --container-padding-inline: clamp(1rem, 3vw, 2.5rem);
-  --section-space-y: clamp(4.25rem, 7vw, 6.75rem);
+  --container-padding-inline: clamp(1rem, 3.2vw, 2.5rem);
+  --section-space-y: clamp(3.5rem, 6.5vw, 6.75rem);
   --header-height: 4.5rem;
 
   /* Refined Architectural Border Radii */
@@ -77,6 +138,9 @@
   --radius-lg: 18px;
 
   /* Architectural Shadows & Glass Highlights */
+  --shadow-subtle:
+    0 1px 2px rgba(9, 29, 22, 0.04),
+    0 6px 18px -10px rgba(12, 25, 42, 0.1);
   --shadow-card:
     0 1px 2px rgba(9, 29, 22, 0.04),
     0 12px 32px -18px rgba(12, 25, 42, 0.14);
@@ -96,7 +160,7 @@
 
   /* Motion Timing */
   --duration-fast: 150ms;
-  --duration-base: 220ms;
+  --duration-base: 240ms;
   --duration-slow: 420ms;
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -118,6 +182,7 @@
   --color-ink: var(--brand-ink);
   --color-ink-secondary: var(--brand-ink-secondary);
   --color-ink-muted: var(--brand-ink-muted);
+  --color-ink-soft: var(--brand-ink-soft);
   --color-ink-inverse: var(--brand-ink-inverse);
   --color-ink-inverse-secondary: var(--brand-ink-inverse-secondary);
   --color-ink-inverse-muted: var(--brand-ink-inverse-muted);
@@ -125,7 +190,13 @@
   --color-border-strong: var(--brand-border-strong);
   --color-border-inverse: var(--brand-border-inverse);
 
+  --shadow-subtle: var(--shadow-subtle);
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
+  --shadow-popover: var(--shadow-popover);
+
   --font-sans: var(--brand-font-sans);
   --font-display: var(--brand-font-display);
   --font-latin: var(--brand-font-latin);
+  --font-display-en: var(--brand-font-latin);
 }

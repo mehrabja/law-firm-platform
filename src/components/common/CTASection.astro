@@ -66,12 +66,12 @@ const {
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4 lg:col-span-4 lg:justify-end">
-          <PrimaryButton href={primaryHref} variant="gold" size="lg">
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:col-span-4 lg:justify-end">
+          <PrimaryButton href={primaryHref} variant="gold" size="lg" class="w-full sm:w-auto">
             {primaryLabel}
           </PrimaryButton>
           {secondaryLabel && secondaryHref && (
-            <SecondaryButton href={secondaryHref} tone="dark" size="lg">
+            <SecondaryButton href={secondaryHref} tone="dark" size="lg" class="w-full sm:w-auto">
               {secondaryLabel}
             </SecondaryButton>
           )}

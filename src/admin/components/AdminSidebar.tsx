@@ -151,10 +151,10 @@ export function AdminSidebar({
                               onCloseMobile();
                             }
                           }}
-                          className={`flex min-h-[40px] items-center gap-3 px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold ${
+                          className={`flex min-h-[42px] items-center gap-3 border-s-2 px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold ${
                             isActive
-                              ? 'bg-white/12 font-medium text-ink-inverse'
-                              : 'text-ink-inverse/75 hover:bg-white/6 hover:text-ink-inverse'
+                              ? 'border-accent-gold bg-white/12 font-medium text-ink-inverse'
+                              : 'border-transparent text-ink-inverse/75 hover:bg-white/6 hover:text-ink-inverse'
                           }`}
                         >
                           <AdminIcon
@@ -182,7 +182,7 @@ export function AdminSidebar({
           </p>
           <a
             href="/"
-            className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-ink-inverse/70 transition-colors hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold"
+            className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 text-[11px] text-ink-inverse/70 transition-colors hover:text-ink-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold"
           >
             <span>مشاهده وب‌سایت عمومی</span>
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -195,7 +195,7 @@ export function AdminSidebar({
   return (
     <>
       {/* Desktop Permanent Sidebar */}
-      <aside className="hidden w-[272px] shrink-0 border-l border-white/10 lg:block">
+      <aside className="hidden w-[272px] shrink-0 border-e border-white/10 lg:block">
         <div className="sticky top-0 h-screen">{renderNavContent(false)}</div>
       </aside>
 
@@ -213,7 +213,7 @@ export function AdminSidebar({
             role="dialog"
             aria-modal="true"
             aria-label="منوی ناوبری پنل مدیریت"
-            className="fixed inset-y-0 right-0 z-10 w-[min(85vw,300px)] shadow-elevated"
+            className="fixed inset-y-0 start-0 z-10 w-[min(85vw,300px)] shadow-elevated"
           >
             {renderNavContent(true)}
           </div>

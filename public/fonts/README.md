@@ -1,15 +1,9 @@
-# Production Font Assets (`public/fonts/`)
+# Self-Hosted Production Font Assets (`public/fonts/`)
 
-## Development vs. Production Font Strategy
+All typography assets in this directory are **SIL Open Font License 1.1** open-source fonts served locally from `/fonts/` with zero third-party CDN calls:
 
-- **Current Development Setup:** `src/layouts/BaseLayout.astro` loads **Vazirmatn** (SIL Open Font License 1.1) and **Cormorant Garamond** from Google Fonts with immediate system fallbacks (`'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif`).
-- **Recommended Production Configuration (Self-Hosted Licensed WOFF2):** For production deployment, self-hosting licensed `.woff2` font files directly inside `public/fonts/` is **strongly recommended** to eliminate third-party CDN latency, avoid external font blocking in restricted networks, improve Largest Contentful Paint (LCP), and maintain strict visitor privacy.
+- **Estedad Variable (`estedad-arabic-wght-normal.woff2`, `estedad-latin-wght-normal.woff2`):** Architectural Persian display and heading typeface (`font-weight: 100 900`), chosen for crisp geometric proportions in hero display copy, section titles, and institutional wordmarks.
+- **Vazirmatn Variable (`vazirmatn-arabic-wght-normal.woff2`, `vazirmatn-latin-wght-normal.woff2`):** Primary Persian body, navigation, UI, and tabular numeral typeface (`font-weight: 100 900`), engineered for sustained long-form legal reading and CMS forms.
+- **Cormorant Garamond (`cormorant-garamond-latin-500-normal.woff2`, `cormorant-garamond-latin-600-normal.woff2`):** Restrained Latin editorial serif used exclusively for secondary English legal nomenclature.
 
-> **Licensing Policy:** Never commit unlicensed commercial font files to the repository. Only commit open-source fonts (e.g., Vazirmatn under SIL OFL 1.1) or properly licensed commercial Persian typefaces (e.g., IRANYekanX, YekanBakh) covered by a verified domain license.
-
-## Steps to Switch to Self-Hosted Production Fonts
-
-1. Place your verified `.woff2` files in `public/fonts/` (for example: `Vazirmatn-Regular.woff2`, `Vazirmatn-Medium.woff2`, `Vazirmatn-SemiBold.woff2`, `Vazirmatn-Bold.woff2`).
-2. Add `@font-face` declarations with `font-display: swap;` at the top of `src/styles/tokens.css`.
-3. Update `--brand-font-sans` and `--brand-font-display` in `src/styles/tokens.css` (mapped automatically to Tailwind v4 `--font-sans` / `--font-display` via `@theme inline`).
-4. Add `<link rel="preload" href="/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin />` and remove the Google Fonts `<link>` tags from `src/layouts/BaseLayout.astro`.
+Declarations, `unicode-range` subsets, and `font-display: swap` rules live in `src/styles/tokens.css`, and primary Persian Arabic-script variable subsets are preloaded in `src/layouts/BaseLayout.astro`.

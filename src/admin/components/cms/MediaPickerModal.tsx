@@ -71,10 +71,26 @@ export function MediaPickerModal({
   }, [client]);
 
   useEffect(() => {
-    if (open) {
-      void loadMedia();
+    if (!open) return;
+
+    void loadMedia();
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
     }
-  }, [loadMedia, open]);
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [loadMedia, onClose, open]);
 
   async function handleQuickUpload(file: File) {
     setError(null);
@@ -167,7 +183,7 @@ export function MediaPickerModal({
               value={altInput}
               onChange={(e) => setAltInput(e.target.value)}
               placeholder="متن جایگزین (Alt) برای تصویر جدید..."
-              className="min-w-[200px] flex-1 border border-border-strong bg-surface px-3 py-1.5 text-xs text-ink"
+              className="min-w-[200px] flex-1 border border-border-strong bg-surface px-3 py-1.5 text-base text-ink sm:text-xs"
             />
             <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover">
               {uploading ? (
@@ -232,7 +248,7 @@ export function MediaPickerModal({
                       });
                       onClose();
                     }}
-                    className={`group flex flex-col border text-right transition-colors ${
+                    className={`group flex flex-col border text-start transition-colors ${
                       isSelected
                         ? 'border-primary bg-primary/5'
                         : 'border-border bg-surface hover:border-primary/50'
@@ -246,7 +262,7 @@ export function MediaPickerModal({
                         className="h-full w-full object-cover"
                       />
                       {isSelected && (
-                        <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center bg-primary text-ink-inverse">
+                        <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center bg-primary text-ink-inverse">
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}

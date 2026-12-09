@@ -37,7 +37,7 @@ const {
           type="search"
           data-filter-search
           placeholder={searchPlaceholder}
-          class="w-full min-h-11 rounded-[var(--radius-sm)] border border-border bg-canvas pe-4 ps-10 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface"
+          class="w-full min-h-11 rounded-[var(--radius-sm)] border border-border bg-canvas pe-4 ps-10 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface sm:text-sm"
         />
         <svg
           class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -59,7 +59,7 @@ const {
         type="button"
         data-filter-category="all"
         aria-pressed="true"
-        class="min-h-9 cursor-pointer rounded-[var(--radius-sm)] border border-primary bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse whitespace-nowrap"
+        class="min-h-10 cursor-pointer rounded-[var(--radius-sm)] border border-primary bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse whitespace-nowrap transition-colors sm:min-h-9"
       >
         همه موضوعات
       </button>
@@ -68,7 +68,7 @@ const {
           type="button"
           data-filter-category={cat.slug}
           aria-pressed="false"
-          class="min-h-9 cursor-pointer rounded-[var(--radius-sm)] border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink-secondary whitespace-nowrap hover:border-border-strong hover:text-primary"
+          class="min-h-10 cursor-pointer rounded-[var(--radius-sm)] border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink-secondary whitespace-nowrap transition-colors hover:border-border-strong hover:text-primary sm:min-h-9"
         >
           {cat.name}
         </button>

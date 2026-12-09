@@ -120,11 +120,11 @@ const practiceSchemas: JsonLdNode[] = [
             {area.intro}
           </p>
 
-          <div class="flex flex-wrap items-center gap-4 pt-2" data-hero-stagger>
-            <PrimaryButton href="/consultation" variant={isDarkHero ? 'gold' : 'forest'}>
+          <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-stagger>
+            <PrimaryButton href="/consultation" variant={isDarkHero ? 'gold' : 'forest'} class="w-full sm:w-auto">
               درخواست مشاوره در این حوزه
             </PrimaryButton>
-            <SecondaryButton href="/practice-areas" tone={isDarkHero ? 'dark' : 'light'}>
+            <SecondaryButton href="/practice-areas" tone={isDarkHero ? 'dark' : 'light'} class="w-full sm:w-auto">
               همه حوزه‌های تخصصی
             </SecondaryButton>
           </div>

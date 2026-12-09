@@ -34,11 +34,11 @@ import { PRACTICE_SPOTLIGHT } from '@/data/homepage';
           </ul>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4 pt-2">
-          <PrimaryButton href={PRACTICE_SPOTLIGHT.primaryCta.href}>
+        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+          <PrimaryButton href={PRACTICE_SPOTLIGHT.primaryCta.href} class="w-full sm:w-auto">
             {PRACTICE_SPOTLIGHT.primaryCta.label}
           </PrimaryButton>
-          <SecondaryButton href={PRACTICE_SPOTLIGHT.secondaryCta.href}>
+          <SecondaryButton href={PRACTICE_SPOTLIGHT.secondaryCta.href} class="w-full sm:w-auto">
             {PRACTICE_SPOTLIGHT.secondaryCta.label}
           </SecondaryButton>
         </div>

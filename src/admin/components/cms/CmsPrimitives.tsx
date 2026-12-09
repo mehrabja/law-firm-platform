@@ -95,7 +95,7 @@ export function CmsToolbar({
       <div className="flex flex-1 flex-wrap items-center gap-2.5">
         <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <Search
-            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
+            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
             aria-hidden="true"
           />
           <input
@@ -104,7 +104,7 @@ export function CmsToolbar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="w-full border border-border-strong bg-canvas/40 py-2 pr-9 pl-3 text-sm text-ink placeholder:text-ink-soft/75 focus:border-primary focus:bg-surface focus:outline-none"
+            className="min-h-[40px] w-full border border-border-strong bg-canvas/40 py-2 ps-9 pe-3 text-base text-ink placeholder:text-ink-soft/75 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
           />
         </div>
 
@@ -113,7 +113,7 @@ export function CmsToolbar({
             value={statusFilter ?? 'all'}
             onChange={(e) => onStatusFilterChange(e.target.value)}
             aria-label="فیلتر بر اساس وضعیت"
-            className="min-h-[38px] border border-border-strong bg-canvas/40 px-3 py-2 text-xs text-ink focus:border-primary focus:bg-surface focus:outline-none"
+            className="min-h-[40px] border border-border-strong bg-canvas/40 px-3 py-2 text-base text-ink focus:border-primary focus:bg-surface focus:outline-none sm:text-xs"
           >
             {statusOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -129,7 +129,7 @@ export function CmsToolbar({
             value={filter.value}
             onChange={(e) => filter.onChange(e.target.value)}
             aria-label={filter.label}
-            className="min-h-[38px] border border-border-strong bg-canvas/40 px-3 py-2 text-xs text-ink focus:border-primary focus:bg-surface focus:outline-none"
+            className="min-h-[40px] border border-border-strong bg-canvas/40 px-3 py-2 text-base text-ink focus:border-primary focus:bg-surface focus:outline-none sm:text-xs"
           >
             {filter.options.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -248,7 +248,7 @@ export function CmsDataTable<T extends { readonly id: string }>({
 
   return (
     <div className="overflow-x-auto border border-border bg-surface">
-      <table className="w-full border-collapse text-right text-sm">
+      <table className="w-full border-collapse text-start text-sm">
         <thead>
           <tr className="border-b border-border bg-canvas/60 text-xs text-ink-muted">
             {columns.map((col) => (
@@ -481,7 +481,7 @@ export function CmsFormSection({ title, description, children }: CmsFormSectionP
 }
 
 export const INPUT_CLASS =
-  'w-full border border-border-strong bg-canvas/35 px-3 py-2 text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted';
+  'w-full border border-border-strong bg-canvas/35 px-3 py-2 text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted sm:text-sm';
 
 export const LABEL_CLASS = 'block text-xs font-medium text-ink';
 export const HINT_CLASS = 'mt-1 text-[11px] leading-5 text-ink-soft';

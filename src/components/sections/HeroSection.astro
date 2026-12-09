@@ -16,15 +16,15 @@ import { SITE_CONFIG } from '@/data/site';
     <Image
       src={HOMEPAGE_HERO.image}
       alt=""
-      widths={[960, 1440, 1920]}
+      widths={[768, 1280, 1920]}
       sizes="100vw"
       loading="eager"
-      fetchpriority="high"
-      decoding="sync"
-      class="h-full w-full scale-105 object-cover object-center opacity-38"
+      fetchpriority="low"
+      decoding="async"
+      class="h-full w-full scale-105 object-cover object-center opacity-36"
     />
     <div
-      class="absolute inset-0 bg-gradient-to-l from-[#05110d]/95 via-[#071812]/80 to-[#05110d]/55"
+      class="absolute inset-0 bg-gradient-to-l from-[#05110d]/95 via-[#071812]/82 to-[#05110d]/58"
     ></div>
     <div
       class="absolute inset-0 bg-gradient-to-t from-[#05110d] via-transparent to-[#05110d]/45"
@@ -34,18 +34,18 @@ import { SITE_CONFIG } from '@/data/site';
   <!-- Interactive Light-Field & Golden Node Constellation Canvas -->
   <ArchitecturalCanvas id="hero-arch-canvas" density="hero" class="z-[1] opacity-90" />
 
-  <!-- Subtle Rotating Architectural Astrolabe Halo -->
+  <!-- Subtle Rotating Architectural Astrolabe Halo (Direction-Invariant Horizontal Centering on Mobile) -->
   <div
     aria-hidden="true"
-    class="pointer-events-none absolute -top-24 start-1/2 z-[1] -translate-x-1/2 opacity-30 lg:start-auto lg:end-16 lg:translate-x-0"
+    class="pointer-events-none absolute -top-24 left-1/2 z-[1] -translate-x-1/2 opacity-28 lg:left-auto lg:end-16 lg:translate-x-0"
   >
-    <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-[420px] w-[420px]" />
+    <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-[340px] w-[340px] sm:h-[420px] sm:w-[420px]" />
   </div>
 
-  <Container class="relative z-10 py-14 sm:py-20 lg:py-24">
-    <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+  <Container class="relative z-10 py-10 sm:py-16 lg:py-24">
+    <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
       <!-- Primary Editorial Headline Column (Instant LCP Visibility) -->
-      <div class="space-y-6 lg:col-span-7">
+      <div class="space-y-5 sm:space-y-6 lg:col-span-7">
         <div class="inline-flex items-center gap-3">
           <span aria-hidden="true" class="h-px w-8 bg-accent-gold"></span>
           <p class="text-xs font-semibold tracking-wide text-accent-gold">
@@ -57,15 +57,15 @@ import { SITE_CONFIG } from '@/data/site';
           {HOMEPAGE_HERO.title}
         </h1>
 
-        <p class="max-w-2xl text-base leading-8 text-ink-inverse-secondary sm:text-lg">
+        <p class="max-w-2xl text-sm leading-8 text-ink-inverse-secondary sm:text-base md:text-lg">
           {HOMEPAGE_HERO.subtitle}
         </p>
 
-        <div class="flex flex-wrap items-center gap-4 pt-3" data-hero-stagger>
-          <PrimaryButton href={HOMEPAGE_HERO.primaryCta.href} variant="gold" size="lg">
+        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-stagger>
+          <PrimaryButton href={HOMEPAGE_HERO.primaryCta.href} variant="gold" size="lg" class="w-full sm:w-auto">
             {HOMEPAGE_HERO.primaryCta.label}
           </PrimaryButton>
-          <SecondaryButton href={HOMEPAGE_HERO.secondaryCta.href} tone="dark" size="lg">
+          <SecondaryButton href={HOMEPAGE_HERO.secondaryCta.href} tone="dark" size="lg" class="w-full sm:w-auto">
             {HOMEPAGE_HERO.secondaryCta.label}
           </SecondaryButton>
         </div>
@@ -76,21 +76,21 @@ import { SITE_CONFIG } from '@/data/site';
         <div
           data-spotlight-card
           data-cursor-media
-          class="spotlight-card spotlight-card-dark glass-chamber rounded-[var(--radius-lg)] border border-border-inverse p-4 sm:p-5"
+          class="spotlight-card spotlight-card-dark glass-chamber rounded-[var(--radius-lg)] border border-border-inverse p-3.5 sm:p-5"
         >
           <div class="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-md)] border border-border-inverse/80 bg-surface-deep">
             <Image
               src={HOMEPAGE_HERO.sculptureImage}
               alt={HOMEPAGE_HERO.sculptureAlt}
               widths={[480, 900]}
-              sizes="(max-width: 1024px) 100vw, 40vw"
+              sizes="(max-width: 1024px) 92vw, 40vw"
               loading="eager"
               fetchpriority="high"
               class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
             />
             <div
               aria-hidden="true"
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05110d]/70 via-transparent to-transparent"
+              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05110d]/72 via-transparent to-transparent"
             ></div>
             <div class="pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-between text-[11px] text-accent-gold/90">
               <span>توازن تحلیل و دفاع</span>
@@ -98,7 +98,7 @@ import { SITE_CONFIG } from '@/data/site';
             </div>
           </div>
 
-          <div class="mt-4 flex items-start justify-between gap-4 border-t border-border-inverse pt-4">
+          <div class="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-border-inverse pt-4">
             <p class="text-xs leading-6 text-ink-inverse-secondary">
               {HOMEPAGE_HERO.editorialCaption}
             </p>
@@ -112,44 +112,53 @@ import { SITE_CONFIG } from '@/data/site';
 
     <!-- Bottom Editorial Practice Index Ribbon -->
     <div
-      class="mt-14 grid grid-cols-1 gap-4 border-t border-border-inverse pt-7 text-xs text-ink-inverse-secondary sm:grid-cols-3"
+      class="mt-10 grid grid-cols-1 gap-3 border-t border-border-inverse pt-6 text-xs text-ink-inverse-secondary sm:mt-14 sm:grid-cols-3 sm:gap-4 sm:pt-7"
       data-hero-stagger
     >
       <a
         href="/practice-areas/corporate-law"
-        class="group flex items-baseline gap-3 rounded-[var(--radius-sm)] border border-transparent px-3 py-2 transition-colors hover:border-border-inverse hover:bg-white/[0.03]"
+        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
       >
-        <span class="tabular-nums font-bold text-accent-gold">۰۱</span>
-        <span class="leading-6 group-hover:text-ink-inverse">
-          مشاوره حاکمیت شرکتی، سهامداران و معاملات کلان
-        </span>
+        <div class="flex items-baseline gap-3">
+          <span class="tabular-nums font-bold text-accent-gold">۰۱</span>
+          <span class="leading-6 group-hover:text-ink-inverse">
+            مشاوره حاکمیت شرکتی، سهامداران و معاملات کلان
+          </span>
+        </div>
+        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
       </a>
       <a
         href="/practice-areas/commercial-contracts"
-        class="group flex items-baseline gap-3 rounded-[var(--radius-sm)] border border-transparent px-3 py-2 transition-colors hover:border-border-inverse hover:bg-white/[0.03]"
+        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
       >
-        <span class="tabular-nums font-bold text-accent-gold">۰۲</span>
-        <span class="leading-6 group-hover:text-ink-inverse">
-          نگارش قراردادهای تجاری و نمایندگی در داوری
-        </span>
+        <div class="flex items-baseline gap-3">
+          <span class="tabular-nums font-bold text-accent-gold">۰۲</span>
+          <span class="leading-6 group-hover:text-ink-inverse">
+            نگارش قراردادهای تجاری و نمایندگی در داوری
+          </span>
+        </div>
+        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
       </a>
       <a
-        href="/practice-areas/real-estate-law"
-        class="group flex items-baseline gap-3 rounded-[var(--radius-sm)] border border-transparent px-3 py-2 transition-colors hover:border-border-inverse hover:bg-white/[0.03]"
+        href="/practice-areas/real-estate-construction"
+        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
       >
-        <span class="tabular-nums font-bold text-accent-gold">۰۳</span>
-        <span class="leading-6 group-hover:text-ink-inverse">
-          وکالت مستدل در دعاوی مدنی، املاک و مالکیت فکری
-        </span>
+        <div class="flex items-baseline gap-3">
+          <span class="tabular-nums font-bold text-accent-gold">۰۳</span>
+          <span class="leading-6 group-hover:text-ink-inverse">
+            وکالت مستدل در دعاوی مدنی، املاک و ساخت‌وساز
+          </span>
+        </div>
+        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
       </a>
     </div>
   </Container>
 </section>
 
 <!-- Section 2: Scroll-Scrubbed Manifesto Statement Band -->
-<section class="bg-arch-grid relative border-b border-border bg-surface py-16 lg:py-24" data-reveal>
+<section class="bg-arch-grid relative border-b border-border bg-surface py-12 sm:py-16 lg:py-24" data-reveal>
   <Container>
-    <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+    <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
       <div class="flex items-center justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-start">
         <div class="inline-flex items-center gap-2.5">
           <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
@@ -158,8 +167,8 @@ import { SITE_CONFIG } from '@/data/site';
         <ArchitecturalMotifs variant="balance" tone="light" class="hidden h-28 w-36 opacity-80 lg:block" />
       </div>
 
-      <div class="space-y-5 lg:col-span-9">
-        <p data-quote-sweep class="text-xl font-bold leading-10 text-primary sm:text-2xl lg:text-[1.75rem] lg:leading-[2.85rem]">
+      <div class="space-y-4 sm:space-y-5 lg:col-span-9">
+        <p data-quote-sweep class="text-lg font-bold leading-9 text-primary sm:text-2xl sm:leading-10 lg:text-[1.75rem] lg:leading-[2.85rem]">
           «{FIRM_STATEMENT.quote}»
         </p>
         <p class="max-w-3xl text-sm leading-8 text-ink-secondary sm:text-base">

@@ -359,7 +359,7 @@ export function AuthScreen({
                     placeholder="name@mizanlaw.ir"
                     aria-invalid={emailError !== null}
                     aria-describedby={emailError ? 'admin-email-error' : undefined}
-                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-3 text-left text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none"
+                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-3 text-left text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
                   />
                 </div>
                 {emailError && (
@@ -409,7 +409,7 @@ export function AuthScreen({
                     placeholder="••••••••••"
                     aria-invalid={passwordError !== null}
                     aria-describedby={passwordError ? 'admin-password-error' : undefined}
-                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none"
+                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
                   />
                   <button
                     type="button"
@@ -501,7 +501,7 @@ export function AuthScreen({
                     placeholder="name@mizanlaw.ir"
                     aria-invalid={emailError !== null}
                     aria-describedby={emailError ? 'reset-email-error' : undefined}
-                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-3 text-left text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none"
+                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-3 text-left text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
                   />
                 </div>
                 {emailError && (
@@ -573,7 +573,7 @@ export function AuthScreen({
                     placeholder="حداقل ۱۰ نویسه"
                     aria-invalid={passwordError !== null}
                     aria-describedby={passwordError ? 'new-password-error' : undefined}
-                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none"
+                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
                   />
                   <button
                     type="button"
@@ -625,7 +625,7 @@ export function AuthScreen({
                     placeholder="تکرار رمز عبور"
                     aria-invalid={confirmError !== null}
                     aria-describedby={confirmError ? 'confirm-password-error' : undefined}
-                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none"
+                    className="w-full border border-border-strong bg-canvas/40 py-2.5 pr-10 pl-11 text-left text-base text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-surface focus:outline-none sm:text-sm"
                   />
                   <button
                     type="button"

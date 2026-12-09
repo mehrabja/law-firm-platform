@@ -486,7 +486,7 @@ export function DashboardOverview({
                   <button
                     type="button"
                     onClick={() => onSelectSection(section.id)}
-                    className="flex w-full items-center justify-between gap-3 px-5 py-3 text-right text-sm text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
+                    className="flex w-full items-center justify-between gap-3 px-5 py-3 text-start text-sm text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
                   >
                     <span className="font-medium">{section.labelFa}</span>
                     <ArrowLeft className="h-3.5 w-3.5 text-ink-soft" aria-hidden="true" />
@@ -540,7 +540,7 @@ function MetricCard({
           ? 'text-accent'
           : 'text-ink';
 
-  const baseClass = `flex flex-col justify-between border bg-surface p-5 text-right transition-colors ${borderClass} ${
+  const baseClass = `flex flex-col justify-between border bg-surface p-5 text-start transition-colors ${borderClass} ${
     onClick
       ? 'cursor-pointer hover:border-primary/45 hover:bg-canvas/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
       : ''

@@ -118,7 +118,7 @@ function renderNode(node: TiptapNode, key: number) {
 
     case 'bulletList':
       return (
-        <ul key={key} className="list-disc space-y-2 pr-6 text-ink-secondary">
+        <ul key={key} className="list-disc space-y-2 ps-6 text-ink-secondary">
           {(node.content ?? []).map((item, idx) => (
             <li key={idx} className="leading-8">
               {(item.content ?? []).map((child, cIdx) => (
@@ -131,7 +131,7 @@ function renderNode(node: TiptapNode, key: number) {
 
     case 'orderedList':
       return (
-        <ol key={key} className="list-decimal space-y-2 pr-6 text-ink-secondary">
+        <ol key={key} className="list-decimal space-y-2 ps-6 text-ink-secondary">
           {(node.content ?? []).map((item, idx) => (
             <li key={idx} className="leading-8">
               {(item.content ?? []).map((child, cIdx) => (
@@ -162,7 +162,7 @@ function renderNode(node: TiptapNode, key: number) {
     case 'table':
       return (
         <div key={key} className="my-5 overflow-x-auto border border-border bg-surface">
-          <table className="w-full border-collapse text-right text-sm">
+          <table className="w-full border-collapse text-start text-sm">
             <tbody>
               {(node.content ?? []).map((row, rIdx) => (
                 <tr key={rIdx} className="border-b border-border last:border-b-0">
@@ -173,7 +173,7 @@ function renderNode(node: TiptapNode, key: number) {
                         key={cIdx}
                         colSpan={cell.attrs?.colspan}
                         rowSpan={cell.attrs?.rowspan}
-                        className={`border-l border-border px-3.5 py-2.5 last:border-l-0 ${
+                        className={`border-e border-border px-3.5 py-2.5 last:border-e-0 ${
                           cell.type === 'tableHeader'
                             ? 'bg-canvas/70 font-semibold text-ink'
                             : 'text-ink-secondary'

@@ -1556,7 +1556,7 @@ function TestimonialsTab({
           <p className="font-medium text-ink">
             {row.client_label}
             {row.client_role ? (
-              <span className="mr-1.5 text-xs font-normal text-ink-soft">
+              <span className="ms-1.5 text-xs font-normal text-ink-soft">
                 ({row.client_role})
               </span>
             ) : null}

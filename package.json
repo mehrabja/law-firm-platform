@@ -16,6 +16,9 @@
   "dependencies": {
     "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/estedad": "^5.3.1",
+    "@fontsource-variable/vazirmatn": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tiptap/extension-image": "^3.35.1",

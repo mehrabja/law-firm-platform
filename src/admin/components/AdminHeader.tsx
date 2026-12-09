@@ -112,7 +112,7 @@ export function AdminHeader({
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <nav aria-label="مسیر صفحه" className="min-w-0">
+        <nav aria-label="مسیر صفحه" className="min-w-0 max-w-[46vw] sm:max-w-none">
           <ol className="flex items-center gap-1.5 text-sm">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
@@ -151,7 +151,7 @@ export function AdminHeader({
       </div>
 
       {/* Left side: Refresh + Notifications + User Profile */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onRefresh}
@@ -191,7 +191,7 @@ export function AdminHeader({
             <div
               role="region"
               aria-label="فهرست اعلان‌ها"
-              className="absolute left-0 mt-2 w-80 border border-border bg-surface shadow-elevated"
+              className="absolute end-0 mt-2 w-[min(calc(100vw-1.5rem),20rem)] border border-border bg-surface shadow-elevated"
             >
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <p className="text-xs font-semibold text-ink">اعلان‌های زنده</p>
@@ -214,7 +214,7 @@ export function AdminHeader({
                           onSelectSection(item.sectionTarget);
                           setNotificationsOpen(false);
                         }}
-                        className="w-full px-4 py-3 text-right transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
+                        className="w-full px-4 py-3 text-start transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-ink">
@@ -246,7 +246,7 @@ export function AdminHeader({
             }}
             aria-expanded={profileMenuOpen}
             aria-haspopup="menu"
-            className="flex min-h-[40px] items-center gap-2.5 border border-border px-2.5 py-1.5 text-right transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="flex min-h-[40px] items-center gap-2.5 border border-border px-2.5 py-1.5 text-start transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-primary text-xs font-semibold text-ink-inverse">
               {getInitials(profile.fullName)}
@@ -269,7 +269,7 @@ export function AdminHeader({
             <div
               role="menu"
               aria-label="منوی حساب کاربری"
-              className="absolute left-0 mt-2 w-72 border border-border bg-surface shadow-elevated"
+              className="absolute end-0 mt-2 w-[min(calc(100vw-1.5rem),18rem)] border border-border bg-surface shadow-elevated"
             >
               <div className="border-b border-border px-4 py-3.5">
                 <p className="text-sm font-semibold text-ink">{profile.fullName}</p>

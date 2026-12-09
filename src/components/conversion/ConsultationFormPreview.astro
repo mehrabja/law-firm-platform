@@ -48,7 +48,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
           required
           maxlength="120"
           placeholder="مثال: علیرضا محمدی"
-          class="w-full min-h-12 border border-border bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+          class="w-full min-h-12 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface sm:text-sm"
         />
         <p id="err-fullName" data-field-error="fullName" class="text-xs text-red-700" hidden></p>
       </div>
@@ -67,7 +67,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
           maxlength="40"
           dir="ltr"
           placeholder="+98 912 000 0000"
-          class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+          class="w-full min-h-12 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 text-left text-base text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface sm:text-sm"
         />
         <p id="err-phone" data-field-error="phone" class="text-xs text-red-700" hidden></p>
       </div>
@@ -87,7 +87,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
           maxlength="160"
           dir="ltr"
           placeholder="name@company.ir"
-          class="w-full min-h-12 border border-border bg-canvas px-4 text-left text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+          class="w-full min-h-12 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 text-left text-base text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface sm:text-sm"
         />
         <p id="err-email" data-field-error="email" class="text-xs text-red-700" hidden></p>
       </div>
@@ -101,7 +101,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
           id="consult-practice"
           name="practiceArea"
           required
-          class="w-full min-h-12 border border-border bg-canvas px-4 text-sm text-ink focus:border-primary"
+          class="w-full min-h-12 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 text-base text-ink focus:border-primary focus:bg-surface sm:text-sm"
         >
           <option value="">انتخاب حوزه تخصصی...</option>
           {practiceAreas.map((area) => (
@@ -119,19 +119,19 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
         روش ترجیحی تماس و هماهنگی <span class="text-accent">*</span>
       </legend>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 py-3 text-sm text-ink transition-colors hover:border-border-strong has-[:checked]:border-primary has-[:checked]:bg-surface">
           <input type="radio" name="contactMethod" value="phone" checked class="accent-primary" />
           <span>تماس تلفنی</span>
         </label>
-        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 py-3 text-sm text-ink transition-colors hover:border-border-strong has-[:checked]:border-primary has-[:checked]:bg-surface">
           <input type="radio" name="contactMethod" value="video" class="accent-primary" />
           <span>جلسه آنلاین تصویری</span>
         </label>
-        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 py-3 text-sm text-ink transition-colors hover:border-border-strong has-[:checked]:border-primary has-[:checked]:bg-surface">
           <input type="radio" name="contactMethod" value="in_person" class="accent-primary" />
           <span>مشاوره حضوری در دفتر</span>
         </label>
-        <label class="flex min-h-12 cursor-pointer items-center gap-3 border border-border bg-canvas px-4 py-3 text-sm text-ink hover:border-border-strong">
+        <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-canvas px-4 py-3 text-sm text-ink transition-colors hover:border-border-strong has-[:checked]:border-primary has-[:checked]:bg-surface">
           <input type="radio" name="contactMethod" value="email" class="accent-primary" />
           <span>هماهنگی از طریق ایمیل</span>
         </label>
@@ -151,7 +151,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
         required
         maxlength="2000"
         placeholder="لطفاً بدون درج اطلاعات محرمانه یا مدارک حساس، موضوع کلی درخواست مشاوره را شرح دهید..."
-        class="w-full border border-border bg-canvas p-4 text-sm leading-7 text-ink placeholder:text-ink-muted focus:border-primary"
+        class="w-full rounded-[var(--radius-sm)] border border-border bg-canvas p-4 text-base leading-7 text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface sm:text-sm"
       ></textarea>
       <p id="err-summary" data-field-error="summary" class="text-xs text-red-700" hidden></p>
     </div>
@@ -204,7 +204,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
         type="submit"
         data-consultation-submit
         data-magnetic
-        class="btn-luxe inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+        class="btn-luxe inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         ارسال درخواست مشاوره
       </button>
@@ -219,7 +219,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
       role="status"
       aria-live="polite"
       hidden
-      class="border p-5 text-sm leading-8"
+      class="rounded-[var(--radius-md)] border p-5 text-sm leading-8"
     >
       <p data-feedback-title class="font-bold"></p>
       <p data-feedback-body class="mt-1.5 text-xs leading-7 sm:text-sm"></p>

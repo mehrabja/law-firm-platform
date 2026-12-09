@@ -42,7 +42,7 @@ export function ToastRegion({ toasts, onDismiss }: ToastRegionProps) {
   return (
     <div
       aria-label="اعلان‌های سیستم"
-      className="pointer-events-none fixed bottom-5 left-5 z-50 flex w-[min(92vw,380px)] flex-col gap-2.5"
+      className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-5 z-50 flex w-[min(92vw,380px)] flex-col gap-2.5"
     >
       {toasts.map((toast) => {
         const isError = toast.tone === 'error';

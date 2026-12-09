@@ -81,7 +81,7 @@ export function SectionShellView({
           </div>
         </div>
 
-        <div className="text-left sm:text-left">
+        <div className="text-start sm:text-end">
           <p className="text-xs text-ink-soft">تعداد رکوردهای قابل مشاهده</p>
           <p
             className={`mt-0.5 text-xl font-bold tabular-nums ${
@@ -188,7 +188,7 @@ export function SectionShellView({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-right text-sm">
+            <table className="w-full border-collapse text-start text-sm">
               <thead>
                 <tr className="border-b border-border bg-canvas/55 text-xs text-ink-muted">
                   <th scope="col" className="px-5 py-3 font-medium">
