@@ -22,7 +22,7 @@ const {
 ---
 
 <div
-  class="space-y-5 border border-border bg-surface p-5 sm:p-6"
+  class="space-y-5 rounded-[var(--radius-md)] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
   data-archive-filter
   data-target-grid={targetGridId}
   data-initial-visible={String(initialVisibleCount)}
@@ -37,7 +37,7 @@ const {
           type="search"
           data-filter-search
           placeholder={searchPlaceholder}
-          class="w-full min-h-11 border border-border bg-canvas pe-4 ps-10 text-sm text-ink placeholder:text-ink-muted focus:border-primary"
+          class="w-full min-h-11 rounded-[var(--radius-sm)] border border-border bg-canvas pe-4 ps-10 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:bg-surface"
         />
         <svg
           class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -53,13 +53,13 @@ const {
       </div>
     </div>
 
-    <!-- Category Buttons (Real interactive controls, rectangular architectural styling) -->
+    <!-- Category Filter Controls (Architectural Rectangular Tabs) -->
     <div class="flex flex-wrap items-center gap-2 lg:col-span-7" role="group" aria-label="فیلتر بر اساس دسته‌بندی">
       <button
         type="button"
         data-filter-category="all"
         aria-pressed="true"
-        class="min-h-9 cursor-pointer border border-primary bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse"
+        class="min-h-9 cursor-pointer rounded-[var(--radius-sm)] border border-primary bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse whitespace-nowrap"
       >
         همه موضوعات
       </button>
@@ -68,7 +68,7 @@ const {
           type="button"
           data-filter-category={cat.slug}
           aria-pressed="false"
-          class="min-h-9 cursor-pointer border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-primary"
+          class="min-h-9 cursor-pointer rounded-[var(--radius-sm)] border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink-secondary whitespace-nowrap hover:border-border-strong hover:text-primary"
         >
           {cat.name}
         </button>
@@ -171,7 +171,9 @@ const {
         });
       };
 
-      const applyFilter = () => {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const applyFilter = (animateReveal = false) => {
         const normalizedQuery = query.trim().toLocaleLowerCase('fa');
         const matched: HTMLElement[] = [];
 
@@ -196,7 +198,21 @@ const {
         const effectiveLimit = isFiltering ? matched.length : visibleLimit;
 
         matched.forEach((item, index) => {
-          item.hidden = index >= effectiveLimit;
+          const shouldShow = index < effectiveLimit;
+          item.hidden = !shouldShow;
+          if (shouldShow && animateReveal && !prefersReducedMotion && typeof item.animate === 'function') {
+            item.animate(
+              [
+                { opacity: 0, transform: 'translateY(10px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              {
+                duration: 280,
+                delay: Math.min(index * 45, 240),
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              },
+            );
+          }
         });
 
         const shownCount = Math.min(matched.length, effectiveLimit);
@@ -229,7 +245,7 @@ const {
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.filterCategory ?? 'all';
           updateButtonStates();
-          applyFilter();
+          applyFilter(true);
         });
       });
 
@@ -237,7 +253,7 @@ const {
         btn.addEventListener('click', () => {
           activeTag = btn.dataset.filterTag ?? 'all';
           updateButtonStates();
-          applyFilter();
+          applyFilter(true);
         });
       });
 
@@ -248,12 +264,12 @@ const {
         if (searchInput) searchInput.value = '';
         visibleLimit = initialLimit;
         updateButtonStates();
-        applyFilter();
+        applyFilter(true);
       });
 
       loadMoreBtn?.addEventListener('click', () => {
         visibleLimit += initialLimit;
-        applyFilter();
+        applyFilter(true);
       });
 
       updateButtonStates();

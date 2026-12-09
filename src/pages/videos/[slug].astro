@@ -9,6 +9,8 @@ import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
 import ArticleCard from '@/components/cards/ArticleCard.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
 import CTASection from '@/components/common/CTASection.astro';
+import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
+import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
 import {
   getArticleById,
   getCategoryById,
@@ -71,8 +73,13 @@ const videoSchemas = [
   structuredData={videoSchemas}
 >
   <!-- Cinema Stage Header + Lazy-Loaded Mux Adaptive Player -->
-  <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
-    <Container class="py-10 lg:py-16">
+  <section class="surface-dark bg-arch-grid-dark relative overflow-hidden border-b border-border-inverse bg-surface-obsidian text-ink-inverse">
+    <ArchitecturalCanvas id="video-detail-canvas" density="compact" class="opacity-75" />
+    <div aria-hidden="true" class="pointer-events-none absolute -top-24 -end-16 opacity-25">
+      <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-80 w-80" />
+    </div>
+
+    <Container class="relative z-10 py-10 lg:py-16">
       <Breadcrumbs
         tone="dark"
         items={[
@@ -89,7 +96,7 @@ const videoSchemas = [
           <span aria-hidden="true">·</span>
           <time datetime={video.publishedIso} class="tabular-nums">{video.publishedAt}</time>
           <span aria-hidden="true">·</span>
-          <span class="bidi-ltr">مدت: {video.duration}</span>
+          <span class="bidi-ltr text-accent-gold">مدت: {video.duration}</span>
         </div>
 
         <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>{video.title}</h1>
@@ -109,7 +116,7 @@ const videoSchemas = [
             <p class="text-base leading-9 text-ink-secondary">{video.description}</p>
           </div>
 
-          <div class="border border-border bg-surface p-6 sm:p-8">
+          <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-8">
             <h2 class="text-lg font-bold text-ink">محورها و نکات کلیدی این نشست</h2>
             <ol class="mt-5 divide-y divide-border/70">
               {video.keyTakeaways.map((point, idx) => (
@@ -127,7 +134,7 @@ const videoSchemas = [
         <div class="space-y-6 lg:col-span-5">
           {presenter && <AuthorProfileBox lawyer={presenter} heading="ارائه‌دهنده نشست (پروفایل نمونه)" />}
 
-          <div class="border border-border bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary">
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary shadow-[var(--shadow-card)]">
             <p class="font-semibold text-primary">یادآوری حقوقی</p>
             <p class="mt-1.5">
               مطالب ارائه‌شده در نشست‌های ویدئویی صرفاً جنبه آموزشی عمومی دارد و نمی‌تواند جایگزین بررسی حقوقی اختصاصی اسناد و قراردادهای شما باشد.

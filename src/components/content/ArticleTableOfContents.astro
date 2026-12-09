@@ -13,11 +13,14 @@ const { items, title = 'فهرست مطالب مقاله' } = Astro.props;
 {items.length > 0 && (
   <nav
     aria-label={title}
-    class="border border-border bg-surface p-6 lg:sticky lg:top-24"
+    class="rounded-[var(--radius-md)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-24"
   >
-    <p class="border-b border-border pb-3 text-xs font-semibold tracking-wide text-accent">
-      {title}
-    </p>
+    <div class="flex items-center gap-2.5 border-b border-border pb-3">
+      <span aria-hidden="true" class="h-px w-5 bg-accent"></span>
+      <p class="text-xs font-semibold tracking-wide text-accent">
+        {title}
+      </p>
+    </div>
     <ol class="mt-4 space-y-3">
       {items.map((item, idx) => (
         <li class={item.level === 3 ? 'ps-5' : ''}>
@@ -25,7 +28,7 @@ const { items, title = 'فهرست مطالب مقاله' } = Astro.props;
             href={`#${item.id}`}
             class="group flex items-baseline gap-2.5 text-xs leading-6 text-ink-secondary hover:text-primary sm:text-sm"
           >
-            <span class="tabular-nums text-[11px] font-semibold text-accent">
+            <span class="tabular-nums text-[11px] font-bold text-accent">
               {formatEditorialIndexFa(idx + 1)}
             </span>
             <span class="group-hover:underline underline-offset-4">{item.text}</span>

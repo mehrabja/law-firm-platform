@@ -65,7 +65,7 @@ const articleTags = TAGS.filter((tag) => usedTagIds.has(tag.id));
       <div
         data-empty-for="articles-archive-grid"
         hidden
-        class="border border-border bg-surface p-10 text-center"
+        class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
       >
         <p class="text-base font-bold text-ink">مقاله‌ای با این جستجو یا فیلتر یافت نشد</p>
         <p class="mt-2 text-sm text-ink-secondary">
@@ -77,7 +77,8 @@ const articleTags = TAGS.filter((tag) => usedTagIds.has(tag.id));
         <button
           type="button"
           data-load-more-btn
-          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary bg-transparent px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
+          data-magnetic
+          class="btn-luxe inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary bg-transparent px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
         >
           نمایش مقالات بیشتر
         </button>

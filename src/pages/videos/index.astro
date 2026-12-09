@@ -7,6 +7,8 @@ import MediaFrame from '@/components/media/MediaFrame.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
 import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
 import CTASection from '@/components/common/CTASection.astro';
+import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
+import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
 import {
   getCategories,
   getCategoryById,
@@ -36,9 +38,17 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
   title={`ویدئوهای آموزشی حقوقی | ${siteSettings.brandName}`}
   description="کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک با پخش استریم تطبیقی Mux."
 >
-  <!-- Media-Focused Dark Featured Showcase Hero -->
-  <section class="surface-dark border-b border-border-inverse bg-surface-deep text-ink-inverse">
-    <Container class="py-12 lg:py-20">
+  <!-- Media-Focused Obsidian Cinema Stage Hero -->
+  <section class="surface-dark bg-arch-grid-dark relative overflow-hidden border-b border-border-inverse bg-surface-obsidian text-ink-inverse">
+    <ArchitecturalCanvas id="videos-hero-canvas" density="compact" class="opacity-80" />
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -top-20 -end-16 opacity-25"
+    >
+      <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-80 w-80" />
+    </div>
+
+    <Container class="relative z-10 py-12 lg:py-20">
       <Breadcrumbs
         tone="dark"
         items={[
@@ -51,9 +61,12 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
       {featuredVideo && (
         <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div class="space-y-5 lg:col-span-5">
-            <p class="text-xs font-semibold tracking-wide text-accent-gold">
-              کتابخانه ویدئوهای آموزشی · {featuredCategory?.name ?? 'نشست تخصصی'}
-            </p>
+            <div class="inline-flex items-center gap-3">
+              <span aria-hidden="true" class="h-px w-6 bg-accent-gold"></span>
+              <p class="text-xs font-semibold tracking-wide text-accent-gold">
+                کتابخانه ویدئوهای آموزشی · {featuredCategory?.name ?? 'نشست تخصصی'}
+              </p>
+            </div>
             <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
               {featuredVideo.title}
             </h1>
@@ -63,7 +76,7 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-inverse-muted">
               <span>ارائه‌دهنده: {featuredPresenter?.fullName}</span>
               <span aria-hidden="true">·</span>
-              <span class="bidi-ltr">مدت: {featuredVideo.duration}</span>
+              <span class="bidi-ltr text-accent-gold">مدت: {featuredVideo.duration}</span>
             </div>
             <div class="pt-2">
               <PrimaryButton href={`/videos/${featuredVideo.slug}`} variant="gold">
@@ -75,7 +88,9 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
           <a
             href={`/videos/${featuredVideo.slug}`}
             aria-label={`مشاهده صفحه ویدئوی ${featuredVideo.title}`}
-            class="group relative block aspect-video overflow-hidden border border-border-inverse lg:col-span-7"
+            data-spotlight-card
+            data-cursor-media
+            class="spotlight-card spotlight-card-dark group relative block aspect-video overflow-hidden rounded-[var(--radius-lg)] border border-border-inverse bg-surface-deep lg:col-span-7"
           >
             <MediaFrame
               media={featuredVideo.cover}
@@ -83,12 +98,12 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
               sizes="(max-width: 1024px) 100vw, 58vw"
               eager
               class="h-full w-full"
-              imgClass="opacity-85 transition-transform duration-300 group-hover:scale-[1.02]"
+              imgClass="opacity-85 transition-transform duration-700 group-hover:scale-[1.03]"
             />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-obsidian/85 via-black/20 to-transparent"></div>
             <span
               aria-hidden="true"
-              class="absolute start-1/2 top-1/2 inline-flex h-16 w-16 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold bg-primary/90 text-ink-inverse transition-colors group-hover:bg-accent-gold group-hover:text-primary"
+              class="absolute start-1/2 top-1/2 inline-flex h-18 w-18 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold bg-surface-obsidian/85 text-accent-gold backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:bg-accent-gold group-hover:text-primary"
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M7 4.5L15.5 10L7 15.5V4.5Z" fill="currentColor" />
@@ -130,7 +145,7 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
       <div
         data-empty-for="videos-archive-grid"
         hidden
-        class="border border-border bg-surface p-10 text-center"
+        class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
       >
         <p class="text-base font-bold text-ink">ویدئویی با معیار انتخاب‌شده یافت نشد</p>
       </div>

@@ -75,6 +75,7 @@ import { SITE_CONFIG } from '@/data/site';
       <div class="lg:col-span-5" data-parallax-float>
         <div
           data-spotlight-card
+          data-cursor-media
           class="spotlight-card spotlight-card-dark glass-chamber rounded-[var(--radius-lg)] border border-border-inverse p-4 sm:p-5"
         >
           <div class="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-md)] border border-border-inverse/80 bg-surface-deep">
@@ -145,8 +146,8 @@ import { SITE_CONFIG } from '@/data/site';
   </Container>
 </section>
 
-<!-- Section 2: Sculpted Firm Statement Band with Drawn SVG Equilibrium Motif -->
-<section class="bg-arch-grid relative border-b border-border bg-surface py-14 lg:py-20" data-reveal>
+<!-- Section 2: Scroll-Scrubbed Manifesto Statement Band -->
+<section class="bg-arch-grid relative border-b border-border bg-surface py-16 lg:py-24" data-reveal>
   <Container>
     <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
       <div class="flex items-center justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-start">
@@ -157,8 +158,8 @@ import { SITE_CONFIG } from '@/data/site';
         <ArchitecturalMotifs variant="balance" tone="light" class="hidden h-28 w-36 opacity-80 lg:block" />
       </div>
 
-      <div class="space-y-4 lg:col-span-9">
-        <p class="text-xl font-bold leading-10 text-primary sm:text-2xl lg:text-[1.65rem]">
+      <div class="space-y-5 lg:col-span-9">
+        <p data-quote-sweep class="text-xl font-bold leading-10 text-primary sm:text-2xl lg:text-[1.75rem] lg:leading-[2.85rem]">
           «{FIRM_STATEMENT.quote}»
         </p>
         <p class="max-w-3xl text-sm leading-8 text-ink-secondary sm:text-base">

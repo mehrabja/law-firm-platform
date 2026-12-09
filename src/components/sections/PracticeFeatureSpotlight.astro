@@ -44,7 +44,11 @@ import { PRACTICE_SPOTLIGHT } from '@/data/homepage';
         </div>
       </div>
 
-      <div class="relative aspect-[4/3] h-full overflow-hidden bg-surface-deep lg:col-span-6 lg:aspect-auto" data-image-reveal>
+      <div
+        data-clip-reveal
+        data-cursor-media
+        class="clip-reveal-frame relative aspect-[4/3] h-full overflow-hidden bg-surface-deep lg:col-span-6 lg:aspect-auto"
+      >
         <Image
           src={PRACTICE_SPOTLIGHT.image}
           alt={PRACTICE_SPOTLIGHT.imageAlt}

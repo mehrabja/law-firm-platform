@@ -22,18 +22,14 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
           <p class="mb-5 text-xs font-semibold tracking-wide text-primary">
             رویکرد حرفه‌ای در پذیرش و راهبری پرونده‌ها
           </p>
-          <div class="space-y-5" data-stagger>
+          <div class="divide-y divide-border/80 border-y border-border/80" data-stagger>
             {FIRM_INTRO.principles.map((item) => (
-              <div
-                data-spotlight-card
-                data-tilt="off"
-                class="spotlight-card flex items-start gap-4 rounded-[var(--radius-md)] border border-border/80 bg-surface/85 p-4 transition-colors hover:border-accent/50"
-              >
-                <span class="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-xs font-bold text-primary">
+              <div class="group flex items-start gap-4 py-4 transition-colors hover:bg-surface/60 px-2">
+                <span class="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-xs font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-ink-inverse">
                   {formatEditorialIndexFa(item.index)}
                 </span>
                 <div class="space-y-1">
-                  <h3 class="text-base font-bold text-ink">{item.title}</h3>
+                  <h3 class="text-base font-bold text-ink group-hover:text-primary">{item.title}</h3>
                   <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
                 </div>
               </div>
@@ -43,9 +39,14 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
       </div>
 
       <div class="lg:col-span-6">
-        <figure class="space-y-4" data-image-reveal>
-          <div class="spotlight-card relative overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2.5" data-spotlight-card data-tilt="off">
-            <div class="aspect-[4/3] overflow-hidden rounded-[var(--radius-md)]">
+        <figure class="space-y-4">
+          <div
+            data-spotlight-card
+            data-tilt="off"
+            data-cursor-media
+            class="spotlight-card relative overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2.5"
+          >
+            <div class="clip-reveal-frame aspect-[4/3] overflow-hidden rounded-[var(--radius-md)]" data-clip-reveal>
               <Image
                 src={FIRM_INTRO.image}
                 alt={FIRM_INTRO.imageAlt}

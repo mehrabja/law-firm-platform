@@ -22,7 +22,7 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
       </a>
     </div>
 
-    <div class="relative">
+    <div class="relative" data-process-interactive>
       <!-- ScrollTrigger-Scrubbed Golden Progress Connector (Desktop) -->
       <div
         aria-hidden="true"
@@ -35,19 +35,22 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
       </div>
 
       <ol class="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" data-stagger>
-        {LEGAL_PROCESS_STEPS.map((item) => (
+        {LEGAL_PROCESS_STEPS.map((item, idx) => (
           <li
             data-spotlight-card
-            class="spotlight-card group flex flex-col justify-between rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-colors hover:border-accent/60 sm:p-7"
+            data-process-step={String(idx)}
+            data-active={idx === 0 ? 'true' : 'false'}
+            tabindex="0"
+            class="spotlight-card group flex cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-colors hover:border-accent/65 data-[active=true]:border-primary/70 sm:p-7"
           >
             <div class="space-y-4">
               <div class="flex items-center justify-between border-b border-border/70 pb-4">
-                <span class="tabular-nums inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-sm font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-ink-inverse">
+                <span class="tabular-nums inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-sm font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-ink-inverse group-data-[active=true]:border-primary group-data-[active=true]:bg-primary group-data-[active=true]:text-ink-inverse">
                   {formatEditorialIndexFa(item.index)}
                 </span>
                 <span class="text-xs font-semibold text-accent">{item.stepLabel}</span>
               </div>
-              <h3 class="text-base font-bold text-ink group-hover:text-primary sm:text-lg">
+              <h3 class="text-base font-bold text-ink group-hover:text-primary group-data-[active=true]:text-primary sm:text-lg">
                 {item.title}
               </h3>
               <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
@@ -58,3 +61,30 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
     </div>
   </Container>
 </section>
+
+<script>
+  function initProcessInteractive(): void {
+    const groups = document.querySelectorAll<HTMLElement>('[data-process-interactive]');
+    groups.forEach((group) => {
+      if (group.dataset.bound === 'true') return;
+      group.dataset.bound = 'true';
+
+      const steps = group.querySelectorAll<HTMLElement>('[data-process-step]');
+      const setActive = (targetIdx: string) => {
+        steps.forEach((step) => {
+          step.setAttribute('data-active', step.dataset.processStep === targetIdx ? 'true' : 'false');
+        });
+      };
+
+      steps.forEach((step) => {
+        const idx = step.dataset.processStep;
+        if (!idx) return;
+        step.addEventListener('pointerenter', () => setActive(idx));
+        step.addEventListener('focus', () => setActive(idx));
+        step.addEventListener('click', () => setActive(idx));
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initProcessInteractive);
+</script>

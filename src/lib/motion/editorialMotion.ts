@@ -55,6 +55,50 @@ function initHeaderScrollState(signal: AbortSignal): void {
   window.addEventListener('scroll', update, { passive: true, signal });
 }
 
+function initOpticalCursorReticle(signal: AbortSignal): void {
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+  const reticle = document.querySelector<HTMLElement>('[data-cursor-follower]');
+  if (!finePointer || !reticle) return;
+
+  const xTo = gsap.quickTo(reticle, 'x', { duration: 0.28, ease: 'power3.out' });
+  const yTo = gsap.quickTo(reticle, 'y', { duration: 0.28, ease: 'power3.out' });
+
+  const setMode = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) {
+      reticle.setAttribute('data-cursor-mode', 'default');
+      return;
+    }
+    const mediaTarget = target.closest('[data-cursor-media], [data-image-reveal], [data-clip-reveal], video');
+    if (mediaTarget) {
+      reticle.setAttribute('data-cursor-mode', 'media');
+      return;
+    }
+    const interactiveTarget = target.closest(
+      'a, button, summary, [data-magnetic], [data-spotlight-card], [data-practice-row]',
+    );
+    reticle.setAttribute('data-cursor-mode', interactiveTarget ? 'interactive' : 'default');
+  };
+
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      reticle.setAttribute('data-visible', 'true');
+      xTo(event.clientX);
+      yTo(event.clientY);
+      setMode(event.target);
+    },
+    { passive: true, signal },
+  );
+
+  document.addEventListener(
+    'pointerleave',
+    () => {
+      reticle.setAttribute('data-visible', 'false');
+    },
+    { passive: true, signal },
+  );
+}
+
 function initSpotlightCards(signal: AbortSignal): void {
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   if (!finePointer) return;
@@ -77,7 +121,6 @@ function initSpotlightCards(signal: AbortSignal): void {
           card.style.setProperty('--mx', `${x.toFixed(1)}px`);
           card.style.setProperty('--my', `${y.toFixed(1)}px`);
 
-          // Subtle architectural 3D perspective tilt on non-nested surfaces
           if (card.dataset.tilt !== 'off') {
             const normX = (x / rect.width - 0.5) * 2;
             const normY = (y / rect.height - 0.5) * 2;
@@ -139,11 +182,45 @@ function initMagneticButtons(signal: AbortSignal): void {
 }
 
 /**
+ * Splits a Persian/Latin heading or statement safely by whitespace words
+ * into accessible spans so GSAP can animate sequential clause illumination
+ * without mutating semantic ARIA labeling or screen-reader copy.
+ */
+function prepareWordMaskChildren(el: HTMLElement): HTMLElement[] {
+  if (el.dataset.wordsPrepared === 'true') {
+    return Array.from(el.querySelectorAll<HTMLElement>('[data-sweep-word]'));
+  }
+
+  const rawText = (el.textContent ?? '').trim();
+  if (!rawText) return [];
+
+  el.setAttribute('aria-label', rawText);
+  el.dataset.wordsPrepared = 'true';
+  const words = rawText.split(/\s+/);
+  const fragment = document.createDocumentFragment();
+
+  words.forEach((word, index) => {
+    const span = document.createElement('span');
+    span.dataset.sweepWord = 'true';
+    span.setAttribute('aria-hidden', 'true');
+    span.style.display = 'inline-block';
+    span.textContent = word;
+    fragment.appendChild(span);
+    if (index < words.length - 1) {
+      fragment.appendChild(document.createTextNode(' '));
+    }
+  });
+
+  el.replaceChildren(fragment);
+  return Array.from(el.querySelectorAll<HTMLElement>('[data-sweep-word]'));
+}
+
+/**
  * Advanced Architectural GSAP + ScrollTrigger Choreography:
  * - Strictly respects `prefers-reduced-motion: reduce`.
  * - Preserves instant LCP rendering for above-the-fold titles and eager imagery.
- * - Orchestrates scrubbed parallax, SVG stroke drawing, timeline tracks, 3D specular spotlights, and magnetic CTAs.
- * - Cleans up cleanly across Astro View Transitions.
+ * - Orchestrates scrubbed parallax, clip-path curtain imagery, sequential quote illumination,
+ *   SVG stroke drawing, astrolabe scroll rotation, timeline tracks, 3D spotlights, and optical cursor reticle.
  */
 export function initEditorialMotion(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -207,7 +284,32 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 3. Scrubbed multi-layer architectural parallax
+    // 3. Scroll-scrubbed word-by-word typographic illumination (Manifesto & Quote bands)
+    const sweepQuotes = document.querySelectorAll<HTMLElement>('[data-quote-sweep]');
+    sweepQuotes.forEach((quoteEl) => {
+      const words = prepareWordMaskChildren(quoteEl);
+      if (words.length === 0) return;
+
+      gsap.fromTo(
+        words,
+        { opacity: 0.3, y: 5 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.04,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: quoteEl,
+            start: 'top 86%',
+            end: 'center 55%',
+            scrub: 0.55,
+          },
+        },
+      );
+    });
+
+    // 4. Scrubbed multi-layer architectural parallax
     const parallaxLayers = document.querySelectorAll<HTMLElement>('[data-parallax]');
     parallaxLayers.forEach((layer) => {
       const depth = Number.parseFloat(layer.dataset.parallaxDepth ?? '8');
@@ -237,7 +339,7 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 4. Below-the-fold section kinetic reveal
+    // 5. Below-the-fold section kinetic reveal
     const revealSections = document.querySelectorAll<HTMLElement>('[data-reveal]');
     revealSections.forEach((section) => {
       const rect = section.getBoundingClientRect();
@@ -260,7 +362,7 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 5. Staggered Bento & Card Waves
+    // 6. Staggered Bento & Card Waves
     const staggerContainers = document.querySelectorAll<HTMLElement>('[data-stagger]');
     staggerContainers.forEach((container) => {
       const children = Array.from(container.children).filter(
@@ -290,9 +392,54 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 6. Architectural Imagery Depth Settle
+    // 7. Architectural Clip-Path Curtain Imagery Reveals (below-the-fold)
+    const clipFrames = document.querySelectorAll<HTMLElement>('[data-clip-reveal]');
+    clipFrames.forEach((frame) => {
+      const img = frame.querySelector<HTMLImageElement>('img');
+      const isEagerLcpImage =
+        img?.getAttribute('loading') === 'eager' || img?.getAttribute('fetchpriority') === 'high';
+      const rect = frame.getBoundingClientRect();
+      const isAboveFold = rect.top < viewportHeight * 0.76;
+
+      if (!shouldApplyScrollReveal({ prefersReducedMotion, isAboveFold, isEagerLcpImage })) {
+        return;
+      }
+
+      gsap.fromTo(
+        frame,
+        { clipPath: 'inset(7% 4% 7% 4% round 16px)' },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 12px)',
+          duration: 0.95,
+          ease: 'power3.out',
+          clearProps: 'clipPath',
+          scrollTrigger: {
+            trigger: frame,
+            start: 'top 88%',
+            once: true,
+          },
+        },
+      );
+
+      if (img) {
+        gsap.from(img, {
+          scale: 1.09,
+          duration: 1.05,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: frame,
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      }
+    });
+
+    // 8. Architectural Imagery Depth Settle
     const imageWrappers = document.querySelectorAll<HTMLElement>('[data-image-reveal]');
     imageWrappers.forEach((wrapper) => {
+      if (wrapper.hasAttribute('data-clip-reveal')) return;
       const img = wrapper.querySelector<HTMLImageElement>('img');
       if (!img) return;
       const isEagerLcpImage =
@@ -317,7 +464,7 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 7. Bespoke SVG Vector Stroke Drawing
+    // 9. Bespoke SVG Vector Stroke Drawing
     const svgDrawGroups = document.querySelectorAll<SVGElement>('[data-svg-draw]');
     svgDrawGroups.forEach((svg) => {
       const shapes = svg.querySelectorAll<SVGGeometryElement>(
@@ -347,7 +494,7 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 8. Scrubbed Astrolabe / Architectural Seal Rotation
+    // 10. Scrubbed Astrolabe / Architectural Seal Rotation
     const rotatingSvgs = document.querySelectorAll<HTMLElement | SVGElement>('[data-svg-rotate]');
     rotatingSvgs.forEach((el) => {
       const speed = Number.parseFloat(el.getAttribute('data-svg-rotate') ?? '36');
@@ -364,7 +511,7 @@ export function initEditorialMotion(): void {
       });
     });
 
-    // 9. Scrubbed Process Timeline Connector Track
+    // 11. Scrubbed Process Timeline Connector Track
     const timelineTracks = document.querySelectorAll<HTMLElement>('[data-timeline-track]');
     timelineTracks.forEach((track) => {
       gsap.fromTo(
@@ -384,6 +531,7 @@ export function initEditorialMotion(): void {
     });
   });
 
+  initOpticalCursorReticle(controller.signal);
   initSpotlightCards(controller.signal);
   initMagneticButtons(controller.signal);
 

@@ -72,7 +72,7 @@ const blogSchemas = [
   structuredData={blogSchemas}
 >
   <article>
-    <header class="border-b border-border bg-canvas">
+    <header class="bg-arch-grid border-b border-border bg-canvas">
       <Container class="py-12 lg:py-16">
         <div class="mx-auto max-w-4xl space-y-6">
           <Breadcrumbs
@@ -94,14 +94,21 @@ const blogSchemas = [
           <h1 class="text-balance font-bold text-ink" data-hero-title>{post.title}</h1>
           <p class="text-base leading-8 text-ink-secondary sm:text-lg">{post.excerpt}</p>
 
-          <div class="aspect-[16/9] overflow-hidden border border-border">
-            <MediaFrame
-              media={post.cover}
-              widths={[640, 1200]}
-              sizes="(max-width: 1024px) 100vw, 896px"
-              eager
-              class="h-full w-full"
-            />
+          <div
+            data-spotlight-card
+            data-tilt="off"
+            data-cursor-media
+            class="spotlight-card overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2"
+          >
+            <div class="aspect-[16/9] overflow-hidden rounded-[var(--radius-md)]">
+              <MediaFrame
+                media={post.cover}
+                widths={[640, 1200]}
+                sizes="(max-width: 1024px) 100vw, 896px"
+                eager
+                class="h-full w-full"
+              />
+            </div>
           </div>
         </div>
       </Container>

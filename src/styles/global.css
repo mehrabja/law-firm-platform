@@ -125,8 +125,8 @@
 .glass-chamber {
   background: linear-gradient(
     145deg,
-    rgba(13, 39, 30, 0.84) 0%,
-    rgba(6, 20, 15, 0.92) 100%
+    rgba(13, 39, 30, 0.86) 0%,
+    rgba(5, 17, 13, 0.94) 100%
   );
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -176,7 +176,7 @@
 .spotlight-card-dark::before {
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(213, 180, 115, 0.2),
+    rgba(213, 180, 115, 0.22),
     transparent 62%
   );
 }
@@ -211,6 +211,60 @@
   );
   transform-origin: right center;
   transform: scaleX(0);
+}
+
+/* Fine-Pointer Optical Cursor Reticle */
+.cursor-reticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  margin-left: -11px;
+  border-radius: 9999px;
+  border: 1.2px solid rgba(142, 103, 49, 0.65);
+  background-color: rgba(213, 180, 115, 0.04);
+  pointer-events: none;
+  z-index: 70;
+  opacity: 0;
+  transition:
+    width 220ms var(--ease-editorial),
+    height 220ms var(--ease-editorial),
+    margin 220ms var(--ease-editorial),
+    border-color 220ms var(--ease-editorial),
+    background-color 220ms var(--ease-editorial),
+    opacity 200ms ease;
+  will-change: transform;
+}
+
+.cursor-reticle[data-visible="true"] {
+  opacity: 1;
+}
+
+.cursor-reticle[data-cursor-mode="interactive"] {
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  margin-left: -22px;
+  border-color: rgba(213, 180, 115, 0.9);
+  background-color: rgba(213, 180, 115, 0.12);
+}
+
+.cursor-reticle[data-cursor-mode="media"] {
+  width: 58px;
+  height: 58px;
+  margin-top: -29px;
+  margin-left: -29px;
+  border-color: rgba(213, 180, 115, 0.95);
+  background-color: rgba(9, 29, 22, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+@media (pointer: coarse) {
+  .cursor-reticle {
+    display: none !important;
+  }
 }
 
 /* Sticky Header Reactive Elevation */
@@ -286,7 +340,7 @@
   background: linear-gradient(
     115deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.24) 50%,
     transparent 100%
   );
   transform: skewX(-18deg);
@@ -298,11 +352,41 @@
   inset-inline-start: 140%;
 }
 
-/* Restrained Astro View Transitions */
-::view-transition-old(root),
+/* Clip-path reveal wrapper defaults */
+.clip-reveal-frame {
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+/* Coordinated Astro View Transitions */
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(root) {
+  animation: 220ms var(--ease-editorial) both vt-fade-out;
+}
+
 ::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-editorial);
+  animation: 280ms var(--ease-editorial) both vt-fade-in;
 }
 
 /* Respect prefers-reduced-motion globally */
@@ -311,8 +395,9 @@
     scroll-behavior: auto;
   }
 
-  .scroll-progress-track {
-    display: none;
+  .scroll-progress-track,
+  .cursor-reticle {
+    display: none !important;
   }
 
   .spotlight-card::before,

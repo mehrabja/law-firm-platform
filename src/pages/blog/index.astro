@@ -37,20 +37,24 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
 
   <!-- Magazine-Style Featured Story Banner -->
   {featuredPost && (
-    <section class="border-b border-border bg-surface-subtle py-12 lg:py-16" data-reveal>
+    <section class="bg-arch-grid border-b border-border bg-surface-subtle py-12 lg:py-16" data-reveal>
       <Container>
         <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <a
             href={`/blog/${featuredPost.slug}`}
-            class="block aspect-[16/10] overflow-hidden border border-border lg:col-span-7"
+            data-cursor-media
+            class="group block aspect-[16/10] overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2 shadow-[var(--shadow-card)] lg:col-span-7"
           >
-            <MediaFrame
-              media={featuredPost.cover}
-              widths={[600, 1000]}
-              sizes="(max-width: 1024px) 100vw, 58vw"
-              eager
-              class="h-full w-full"
-            />
+            <div class="h-full w-full overflow-hidden rounded-[var(--radius-md)]">
+              <MediaFrame
+                media={featuredPost.cover}
+                widths={[600, 1000]}
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                eager
+                class="h-full w-full"
+                imgClass="transition-transform duration-700 group-hover:scale-[1.03]"
+              />
+            </div>
           </a>
           <div class="space-y-4 lg:col-span-5">
             <div class="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
@@ -96,7 +100,7 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
       <div
         data-empty-for="blog-archive-grid"
         hidden
-        class="border border-border bg-surface p-10 text-center"
+        class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
       >
         <p class="text-base font-bold text-ink">یادداشتی با معیار انتخاب‌شده یافت نشد</p>
         <p class="mt-2 text-sm text-ink-secondary">فیلترها را بازنشانی کنید یا کلیدواژه دیگری جستجو نمایید.</p>
@@ -106,7 +110,8 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
         <button
           type="button"
           data-load-more-btn
-          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
+          data-magnetic
+          class="btn-luxe inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
         >
           مشاهده یادداشت‌های بیشتر
         </button>

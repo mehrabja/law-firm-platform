@@ -49,6 +49,15 @@ const currentPath = Astro.url.pathname;
     <div class="scroll-progress-bar" data-scroll-progress></div>
   </div>
 
+  <!-- Restrained Architectural Optical Cursor Reticle (Desktop fine-pointer only) -->
+  <div
+    class="cursor-reticle hidden lg:block"
+    data-cursor-follower
+    data-visible="false"
+    data-cursor-mode="default"
+    aria-hidden="true"
+  ></div>
+
   <div class="flex min-h-dvh flex-col">
     <SiteHeader currentPath={currentPath} />
     <main id="main-content" class="flex-1" tabindex="-1">
