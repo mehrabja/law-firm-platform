@@ -11,7 +11,9 @@ import { handlePublishRequest, type PublishHandlerDeps } from './publishHandler'
 import {
   buildPublicMediaUrl,
   filterPublicProductionRows,
+  isMissingSupabaseSchemaError,
   shouldAllowDemoFallback,
+  shouldFallbackOnMissingSchema,
 } from '../repositories/publicContentUtils';
 import { extractArticleToc, extractTiptapToc } from '../contentUtils';
 import type { TiptapDoc } from '../richText';
@@ -38,6 +40,30 @@ test('shouldAllowDemoFallback enforces strict Supabase build & never falls back 
 test('shouldAllowDemoFallback returns false for strict production builds without creds', () => {
   assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'true' }), false);
   assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'TRUE' }), false);
+});
+
+test('isMissingSupabaseSchemaError detects uninitialized schema (PGRST205/42P01) while ignoring auth/network errors', () => {
+  assert.equal(
+    isMissingSupabaseSchemaError({
+      code: 'PGRST205',
+      message: "Could not find the table 'public.public_practice_areas' in the schema cache",
+    }),
+    true,
+  );
+  assert.equal(
+    isMissingSupabaseSchemaError(
+      new Error(
+        "Failed to fetch published public content from Supabase: Could not find the table 'public.public_practice_areas' in the schema cache",
+      ),
+    ),
+    true,
+  );
+  assert.equal(isMissingSupabaseSchemaError(new Error('Invalid API key')), false);
+  assert.equal(isMissingSupabaseSchemaError(new Error('Failed to fetch')), false);
+
+  assert.equal(shouldFallbackOnMissingSchema({}), true);
+  assert.equal(shouldFallbackOnMissingSchema({ STRICT_SUPABASE_BUILD: 'false' }), true);
+  assert.equal(shouldFallbackOnMissingSchema({ STRICT_SUPABASE_BUILD: 'true' }), false);
 });
 
 test('filterPublicProductionRows removes demo rows in production and default builds', () => {

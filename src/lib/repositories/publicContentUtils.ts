@@ -43,3 +43,38 @@ export function buildPublicMediaUrl(supabaseUrl: string, storagePath: string): s
   const cleanPath = storagePath.replace(/^\/+/, '');
   return `${base}/storage/v1/object/public/public-media/${cleanPath}`;
 }
+
+/**
+ * Detects PostgREST / PostgreSQL missing-table/view errors (for example, when a
+ * fresh Supabase project is connected before `supabase/migrations/*.sql` are run).
+ */
+export function isMissingSupabaseSchemaError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message ?? '')
+        : String(error ?? '');
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+
+  if (code === 'PGRST205' || code === '42P01') {
+    return true;
+  }
+
+  return /PGRST205|42P01|Could not find the table|in the schema cache|relation .* does not exist/i.test(
+    message,
+  );
+}
+
+/**
+ * Allows falling back to local editorial fixtures ONLY when:
+ * - `STRICT_SUPABASE_BUILD` is NOT `"true"`, AND
+ * - Supabase failed specifically due to uninitialized schema (not auth/invalid key errors).
+ */
+export function shouldFallbackOnMissingSchema(env: EnvRecord): boolean {
+  return String(env.STRICT_SUPABASE_BUILD ?? '').trim().toLowerCase() !== 'true';
+}
+

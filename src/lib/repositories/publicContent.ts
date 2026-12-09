@@ -37,7 +37,9 @@ import {
 import {
   buildPublicMediaUrl,
   filterPublicProductionRows,
+  isMissingSupabaseSchemaError,
   shouldAllowDemoFallback,
+  shouldFallbackOnMissingSchema,
 } from './publicContentUtils';
 
 export { buildPublicMediaUrl, filterPublicProductionRows, shouldAllowDemoFallback };
@@ -403,9 +405,14 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
   ].filter(Boolean);
 
   if (criticalErrors.length > 0) {
-    throw new Error(
-      `Failed to fetch published public content from Supabase: ${criticalErrors[0]?.message ?? 'Unknown error'}`,
-    );
+    const firstErr = criticalErrors[0];
+    const err = new Error(
+      `Failed to fetch published public content from Supabase: ${firstErr?.message ?? 'Unknown error'}`,
+    ) as Error & { code?: string };
+    if (firstErr?.code) {
+      err.code = firstErr.code;
+    }
+    throw err;
   }
 
   const mediaMap = new Map<string, { readonly url: string; readonly alt: string }>();
@@ -744,23 +751,48 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
 }
 
 let cachedSnapshotPromise: Promise<PublicContentSnapshot> | null = null;
+let cachedFallbackExpiresAt = 0;
+let schemaMissingWarned = false;
 
 /**
  * Resets the per-build repository cache (primarily for unit tests).
  */
 export function resetPublicContentCache(): void {
   cachedSnapshotPromise = null;
+  cachedFallbackExpiresAt = 0;
+}
+
+async function fetchSnapshotWithNonStrictSchemaFallback(
+  env: EnvRecord,
+): Promise<PublicContentSnapshot> {
+  try {
+    return await fetchSupabasePublicSnapshot(env);
+  } catch (err) {
+    if (shouldFallbackOnMissingSchema(env) && isMissingSupabaseSchemaError(err)) {
+      if (!schemaMissingWarned) {
+        schemaMissingWarned = true;
+        console.warn(
+          '[publicContent] Supabase database schema is not initialized yet (missing public_* views/tables). Apply supabase/migrations/*.sql in your Supabase SQL Editor. Using local editorial snapshot until migrations are applied.',
+        );
+      }
+      // Allow re-checking Supabase after a short window in dev so newly applied migrations take effect without restart.
+      cachedFallbackExpiresAt = Date.now() + 5000;
+      return buildDemoFallbackSnapshot();
+    }
+    cachedSnapshotPromise = null;
+    throw err;
+  }
 }
 
 /**
- * Loads and caches the public website snapshot for the current Astro SSG build.
+ * Loads and caches the public website snapshot for the current Astro SSR/SSG request.
  */
 export async function loadPublicContentSnapshot(
   envOverride?: EnvRecord,
 ): Promise<PublicContentSnapshot> {
   if (envOverride) {
     if (isPublicSupabaseConfigured(envOverride)) {
-      return fetchSupabasePublicSnapshot(envOverride);
+      return fetchSnapshotWithNonStrictSchemaFallback(envOverride);
     }
     if (shouldAllowDemoFallback(envOverride)) {
       return buildDemoFallbackSnapshot();
@@ -770,10 +802,15 @@ export async function loadPublicContentSnapshot(
     );
   }
 
+  if (cachedFallbackExpiresAt > 0 && Date.now() >= cachedFallbackExpiresAt) {
+    cachedSnapshotPromise = null;
+    cachedFallbackExpiresAt = 0;
+  }
+
   if (!cachedSnapshotPromise) {
     const env = readRuntimeEnv();
     if (isPublicSupabaseConfigured(env)) {
-      cachedSnapshotPromise = fetchSupabasePublicSnapshot(env);
+      cachedSnapshotPromise = fetchSnapshotWithNonStrictSchemaFallback(env);
     } else if (shouldAllowDemoFallback(env)) {
       cachedSnapshotPromise = Promise.resolve(buildDemoFallbackSnapshot());
     } else {
