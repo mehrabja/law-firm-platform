@@ -18,6 +18,7 @@ import { logAdminActivity } from '../../cmsUtils';
 import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -266,7 +267,7 @@ export function CommentsManager({
                         <button
                           type="button"
                           onClick={() => void moderateComment(row, 'approved')}
-                          className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-900 hover:bg-emerald-100"
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-900 hover:bg-emerald-100"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>تایید</span>
@@ -276,7 +277,7 @@ export function CommentsManager({
                         <button
                           type="button"
                           onClick={() => void moderateComment(row, 'rejected')}
-                          className="inline-flex items-center gap-1 border border-border bg-surface px-2 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-subtle"
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-subtle"
                         >
                           <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>رد</span>
@@ -286,7 +287,7 @@ export function CommentsManager({
                         <button
                           type="button"
                           onClick={() => void moderateComment(row, 'spam')}
-                          className="inline-flex items-center gap-1 border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
                         >
                           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>هرزنامه</span>
@@ -295,7 +296,7 @@ export function CommentsManager({
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(row)}
-                        className="inline-flex items-center border border-border bg-surface p-1.5 text-red-700 hover:bg-red-50"
+                        className="inline-flex items-center rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-red-700 hover:bg-red-50"
                         aria-label={`حذف دیدگاه ${row.author_name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -312,16 +313,16 @@ export function CommentsManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-bold text-ink">صف بررسی و مدیریت دیدگاه‌ها</h2>
-        <p className="text-xs text-ink-muted">
-          تمامی دیدگاه‌های ارسالی ابتدا در وضعیت «در انتظار تایید» ذخیره می‌شوند و تا پیش از تایید مدیر در سایت عمومی نمایش داده نمی‌شوند.
-        </p>
-      </div>
+      <CmsPageHeader
+        title="صف بررسی و مدیریت دیدگاه‌ها"
+        description="تمامی دیدگاه‌های ارسالی ابتدا در وضعیت «در انتظار تایید» ذخیره می‌شوند و تا پیش از تایید مدیر در سایت عمومی نمایش داده نمی‌شوند."
+        count={totalItems}
+        countLabel="دیدگاه"
+      />
 
       {commentsEnabled !== null && (
         <div
-          className={`flex items-start gap-2.5 border px-4 py-3 text-xs leading-6 ${
+          className={`flex items-start gap-2.5 rounded-[var(--radius-md)] border px-4 py-3 text-xs leading-6 ${
             commentsEnabled
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-border bg-surface-subtle text-ink-secondary'
@@ -337,7 +338,7 @@ export function CommentsManager({
       )}
 
       {!canModerate && (
-        <div className="border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-[var(--radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           دسترسی شما به بخش دیدگاه‌ها مطابق سیاست‌های امنیتی فقط‌خواندنی است؛ تایید، رد یا حذف دیدگاه‌ها صرفاً توسط مدیر سامانه انجام می‌شود.
         </div>
       )}
@@ -349,6 +350,11 @@ export function CommentsManager({
           setPage(1);
         }}
         searchPlaceholder="جستجو در نام نویسنده، ایمیل یا متن دیدگاه..."
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setPage(1);
+        }}
         onRefresh={() => void loadComments()}
         loading={loading}
         filters={[
@@ -378,6 +384,67 @@ export function CommentsManager({
         emptyTitle="دیدگاهی ثبت نشده است"
         emptyDescription="در حال حاضر دیدگاهی مطابق با فیلتر انتخاب‌شده وجود ندارد."
         onRetry={() => void loadComments()}
+        renderMobileCard={(row) => (
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">{row.author_name}</p>
+                <p className="text-[11px] text-ink-muted bidi-ltr">{row.author_email}</p>
+              </div>
+              <StatusIndicator status={row.status} />
+            </div>
+            <p className="text-xs leading-6 text-ink-secondary">{row.body}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px] text-ink-soft">
+              <span>{getTargetTypeLabelFa(row.target_type)}</span>
+              <span className="tabular-nums">{formatPersianDateTime(row.created_at)}</span>
+            </div>
+            {canModerate && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {row.status !== 'approved' && (
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void moderateComment(row, 'approved')}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-900"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>تایید</span>
+                  </button>
+                )}
+                {row.status !== 'rejected' && (
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void moderateComment(row, 'rejected')}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-xs font-medium text-ink-secondary"
+                  >
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>رد</span>
+                  </button>
+                )}
+                {row.status !== 'spam' && (
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void moderateComment(row, 'spam')}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-amber-200 bg-amber-50 px-3 text-xs font-medium text-amber-900"
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>هرزنامه</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(row)}
+                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700"
+                  aria-label={`حذف دیدگاه ${row.author_name}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       />
 
       <CmsPagination

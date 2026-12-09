@@ -97,7 +97,7 @@ export function PersianRichTextEditor({
       attributes: {
         dir: 'rtl',
         class:
-          'min-h-[300px] px-5 py-4 text-sm leading-8 text-ink focus:outline-none [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-primary [&_p]:mb-3 [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:mb-3 [&_blockquote]:my-4 [&_blockquote]:border-y [&_blockquote]:border-border [&_blockquote]:bg-surface-subtle [&_blockquote]:px-4 [&_blockquote]:py-3 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-canvas [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_img]:max-w-full [&_img]:border [&_img]:border-border [&_img]:my-3',
+          'min-h-[300px] px-5 py-4 text-sm leading-8 text-ink focus:outline-none [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-primary [&_p]:mb-3 [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:mb-3 [&_blockquote]:my-4 [&_blockquote]:rounded-[var(--radius-sm)] [&_blockquote]:border [&_blockquote]:border-border [&_blockquote]:bg-surface-subtle [&_blockquote]:px-4 [&_blockquote]:py-3 [&_a]:text-primary [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-border [&_th]:bg-canvas [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_img]:max-w-full [&_img]:rounded-[var(--radius-sm)] [&_img]:border [&_img]:border-border [&_img]:my-3',
       },
     },
     onUpdate: ({ editor: activeEditor }) => {
@@ -147,20 +147,20 @@ export function PersianRichTextEditor({
 
   if (!editor) {
     return (
-      <div className="border border-border bg-surface p-6 text-xs text-ink-muted">
+      <div className="rounded-[var(--radius-sm)] border border-border bg-surface p-6 text-xs text-ink-muted">
         در حال بارگذاری ویرایشگر متن فارسی...
       </div>
     );
   }
 
   return (
-    <div className="border border-border-strong bg-surface">
+    <div className="overflow-hidden rounded-[var(--radius-sm)] border border-border-strong bg-surface shadow-subtle focus-within:border-primary">
       {/* Toolbar */}
       {!readOnly && (
         <div
           role="toolbar"
           aria-label="ابزارهای قالب‌بندی متن"
-          className="flex flex-wrap items-center gap-1 border-b border-border bg-canvas/70 p-2"
+          className="flex flex-wrap items-center gap-1 border-b border-border bg-canvas/75 p-2"
         >
           <ToolBtn
             label="پاراگراف"
@@ -315,14 +315,14 @@ export function PersianRichTextEditor({
               <button
                 type="button"
                 onClick={() => editor.chain().focus().addRowAfter().run()}
-                className="border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-subtle"
+                className="rounded-[4px] border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-subtle"
               >
                 + سطر
               </button>
               <button
                 type="button"
                 onClick={() => editor.chain().focus().addColumnAfter().run()}
-                className="border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-subtle"
+                className="rounded-[4px] border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-subtle"
               >
                 + ستون
               </button>
@@ -366,19 +366,19 @@ export function PersianRichTextEditor({
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="https://example.com یا /practice-areas/corporate"
-            className="min-w-[220px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
+            className="min-w-[220px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
           />
           <button
             type="button"
             onClick={handleApplyLink}
-            className="bg-primary px-3 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover"
+            className="rounded-[var(--radius-sm)] bg-primary px-3 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover"
           >
             ثبت پیوند
           </button>
           <button
             type="button"
             onClick={() => setLinkBarOpen(false)}
-            className="border border-border-strong bg-surface px-3 py-1.5 text-xs text-ink"
+            className="rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-1.5 text-xs text-ink"
           >
             بستن
           </button>
@@ -395,14 +395,14 @@ export function PersianRichTextEditor({
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="نشانی تصویر (https://...)"
-            className="min-w-[200px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
+            className="min-w-[200px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-left text-base text-ink sm:text-xs"
           />
           <input
             type="text"
             value={imageAlt}
             onChange={(e) => setImageAlt(e.target.value)}
             placeholder="متن جایگزین تصویر (Alt)"
-            className="min-w-[160px] flex-1 border border-border-strong bg-surface px-2.5 py-1.5 text-base text-ink sm:text-xs"
+            className="min-w-[160px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-base text-ink sm:text-xs"
           />
           {onOpenMediaPicker && (
             <button
@@ -413,7 +413,7 @@ export function PersianRichTextEditor({
                   setImageBarOpen(false);
                 })
               }
-              className="border border-primary/40 bg-surface px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+              className="rounded-[var(--radius-sm)] border border-primary/40 bg-surface px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/5"
             >
               انتخاب از کتابخانه رسانه
             </button>
@@ -421,14 +421,14 @@ export function PersianRichTextEditor({
           <button
             type="button"
             onClick={handleInsertImage}
-            className="bg-primary px-3 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover"
+            className="rounded-[var(--radius-sm)] bg-primary px-3 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover"
           >
             درج تصویر
           </button>
           <button
             type="button"
             onClick={() => setImageBarOpen(false)}
-            className="border border-border-strong bg-surface px-3 py-1.5 text-xs text-ink"
+            className="rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-1.5 text-xs text-ink"
           >
             بستن
           </button>
@@ -440,9 +440,9 @@ export function PersianRichTextEditor({
       <EditorContent editor={editor} />
 
       {/* Footer Info Bar */}
-      <div className="flex items-center justify-between border-t border-border bg-canvas/50 px-4 py-2 text-[11px] text-ink-soft">
-        <span>ذخیره‌سازی امن به‌صورت JSON ساختاریافته (بدون HTML ناامن)</span>
-        <span className="tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-canvas/50 px-4 py-2 text-[11px] text-ink-soft">
+        <span>ذخیره‌سازی امن به‌صورت JSON ساختاریافته</span>
+        <span className="tabular-nums font-medium text-ink-muted">
           زمان تقریبی مطالعه: {toPersianDigits(readingMinutes)} دقیقه
         </span>
       </div>
@@ -475,9 +475,9 @@ function ToolBtn({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 w-9 items-center justify-center border text-xs transition-colors disabled:opacity-40 sm:h-8 sm:w-8 ${
+      className={`flex h-9 w-9 items-center justify-center rounded-[4px] border text-xs transition-colors disabled:opacity-40 sm:h-8 sm:w-8 ${
         active
-          ? 'border-primary bg-primary text-ink-inverse'
+          ? 'border-primary bg-primary text-ink-inverse shadow-subtle'
           : 'border-transparent text-ink-muted hover:border-border hover:bg-surface hover:text-ink'
       }`}
     >

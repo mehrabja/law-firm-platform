@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   CheckCircle2,
   Eye,
@@ -45,6 +44,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsToolbar,
   ConfirmDialog,
   HINT_CLASS,
@@ -441,7 +441,8 @@ function StaticPagesTab({
               type="button"
               onClick={() => void openEditForm(row.id)}
               title={editable ? 'ویرایش صفحه' : 'مشاهده صفحه'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش ${row.title}` : `مشاهده ${row.title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
@@ -450,7 +451,8 @@ function StaticPagesTab({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف صفحه"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف ${row.title}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -464,25 +466,20 @@ function StaticPagesTab({
   if (viewMode === 'form') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-accent"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-              <span>بازگشت به فهرست صفحات ثابت</span>
-            </button>
-            <h2 className="mt-2 text-xl font-bold text-ink">
-              {form.id ? 'ویرایش صفحه سایت' : 'ایجاد صفحه ثابت جدید'}
-            </h2>
-          </div>
-          <StatusIndicator status={form.status} />
-        </div>
+        <CmsPageHeader
+          title={form.id ? 'ویرایش صفحه سایت' : 'ایجاد صفحه ثابت جدید'}
+          backAction={{
+            label: 'بازگشت به فهرست صفحات ثابت',
+            onClick: () => setViewMode('list'),
+          }}
+          statusBadge={<StatusIndicator status={form.status} />}
+        />
 
         {formError && (
-          <div role="alert" className="border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900">
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900"
+          >
             {formError}
           </div>
         )}
@@ -635,7 +632,7 @@ function StaticPagesTab({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePage('draft')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                     >
                       {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -648,7 +645,7 @@ function StaticPagesTab({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePage('in_review')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                     >
                       <Send className="h-3.5 w-3.5 text-accent" />
                       <span>ارسال برای بازبینی</span>
@@ -659,7 +656,7 @@ function StaticPagesTab({
                           type="button"
                           disabled={saving}
                           onClick={() => void savePage('published')}
-                          className="flex min-h-[42px] w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                          className="btn-luxe flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>تأیید و انتشار صفحه</span>
@@ -669,7 +666,7 @@ function StaticPagesTab({
                             type="button"
                             disabled={saving}
                             onClick={() => void savePage('archived')}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-2 border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle disabled:opacity-55"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs text-ink-muted transition-colors hover:bg-surface-subtle disabled:opacity-55"
                           >
                             <Archive className="h-3.5 w-3.5" />
                             <span>بایگانی صفحه</span>
@@ -724,6 +721,12 @@ function StaticPagesTab({
             ],
           },
         ]}
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+        }}
+        onRefresh={() => void loadPages()}
+        loading={loading}
         primaryAction={
           canCreate ? { label: 'صفحه ثابت جدید', onClick: openCreateForm } : undefined
         }
@@ -738,6 +741,46 @@ function StaticPagesTab({
         onRetry={() => void loadPages()}
         emptyTitle="صفحه ثابتی ثبت نشده است"
         emptyDescription="صفحات درباره ما، تماس با ما و صفحات معرفی موسسه در این بخش مدیریت می‌شوند."
+        emptyAction={canCreate ? { label: 'ایجاد صفحه ثابت', onClick: openCreateForm } : undefined}
+        renderMobileCard={(row) => {
+          const editable = canProfileEditEntity(profile, 'page', { status: row.status });
+          return (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-bold text-ink">{row.title}</p>
+                  <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
+                    /{row.slug}
+                  </p>
+                </div>
+                <StatusIndicator status={row.status} />
+              </div>
+              <p className="tabular-nums text-[11px] text-ink-soft">
+                آخرین ویرایش: {formatPersianDateTime(row.updated_at)}
+              </p>
+              <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => void openEditForm(row.id)}
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  <span>{editable ? 'ویرایش' : 'مشاهده'}</span>
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    aria-label={`حذف ${row.title}`}
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }}
       />
 
       <ConfirmDialog
@@ -1036,7 +1079,8 @@ function FaqsTab({
               disabled={idx <= 0 || reorderingId !== null}
               onClick={() => void moveFaqOrder(idx, -1)}
               title="انتقال به بالا"
-              className="flex h-6 w-6 items-center justify-center border border-border text-ink-soft hover:text-primary disabled:opacity-35"
+              aria-label="انتقال به بالا"
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-border text-ink-soft transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-35"
             >
               <ArrowUp className="h-3 w-3" />
             </button>
@@ -1045,7 +1089,8 @@ function FaqsTab({
               disabled={idx === rows.length - 1 || reorderingId !== null}
               onClick={() => void moveFaqOrder(idx, 1)}
               title="انتقال به پایین"
-              className="flex h-6 w-6 items-center justify-center border border-border text-ink-soft hover:text-primary disabled:opacity-35"
+              aria-label="انتقال به پایین"
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-border text-ink-soft transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-35"
             >
               <ArrowDown className="h-3 w-3" />
             </button>
@@ -1083,7 +1128,8 @@ function FaqsTab({
               type="button"
               onClick={() => startEdit(row)}
               title={editable ? 'ویرایش' : 'مشاهده'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش ${row.question}` : `مشاهده ${row.question}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
@@ -1092,7 +1138,8 @@ function FaqsTab({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف ${row.question}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -1112,7 +1159,10 @@ function FaqsTab({
           description="پرسش‌ها می‌توانند عمومی باشند یا به یک حوزه تخصصی خاص متصل شوند."
         >
           {formError && (
-            <div role="alert" className="mb-4 border border-red-900/25 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+            <div
+              role="alert"
+              className="mb-4 rounded-[var(--radius-sm)] border border-red-900/25 bg-red-50 px-3.5 py-2.5 text-xs text-red-900"
+            >
               {formError}
             </div>
           )}
@@ -1202,7 +1252,7 @@ function FaqsTab({
                   type="button"
                   disabled={saving}
                   onClick={() => void saveFaq('draft')}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border border-border-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>پیش‌نویس</span>
@@ -1211,7 +1261,7 @@ function FaqsTab({
                   type="button"
                   disabled={saving}
                   onClick={() => void saveFaq('in_review')}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border border-accent/50 bg-accent-soft/45 px-3 py-1.5 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                 >
                   <Send className="h-3.5 w-3.5 text-accent" />
                   <span>بازبینی</span>
@@ -1221,7 +1271,7 @@ function FaqsTab({
                     type="button"
                     disabled={saving}
                     onClick={() => void saveFaq('published')}
-                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 bg-primary px-4 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                    className="btn-luxe inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-1.5 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>تأیید و انتشار</span>
@@ -1231,7 +1281,7 @@ function FaqsTab({
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="w-full border border-border py-1.5 text-xs text-ink-muted hover:bg-surface-subtle"
+                    className="w-full rounded-[var(--radius-sm)] border border-border py-1.5 text-xs text-ink-muted transition-colors hover:bg-surface-subtle"
                   >
                     انصراف و ایجاد مورد جدید
                   </button>
@@ -1262,6 +1312,12 @@ function FaqsTab({
               ],
             },
           ]}
+          onResetFilters={() => {
+            setSearch('');
+            setStatusFilter('all');
+          }}
+          onRefresh={() => void loadFaqs()}
+          loading={loading}
         />
 
         <CmsDataTable
@@ -1273,6 +1329,69 @@ function FaqsTab({
           onRetry={() => void loadFaqs()}
           emptyTitle="پرسش متداولی یافت نشد"
           emptyDescription="اولین پرسش و پاسخ حقوقی را از فرم کنار ثبت کنید."
+          renderMobileCard={(row) => {
+            const idx = rows.findIndex((r) => r.id === row.id);
+            const editable = canProfileEditEntity(profile, 'faq', { status: row.status });
+            return (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink">{row.question}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-soft">
+                      {row.group_title}
+                      {row.practice_area_id ? ` · ${paMap.get(row.practice_area_id) ?? ''}` : ''}
+                    </p>
+                  </div>
+                  <StatusIndicator status={row.status} />
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                  <div className="flex items-center gap-1">
+                    <span className="text-[11px] tabular-nums text-ink-soft">
+                      ترتیب: {toPersianDigits(row.sort_order)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={idx <= 0 || reorderingId !== null}
+                      onClick={() => void moveFaqOrder(idx, -1)}
+                      aria-label="انتقال به بالا"
+                      className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-border text-ink-soft hover:text-primary disabled:opacity-35"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === rows.length - 1 || reorderingId !== null}
+                      onClick={() => void moveFaqOrder(idx, 1)}
+                      aria-label="انتقال به پایین"
+                      className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-border text-ink-soft hover:text-primary disabled:opacity-35"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(row)}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-border-strong px-2.5 text-xs font-medium text-ink"
+                    >
+                      {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      <span>{editable ? 'ویرایش' : 'مشاهده'}</span>
+                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(row)}
+                        aria-label={`حذف ${row.question}`}
+                        className="flex h-[34px] w-[34px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          }}
         />
       </div>
 
@@ -1599,7 +1718,8 @@ function TestimonialsTab({
               type="button"
               onClick={() => startEdit(row)}
               title={editable ? 'بررسی و ویرایش' : 'مشاهده'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش دیدگاه ${row.client_label}` : `مشاهده دیدگاه ${row.client_label}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
@@ -1608,7 +1728,8 @@ function TestimonialsTab({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف دیدگاه ${row.client_label}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -1627,7 +1748,10 @@ function TestimonialsTab({
           description="مطابق استانداردهای اخلاق حرفه‌ای وکالت، دیدگاه‌ها تنها پس از ثبت رضایت موکل و تأیید مدیر منتشر می‌شوند."
         >
           {formError && (
-            <div role="alert" className="mb-4 border border-red-900/25 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+            <div
+              role="alert"
+              className="mb-4 rounded-[var(--radius-sm)] border border-red-900/25 bg-red-50 px-3.5 py-2.5 text-xs text-red-900"
+            >
               {formError}
             </div>
           )}
@@ -1738,7 +1862,7 @@ function TestimonialsTab({
                   type="button"
                   disabled={saving}
                   onClick={() => void saveTestimonial('draft')}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border border-border-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>پیش‌نویس</span>
@@ -1747,7 +1871,7 @@ function TestimonialsTab({
                   type="button"
                   disabled={saving}
                   onClick={() => void saveTestimonial('in_review')}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border border-accent/50 bg-accent-soft/45 px-3 py-1.5 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                 >
                   <Send className="h-3.5 w-3.5 text-accent" />
                   <span>ارسال برای بازبینی</span>
@@ -1757,7 +1881,7 @@ function TestimonialsTab({
                     type="button"
                     disabled={saving}
                     onClick={() => void saveTestimonial('published')}
-                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 bg-primary px-4 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                    className="btn-luxe inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-1.5 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>تأیید رسمی و انتشار دیدگاه</span>
@@ -1767,7 +1891,7 @@ function TestimonialsTab({
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="w-full border border-border py-1.5 text-xs text-ink-muted hover:bg-surface-subtle"
+                    className="w-full rounded-[var(--radius-sm)] border border-border py-1.5 text-xs text-ink-muted transition-colors hover:bg-surface-subtle"
                   >
                     انصراف و ثبت دیدگاه جدید
                   </button>
@@ -1797,6 +1921,12 @@ function TestimonialsTab({
               ],
             },
           ]}
+          onResetFilters={() => {
+            setSearch('');
+            setStatusFilter('all');
+          }}
+          onRefresh={() => void loadTestimonials()}
+          loading={loading}
         />
 
         <CmsDataTable
@@ -1808,6 +1938,58 @@ function TestimonialsTab({
           onRetry={() => void loadTestimonials()}
           emptyTitle="دیدگاهی ثبت نشده است"
           emptyDescription="دیدگاه‌های موکلان پس از ثبت و تأیید مدیر در سایت نمایش داده می‌شوند."
+          renderMobileCard={(row) => {
+            const editable = canProfileEditEntity(profile, 'testimonial', {
+              status: row.status,
+              isApproved: row.is_approved,
+            });
+            return (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink">
+                      {row.client_label}
+                      {row.client_role ? (
+                        <span className="ms-1.5 text-xs font-normal text-ink-soft">
+                          ({row.client_role})
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-muted">{row.quote}</p>
+                  </div>
+                  <StatusIndicator status={row.status} />
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                  <span className={row.has_consent ? 'text-primary' : 'text-amber-800'}>
+                    {row.has_consent ? 'رضایت کتبی ثبت شده' : 'فاقد تأیید رضایت'}
+                  </span>
+                  <span className={row.is_approved ? 'text-primary' : 'text-ink-soft'}>
+                    {row.is_approved ? 'تأیید رسمی مدیر' : 'تأییدنشده'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(row)}
+                    className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    <span>{editable ? 'بررسی و ویرایش' : 'مشاهده'}</span>
+                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(row)}
+                      aria-label={`حذف دیدگاه ${row.client_label}`}
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          }}
         />
       </div>
 
@@ -1858,16 +2040,16 @@ export function PagesAndBlocksManager(props: PagesAndBlocksManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-5">
-        <h1 className="text-2xl font-bold text-ink">صفحات سایت و بخش‌های معرفی</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          مدیریت صفحات ثابت (درباره موسسه، تماس با ما)، پرسش‌های متداول و بررسی دیدگاه‌های موکلان.
-        </p>
+      <div className="space-y-4">
+        <CmsPageHeader
+          title="صفحات سایت و بخش‌های معرفی"
+          description="مدیریت صفحات ثابت (درباره موسسه، تماس با ما)، پرسش‌های متداول و بررسی دیدگاه‌های موکلان."
+        />
 
         <div
           role="tablist"
           aria-label="زیربخش‌های صفحات سایت"
-          className="mt-5 flex flex-wrap gap-1 border-b border-border"
+          className="inline-flex w-full flex-wrap gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface p-1.5 shadow-subtle sm:w-auto"
         >
           {tabs.map(({ id, label, Icon }) => {
             const selected = activeTab === id;
@@ -1878,10 +2060,10 @@ export function PagesAndBlocksManager(props: PagesAndBlocksManagerProps) {
                 type="button"
                 aria-selected={selected}
                 onClick={() => setActiveTab(id)}
-                className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3.5 py-2 text-xs font-medium transition-colors sm:flex-initial ${
                   selected
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-ink-muted hover:text-ink'
+                    ? 'bg-primary text-ink-inverse shadow-subtle'
+                    : 'text-ink-muted hover:bg-surface-subtle hover:text-ink'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
-  ArrowRight,
   CheckCircle2,
   Eye,
   HelpCircle,
@@ -37,6 +36,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -595,7 +595,8 @@ export function PracticeAreasManager({
               type="button"
               onClick={() => void openEditForm(row.id)}
               title={editable ? 'ویرایش حوزه تخصصی' : 'مشاهده حوزه تخصصی'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted transition-colors hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش ${row.title}` : `مشاهده ${row.title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? (
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -608,7 +609,8 @@ export function PracticeAreasManager({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف حوزه تخصصی"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 transition-colors hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف ${row.title}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -623,31 +625,26 @@ export function PracticeAreasManager({
   if (viewMode === 'form') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
-          <div>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-accent"
-            >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>بازگشت به فهرست حوزه‌های تخصصی</span>
-            </button>
-            <h1 className="mt-2 text-2xl font-bold text-ink">
-              {form.id ? 'ویرایش حوزه تخصصی' : 'ایجاد حوزه تخصصی جدید'}
-            </h1>
-          </div>
-          <StatusIndicator status={form.status} />
-        </div>
+        <CmsPageHeader
+          title={form.id ? 'ویرایش حوزه تخصصی' : 'ایجاد حوزه تخصصی جدید'}
+          backAction={{
+            label: 'بازگشت به فهرست حوزه‌های تخصصی',
+            onClick: () => setViewMode('list'),
+          }}
+          statusBadge={<StatusIndicator status={form.status} />}
+        />
 
         {isFormReadOnly && (
-          <div className="border border-accent/40 bg-accent-soft/40 px-4 py-3 text-xs leading-6 text-ink">
+          <div className="rounded-[var(--radius-md)] border border-accent/40 bg-accent-soft/40 px-4 py-3 text-xs leading-6 text-ink">
             این حوزه تخصصی در حالت فقط‌خواندنی نمایش داده می‌شود (ویرایش محتوای منتشرشده یا بایگانی‌شده تنها توسط مدیر سامانه مجاز است).
           </div>
         )}
 
         {formError && (
-          <div role="alert" className="border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900">
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900"
+          >
             {formError}
           </div>
         )}
@@ -917,7 +914,7 @@ export function PracticeAreasManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePracticeArea('draft')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                     >
                       {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -930,7 +927,7 @@ export function PracticeAreasManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePracticeArea('in_review')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                     >
                       <Send className="h-3.5 w-3.5 text-accent" />
                       <span>ارسال برای بازبینی</span>
@@ -941,7 +938,7 @@ export function PracticeAreasManager({
                           type="button"
                           disabled={saving}
                           onClick={() => void savePracticeArea('published')}
-                          className="flex min-h-[42px] w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                          className="btn-luxe flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>تأیید و انتشار</span>
@@ -951,7 +948,7 @@ export function PracticeAreasManager({
                             type="button"
                             disabled={saving}
                             onClick={() => void savePracticeArea('archived')}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-2 border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle disabled:opacity-55"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs text-ink-muted transition-colors hover:bg-surface-subtle disabled:opacity-55"
                           >
                             <Archive className="h-3.5 w-3.5" />
                             <span>بایگانی حوزه</span>
@@ -981,14 +978,14 @@ export function PracticeAreasManager({
                   <img
                     src={form.coverPreviewUrl}
                     alt={form.title || 'تصویر حوزه تخصصی'}
-                    className="aspect-[16/10] w-full border border-border object-cover"
+                    className="aspect-[16/10] w-full rounded-[var(--radius-sm)] border border-border object-cover"
                   />
                   {!isFormReadOnly && (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setMediaPickerOpen(true)}
-                        className="flex-1 border border-border-strong px-3 py-1.5 text-xs text-ink hover:bg-surface-subtle"
+                        className="flex-1 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
                       >
                         تغییر تصویر
                       </button>
@@ -1001,7 +998,7 @@ export function PracticeAreasManager({
                             coverPreviewUrl: null,
                           }))
                         }
-                        className="border border-border px-3 py-1.5 text-xs text-red-800 hover:bg-red-50"
+                        className="rounded-[var(--radius-sm)] border border-border px-3 py-1.5 text-xs text-red-800 transition-colors hover:bg-red-50"
                       >
                         حذف
                       </button>
@@ -1013,7 +1010,7 @@ export function PracticeAreasManager({
                   type="button"
                   disabled={isFormReadOnly}
                   onClick={() => setMediaPickerOpen(true)}
-                  className="flex w-full flex-col items-center justify-center gap-2 border border-dashed border-border-strong bg-canvas/40 py-7 text-xs text-ink-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-canvas/40 py-7 text-xs text-ink-muted transition-colors hover:border-primary hover:bg-surface-subtle/40 hover:text-primary disabled:opacity-50"
                 >
                   <ImageIcon className="h-5 w-5" aria-hidden="true" />
                   <span>انتخاب تصویر از کتابخانه رسانه</span>
@@ -1028,7 +1025,7 @@ export function PracticeAreasManager({
                   {lawyers.length === 0 ? (
                     <p className={HINT_CLASS}>هنوز وکیلی ثبت نشده است.</p>
                   ) : (
-                    <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto border border-border bg-canvas/30 p-2.5">
+                    <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-canvas/30 p-2.5">
                       {lawyers.map((law) => {
                         const checked = form.selectedLawyerIds.includes(law.id);
                         return (
@@ -1063,7 +1060,7 @@ export function PracticeAreasManager({
                   {articles.length === 0 ? (
                     <p className={HINT_CLASS}>هنوز مقاله‌ای ثبت نشده است.</p>
                   ) : (
-                    <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto border border-border bg-canvas/30 p-2.5">
+                    <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-canvas/30 p-2.5">
                       {articles.map((art) => {
                         const checked = form.selectedArticleIds.includes(art.id);
                         return (
@@ -1110,7 +1107,7 @@ export function PracticeAreasManager({
                         {form.relatedFaqs.map((faq) => (
                           <li
                             key={faq.id}
-                            className="border border-border bg-canvas/40 px-2.5 py-2 text-[11px] text-ink-muted"
+                            className="rounded-[var(--radius-sm)] border border-border bg-canvas/40 px-2.5 py-2 text-[11px] text-ink-muted"
                           >
                             {faq.question}
                           </li>
@@ -1145,20 +1142,20 @@ export function PracticeAreasManager({
   // ---------------- LIST VIEW ----------------
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-2 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">حوزه‌های تخصصی</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            تعریف خدمات حقوقی، چیدمان معرفی، اتصال وکلا و مقالات مرتبط در هر حوزه تخصصی.
-          </p>
-        </div>
-        {loadingRecord && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-primary">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            در حال بارگذاری اطلاعات...
-          </span>
-        )}
-      </div>
+      <CmsPageHeader
+        title="حوزه‌های تخصصی"
+        description="تعریف خدمات حقوقی، چیدمان معرفی، اتصال وکلا و مقالات مرتبط در هر حوزه تخصصی."
+        count={totalItems}
+        countLabel="حوزه"
+        actions={
+          loadingRecord ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              در حال بارگذاری اطلاعات...
+            </span>
+          ) : undefined
+        }
+      />
 
       <CmsToolbar
         searchValue={search}
@@ -1184,6 +1181,13 @@ export function PracticeAreasManager({
             ],
           },
         ]}
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setPage(1);
+        }}
+        onRefresh={() => void loadPracticeAreas()}
+        loading={loading}
         primaryAction={
           canCreate ? { label: 'حوزه تخصصی جدید', onClick: openCreateForm } : undefined
         }
@@ -1198,6 +1202,54 @@ export function PracticeAreasManager({
         onRetry={() => void loadPracticeAreas()}
         emptyTitle="حوزه تخصصی یافت نشد"
         emptyDescription="هنوز حوزه‌ای با فیلترهای فعلی ثبت نشده است."
+        emptyAction={canCreate ? { label: 'ثبت اولین حوزه تخصصی', onClick: openCreateForm } : undefined}
+        renderMobileCard={(row) => {
+          const editable = canProfileEditEntity(profile, 'practice_area', {
+            status: row.status,
+          });
+          return (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-[var(--radius-sm)] border border-border bg-canvas px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-soft">
+                      #{toPersianDigits(row.display_order)}
+                    </span>
+                    <p className="truncate font-bold text-ink">{row.title}</p>
+                  </div>
+                  <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
+                    /{row.slug}
+                    {row.english_subtitle ? ` · ${row.english_subtitle}` : ''}
+                  </p>
+                </div>
+                <StatusIndicator status={row.status} />
+              </div>
+              <p className="tabular-nums text-[11px] text-ink-soft">
+                آخرین ویرایش: {formatPersianDateTime(row.updated_at)}
+              </p>
+              <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => void openEditForm(row.id)}
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  <span>{editable ? 'ویرایش' : 'مشاهده'}</span>
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    aria-label={`حذف ${row.title}`}
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }}
       />
 
       <CmsPagination

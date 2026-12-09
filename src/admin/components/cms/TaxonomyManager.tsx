@@ -15,6 +15,8 @@ import {
 import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
+  CmsFormSection,
+  CmsPageHeader,
   CmsToolbar,
   ConfirmDialog,
   INPUT_CLASS,
@@ -296,7 +298,8 @@ export function TaxonomyManager({
                 setSortOrder(row.sort_order);
                 setDescription(row.description ?? '');
               }}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              aria-label={`ویرایش ${row.name}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -305,7 +308,8 @@ export function TaxonomyManager({
             <button
               type="button"
               onClick={() => setDeleteTarget({ id: row.id, name: row.name })}
-              className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:bg-red-50"
+              aria-label={`حذف ${row.name}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -353,7 +357,7 @@ export function TaxonomyManager({
                 setName(row.name);
                 setSlug(row.slug);
               }}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -362,7 +366,7 @@ export function TaxonomyManager({
             <button
               type="button"
               onClick={() => setDeleteTarget({ id: row.id, name: row.name })}
-              className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:bg-red-50"
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -374,47 +378,49 @@ export function TaxonomyManager({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-5">
-        <h1 className="text-2xl font-bold text-ink">
-          {isCategories ? 'مدیریت دسته‌بندی‌ها' : 'مدیریت برچسب‌ها'}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {isCategories
+      <CmsPageHeader
+        title={isCategories ? 'مدیریت دسته‌بندی‌ها' : 'مدیریت برچسب‌ها'}
+        description={
+          isCategories
             ? 'سازمان‌دهی موضوعی مقالات حقوقی، مطالب وبلاگ و ویدئوهای آموزشی.'
-            : 'تعریف برچسب‌های مشترک برای پیوند و جستجوی دقیق محتوای حقوقی.'}
-        </p>
-      </div>
+            : 'تعریف برچسب‌های مشترک برای پیوند و جستجوی دقیق محتوای حقوقی.'
+        }
+        count={isCategories ? categories.length : tags.length}
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {canWrite && (
-          <form
-            onSubmit={handleSubmit}
-            className="h-fit border border-border bg-surface p-5 xl:col-span-4"
-          >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-sm font-semibold text-ink">
-                {editingId
+          <div className="xl:col-span-4">
+            <CmsFormSection
+              title={
+                editingId
                   ? `ویرایش ${isCategories ? 'دسته‌بندی' : 'برچسب'}`
-                  : `افزودن ${isCategories ? 'دسته‌بندی' : 'برچسب'} جدید`}
-              </h2>
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="text-xs text-ink-soft hover:text-ink"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+                  : `افزودن ${isCategories ? 'دسته‌بندی' : 'برچسب'} جدید`
+              }
+            >
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {editingId && (
+                  <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-accent/35 bg-accent-soft/45 px-3 py-2 text-xs text-ink">
+                    <span>در حال ویرایش مورد انتخاب‌شده</span>
+                    <button
+                      type="button"
+                      onClick={resetForm}
+                      className="inline-flex items-center gap-1 font-medium text-ink-muted hover:text-ink"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>انصراف</span>
+                    </button>
+                  </div>
+                )}
 
-            {formError && (
-              <div role="alert" className="mt-3 border border-red-900/25 bg-red-50 px-3 py-2 text-xs text-red-900">
-                {formError}
-              </div>
-            )}
-
-            <div className="mt-4 space-y-3.5">
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-[var(--radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+                  >
+                    {formError}
+                  </div>
+                )}
               <div>
                 <label htmlFor="tax-name" className={LABEL_CLASS}>
                   نام *
@@ -497,13 +503,14 @@ export function TaxonomyManager({
               <button
                 type="submit"
                 disabled={saving}
-                className="flex min-h-[40px] w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                className="btn-luxe flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 <span>{editingId ? 'ذخیره تغییرات' : 'ثبت در پایگاه داده'}</span>
               </button>
-            </div>
-          </form>
+              </form>
+            </CmsFormSection>
+          </div>
         )}
 
         <div className={canWrite ? 'space-y-4 xl:col-span-8' : 'space-y-4 xl:col-span-12'}>
@@ -511,6 +518,7 @@ export function TaxonomyManager({
             searchValue={search}
             searchPlaceholder={isCategories ? 'جستجو در دسته‌بندی‌ها...' : 'جستجو در برچسب‌ها...'}
             onSearchChange={setSearch}
+            onResetFilters={search ? () => setSearch('') : undefined}
             onRefresh={() => void loadData()}
             loading={loading}
           />
@@ -524,6 +532,52 @@ export function TaxonomyManager({
               emptyTitle="دسته‌بندی ثبت نشده است"
               emptyDescription="از فرم کنار صفحه اولین دسته‌بندی موضوعی را ایجاد کنید."
               onRetry={() => void loadData()}
+              renderMobileCard={(row) => (
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">{row.name}</p>
+                      <p dir="ltr" className="text-right text-[11px] text-ink-soft">
+                        {row.slug}
+                      </p>
+                    </div>
+                    <span className="text-xs text-ink-muted">{SCOPE_LABELS[row.scope]}</span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-2.5">
+                    <span className="text-[11px] tabular-nums text-ink-soft">
+                      ترتیب: {toPersianDigits(row.sort_order)}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(row.id);
+                            setName(row.name);
+                            setSlug(row.slug);
+                            setScope(row.scope);
+                            setSortOrder(row.sort_order);
+                            setDescription(row.description ?? '');
+                          }}
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-border px-2.5 text-xs text-ink hover:bg-surface-subtle"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>ویرایش</span>
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ id: row.id, name: row.name })}
+                          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             />
           ) : (
             <CmsDataTable
@@ -534,6 +588,46 @@ export function TaxonomyManager({
               emptyTitle="برچسبی ثبت نشده است"
               emptyDescription="از فرم کنار صفحه اولین برچسب را ایجاد کنید."
               onRetry={() => void loadData()}
+              renderMobileCard={(row) => (
+                <div className="space-y-2.5">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">{row.name}</p>
+                    <p dir="ltr" className="text-right text-[11px] text-ink-soft">
+                      {row.slug}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-2.5">
+                    <span className="text-[11px] tabular-nums text-ink-soft">
+                      {formatPersianDateTime(row.updated_at)}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(row.id);
+                            setName(row.name);
+                            setSlug(row.slug);
+                          }}
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-border px-2.5 text-xs text-ink hover:bg-surface-subtle"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>ویرایش</span>
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ id: row.id, name: row.name })}
+                          className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             />
           )}
         </div>

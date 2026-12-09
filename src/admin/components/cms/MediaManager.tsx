@@ -31,6 +31,7 @@ import {
 } from '../../cmsUtils';
 import type { AdminUserProfile } from '../../types';
 import {
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -357,54 +358,53 @@ export function MediaManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">کتابخانه رسانه و اسناد</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            بارگذاری، انتخاب، ویرایش متن جایگزین (Alt) و مدیریت فایل‌ها در Supabase Storage.
-          </p>
-        </div>
-
-        <div className="flex items-center border border-border bg-surface p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveBucket('public-media');
-              setPage(1);
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeBucket === 'public-media'
-                ? 'bg-primary text-ink-inverse'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>رسانه‌های عمومی</span>
-          </button>
-
-          {canAccessPrivate && (
+      <CmsPageHeader
+        title="کتابخانه رسانه و اسناد"
+        description="بارگذاری، انتخاب، ویرایش متن جایگزین (Alt) و مدیریت فایل‌ها در Supabase Storage."
+        count={totalItems}
+        countLabel="فایل"
+        actions={
+          <div className="flex items-center rounded-[var(--radius-sm)] border border-border bg-surface p-1 shadow-subtle">
             <button
               type="button"
               onClick={() => {
-                setActiveBucket('private-documents');
+                setActiveBucket('public-media');
                 setPage(1);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
-                activeBucket === 'private-documents'
-                  ? 'bg-primary text-ink-inverse'
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeBucket === 'public-media'
+                  ? 'bg-primary text-ink-inverse shadow-subtle'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>اسناد خصوصی</span>
+              <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>رسانه‌های عمومی</span>
             </button>
-          )}
-        </div>
-      </div>
+
+            {canAccessPrivate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveBucket('private-documents');
+                  setPage(1);
+                }}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                  activeBucket === 'private-documents'
+                    ? 'bg-primary text-ink-inverse shadow-subtle'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>اسناد خصوصی</span>
+              </button>
+            )}
+          </div>
+        }
+      />
 
       {/* Upload Box */}
       {canUpload && (
-        <section className="border border-border bg-surface p-5">
+        <section className="admin-card-surface border border-border bg-surface p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
             <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -451,7 +451,7 @@ export function MediaManager({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 bg-primary px-5 py-2 text-xs font-medium text-ink-inverse transition-colors hover:bg-primary-hover disabled:opacity-55 lg:w-auto"
+                className="btn-luxe inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-5 py-2 text-xs font-semibold text-ink-inverse transition-colors hover:bg-primary-hover disabled:opacity-55 lg:w-auto"
               >
                 {uploading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -477,7 +477,7 @@ export function MediaManager({
 
           {uploadProgress > 0 && (
             <div className="mt-3">
-              <div className="h-1.5 w-full overflow-hidden bg-surface-subtle">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
                 <div
                   className="h-full bg-primary transition-all duration-200"
                   style={{ width: `${uploadProgress}%` }}
@@ -490,7 +490,7 @@ export function MediaManager({
           )}
 
           {uploadError && (
-            <div role="alert" className="mt-3 border border-red-900/25 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+            <div role="alert" className="mt-3 rounded-[var(--radius-sm)] border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
               {uploadError}
             </div>
           )}
@@ -504,27 +504,37 @@ export function MediaManager({
           setPage(1);
         }}
         searchPlaceholder="جستجو بر اساس نام فایل یا متن جایگزین..."
+        onResetFilters={search ? () => { setSearch(''); setPage(1); } : undefined}
+        onRefresh={() => void loadMedia()}
+        loading={loading}
       />
 
       {error ? (
-        <div className="border border-red-900/25 bg-surface px-6 py-10 text-center">
+        <div className="rounded-[var(--radius-md)] border border-red-200 bg-surface px-6 py-10 text-center">
           <p className="text-sm font-medium text-red-900">{error}</p>
           <button
             type="button"
             onClick={() => void loadMedia()}
-            className="mt-4 border border-border-strong px-4 py-2 text-xs text-ink hover:bg-surface-subtle"
+            className="mt-4 rounded-[var(--radius-sm)] border border-border-strong px-4 py-2 text-xs text-ink hover:bg-surface-subtle"
           >
             تلاش مجدد
           </button>
         </div>
       ) : loading ? (
-        <div className="flex items-center justify-center gap-2 border border-border bg-surface py-16 text-sm text-ink-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          <span>در حال دریافت فایل‌های رسانه...</span>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="admin-card-surface overflow-hidden border border-border bg-surface">
+              <div className="admin-skeleton aspect-[16/10] w-full" />
+              <div className="space-y-2 p-3.5">
+                <div className="admin-skeleton h-3.5 w-3/4 rounded-[3px]" />
+                <div className="admin-skeleton h-2.5 w-1/2 rounded-[3px]" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : rows.length === 0 ? (
-        <div className="border border-border bg-surface px-6 py-16 text-center">
-          <p className="text-sm font-medium text-ink">فایلی در این بخش یافت نشد</p>
+        <div className="rounded-[var(--radius-md)] border border-border bg-surface px-6 py-16 text-center shadow-subtle">
+          <p className="text-sm font-semibold text-ink">فایلی در این بخش یافت نشد</p>
           <p className="mt-1 text-xs text-ink-soft">
             {activeBucket === 'public-media'
               ? 'اولین تصویر را از کادر بالا بارگذاری کنید تا در مقالات، وبلاگ و پروفایل وکلا قابل انتخاب باشد.'
@@ -542,7 +552,7 @@ export function MediaManager({
             return (
               <article
                 key={item.id}
-                className="flex flex-col border border-border bg-surface"
+                className="group admin-card-surface admin-card-interactive flex flex-col overflow-hidden border border-border bg-surface"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-canvas">
                   {activeBucket === 'public-media' && isImage ? (
@@ -550,7 +560,7 @@ export function MediaManager({
                       src={getPublicUrl(item.storage_path)}
                       alt={item.alt_text || item.file_name}
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-ink-muted">
@@ -589,7 +599,7 @@ export function MediaManager({
                       <button
                         type="button"
                         onClick={() => void handleCopyPublicUrl(item)}
-                        className="inline-flex flex-1 items-center justify-center gap-1 border border-border px-2 py-1.5 text-[11px] text-ink hover:bg-surface-subtle"
+                        className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-border px-2 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-subtle"
                       >
                         {copiedId === item.id ? (
                           <Check className="h-3.5 w-3.5 text-primary" />
@@ -603,7 +613,7 @@ export function MediaManager({
                         type="button"
                         disabled={signedUrlLoadingId === item.id}
                         onClick={() => void handleOpenPrivateSignedUrl(item)}
-                        className="inline-flex flex-1 items-center justify-center gap-1 border border-border px-2 py-1.5 text-[11px] text-ink hover:bg-surface-subtle disabled:opacity-50"
+                        className="inline-flex min-h-[32px] flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-border px-2 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
                       >
                         {signedUrlLoadingId === item.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -619,7 +629,7 @@ export function MediaManager({
                         type="button"
                         onClick={() => openEditModal(item)}
                         title="ویرایش مشخصات"
-                        className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+                        className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -630,7 +640,7 @@ export function MediaManager({
                         type="button"
                         onClick={() => setDeleteTarget(item)}
                         title="حذف فایل"
-                        className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:border-red-900/40 hover:bg-red-50"
+                        className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:border-red-300 hover:bg-red-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -656,21 +666,21 @@ export function MediaManager({
           <div
             aria-hidden="true"
             onClick={() => setEditingItem(null)}
-            className="fixed inset-0 bg-ink/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-surface-deep/60 backdrop-blur-xs"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="ویرایش مشخصات فایل"
-            className="relative z-10 w-full max-w-md border border-border bg-surface p-6 shadow-elevated"
+            className="admin-modal-enter relative z-10 w-full max-w-md rounded-[var(--radius-md)] border border-border bg-surface p-6 shadow-elevated"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-base font-bold text-ink">ویرایش مشخصات فایل</h2>
+              <h2 className="font-display text-base font-bold text-ink">ویرایش مشخصات فایل</h2>
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
                 aria-label="بستن"
-                className="text-ink-soft hover:text-ink"
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-ink-soft hover:bg-surface-subtle hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -700,11 +710,11 @@ export function MediaManager({
                   className={`mt-1.5 ${INPUT_CLASS}`}
                 />
               </div>
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle"
+                  className="rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle"
                 >
                   انصراف
                 </button>
@@ -712,7 +722,7 @@ export function MediaManager({
                   type="button"
                   disabled={savingEdit}
                   onClick={() => void handleSaveMetadata()}
-                  className="inline-flex items-center gap-1.5 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                  className="btn-luxe inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
                 >
                   {savingEdit ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

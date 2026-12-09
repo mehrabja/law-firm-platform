@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
-  ArrowRight,
   BadgeCheck,
   CheckCircle2,
   Eye,
@@ -42,6 +41,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -610,7 +610,8 @@ export function LawyersManager({
               type="button"
               onClick={() => void openEditForm(row.id)}
               title={editable ? 'ویرایش پروفایل' : 'مشاهده پروفایل'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted transition-colors hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش ${row.full_name}` : `مشاهده ${row.full_name}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? (
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -623,7 +624,8 @@ export function LawyersManager({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف پروفایل"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 transition-colors hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف ${row.full_name}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -638,31 +640,26 @@ export function LawyersManager({
   if (viewMode === 'form') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
-          <div>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-accent"
-            >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>بازگشت به فهرست وکلا</span>
-            </button>
-            <h1 className="mt-2 text-2xl font-bold text-ink">
-              {form.id ? 'ویرایش پروفایل وکیل' : 'ایجاد پروفایل وکیل جدید'}
-            </h1>
-          </div>
-          <StatusIndicator status={form.status} />
-        </div>
+        <CmsPageHeader
+          title={form.id ? 'ویرایش پروفایل وکیل' : 'ایجاد پروفایل وکیل جدید'}
+          backAction={{
+            label: 'بازگشت به فهرست وکلا',
+            onClick: () => setViewMode('list'),
+          }}
+          statusBadge={<StatusIndicator status={form.status} />}
+        />
 
         {isFormReadOnly && (
-          <div className="border border-accent/40 bg-accent-soft/40 px-4 py-3 text-xs leading-6 text-ink">
+          <div className="rounded-[var(--radius-md)] border border-accent/40 bg-accent-soft/40 px-4 py-3 text-xs leading-6 text-ink">
             این پروفایل در حالت فقط‌خواندنی نمایش داده می‌شود (ویرایش پروفایل‌های منتشرشده یا پروفایل دیگر وکلا تنها توسط مدیر سامانه مجاز است).
           </div>
         )}
 
         {formError && (
-          <div role="alert" className="border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900">
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900"
+          >
             {formError}
           </div>
         )}
@@ -971,7 +968,7 @@ export function LawyersManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void saveLawyer('draft')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                     >
                       {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -984,7 +981,7 @@ export function LawyersManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void saveLawyer('in_review')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                     >
                       <Send className="h-3.5 w-3.5 text-accent" />
                       <span>ارسال برای بازبینی</span>
@@ -995,7 +992,7 @@ export function LawyersManager({
                           type="button"
                           disabled={saving}
                           onClick={() => void saveLawyer('published')}
-                          className="flex min-h-[42px] w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                          className="btn-luxe flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>تأیید و انتشار پروفایل</span>
@@ -1005,7 +1002,7 @@ export function LawyersManager({
                             type="button"
                             disabled={saving}
                             onClick={() => void saveLawyer('archived')}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-2 border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle disabled:opacity-55"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs text-ink-muted transition-colors hover:bg-surface-subtle disabled:opacity-55"
                           >
                             <Archive className="h-3.5 w-3.5" />
                             <span>بایگانی پروفایل</span>
@@ -1062,14 +1059,14 @@ export function LawyersManager({
                   <img
                     src={form.portraitPreviewUrl}
                     alt={form.fullName || 'تصویر وکیل'}
-                    className="aspect-[4/5] w-full border border-border object-cover"
+                    className="aspect-[4/5] w-full rounded-[var(--radius-sm)] border border-border object-cover"
                   />
                   {!isFormReadOnly && (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setMediaPickerMode({ kind: 'portrait' })}
-                        className="flex-1 border border-border-strong px-3 py-1.5 text-xs text-ink hover:bg-surface-subtle"
+                        className="flex-1 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
                       >
                         تغییر پرتره
                       </button>
@@ -1082,7 +1079,7 @@ export function LawyersManager({
                             portraitPreviewUrl: null,
                           }))
                         }
-                        className="border border-border px-3 py-1.5 text-xs text-red-800 hover:bg-red-50"
+                        className="rounded-[var(--radius-sm)] border border-border px-3 py-1.5 text-xs text-red-800 transition-colors hover:bg-red-50"
                       >
                         حذف
                       </button>
@@ -1094,7 +1091,7 @@ export function LawyersManager({
                   type="button"
                   disabled={isFormReadOnly}
                   onClick={() => setMediaPickerMode({ kind: 'portrait' })}
-                  className="flex w-full flex-col items-center justify-center gap-2 border border-dashed border-border-strong bg-canvas/40 py-8 text-xs text-ink-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-canvas/40 py-8 text-xs text-ink-muted transition-colors hover:border-primary hover:bg-surface-subtle/40 hover:text-primary disabled:opacity-50"
                 >
                   <UserRound className="h-6 w-6" aria-hidden="true" />
                   <span>انتخاب یا بارگذاری پرتره وکیل</span>
@@ -1106,7 +1103,7 @@ export function LawyersManager({
               {practiceAreas.length === 0 ? (
                 <p className={HINT_CLASS}>هنوز حوزه تخصصی ثبت نشده است.</p>
               ) : (
-                <div className="max-h-48 space-y-1.5 overflow-y-auto border border-border bg-canvas/30 p-2.5">
+                <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-canvas/30 p-2.5">
                   {practiceAreas.map((pa) => {
                     const checked = form.selectedPracticeAreaIds.includes(pa.id);
                     return (
@@ -1170,22 +1167,24 @@ export function LawyersManager({
   // ---------------- LIST VIEW ----------------
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-2 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">وکلا و تیم حقوقی</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {profile.role === 'lawyer'
-              ? 'مشاهده و تکمیل پروفایل حرفه‌ای متصل به حساب شما.'
-              : 'مدیریت پروفایل وکلا، سوابق تحصیلی، حوزه‌های تخصصی و تأیید رسمی مدارک.'}
-          </p>
-        </div>
-        {loadingRecord && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-primary">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            در حال بارگذاری پروفایل...
-          </span>
-        )}
-      </div>
+      <CmsPageHeader
+        title="وکلا و تیم حقوقی"
+        description={
+          profile.role === 'lawyer'
+            ? 'مشاهده و تکمیل پروفایل حرفه‌ای متصل به حساب شما.'
+            : 'مدیریت پروفایل وکلا، سوابق تحصیلی، حوزه‌های تخصصی و تأیید رسمی مدارک.'
+        }
+        count={totalItems}
+        countLabel="وکیل"
+        actions={
+          loadingRecord ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-primary">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              در حال بارگذاری پروفایل...
+            </span>
+          ) : undefined
+        }
+      />
 
       <CmsToolbar
         searchValue={search}
@@ -1211,6 +1210,13 @@ export function LawyersManager({
             ],
           },
         ]}
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setPage(1);
+        }}
+        onRefresh={() => void loadLawyers()}
+        loading={loading}
         primaryAction={
           canCreate ? { label: 'پروفایل وکیل جدید', onClick: openCreateForm } : undefined
         }
@@ -1229,6 +1235,57 @@ export function LawyersManager({
             ? 'هنوز پروفایل وکیلی به حساب کاربری شما متصل نشده است.'
             : 'هنوز پروفایل وکیلی با فیلترهای فعلی ثبت نشده است.'
         }
+        emptyAction={canCreate ? { label: 'ایجاد اولین پروفایل وکیل', onClick: openCreateForm } : undefined}
+        renderMobileCard={(row) => {
+          const editable = canProfileEditEntity(profile, 'lawyer', {
+            status: row.status,
+            profileId: row.profile_id,
+          });
+          return (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate font-bold text-ink">{row.full_name}</p>
+                    {row.verified_credentials && (
+                      <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    {row.role_title || 'وکیل پایه یک دادگستری'}
+                  </p>
+                </div>
+                <StatusIndicator status={row.status} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                <span>{row.verified_credentials ? 'تأیید رسمی مدیر' : 'در انتظار تأیید'}</span>
+                <span className="tabular-nums text-[11px] text-ink-soft">
+                  {formatPersianDateTime(row.updated_at)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => void openEditForm(row.id)}
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  <span>{editable ? 'ویرایش' : 'مشاهده'}</span>
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    aria-label={`حذف ${row.full_name}`}
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }}
       />
 
       <CmsPagination

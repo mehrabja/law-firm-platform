@@ -483,6 +483,116 @@
   animation: 260ms var(--ease-editorial) both vt-fade-in;
 }
 
+/* =========================================================================
+   Enterprise Admin Workspace ([data-admin-shell]) — Scoped Motion & Surfaces
+   ========================================================================= */
+@keyframes admin-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes admin-slide-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes admin-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+[data-admin-shell] .admin-enter {
+  animation: admin-fade-up 260ms var(--ease-editorial) both;
+}
+
+[data-admin-shell] .admin-popover-enter {
+  animation: admin-scale-in 180ms var(--ease-editorial) both;
+  transform-origin: top left;
+}
+
+[dir="rtl"] [data-admin-shell] .admin-popover-enter {
+  transform-origin: top right;
+}
+
+[data-admin-shell] .admin-modal-enter {
+  animation: admin-scale-in 220ms var(--ease-editorial) both;
+}
+
+[data-admin-shell] .admin-toast-enter {
+  animation: admin-slide-in-start 260ms var(--ease-editorial) both;
+}
+
+[data-admin-shell] .admin-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(225, 217, 202, 0.42) 25%,
+    rgba(241, 236, 226, 0.85) 50%,
+    rgba(225, 217, 202, 0.42) 75%
+  );
+  background-size: 200% 100%;
+  animation: admin-shimmer 1.6s ease-in-out infinite;
+}
+
+[data-admin-shell] .admin-card-surface {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+  transition:
+    box-shadow 220ms var(--ease-editorial),
+    border-color 220ms var(--ease-editorial),
+    transform 220ms var(--ease-editorial);
+}
+
+[data-admin-shell] .admin-card-interactive:hover {
+  box-shadow: var(--shadow-card);
+  border-color: rgba(142, 103, 49, 0.38);
+  transform: translateY(-1px);
+}
+
+[data-admin-shell] .admin-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(213, 180, 115, 0.25) transparent;
+}
+
+[data-admin-shell] .admin-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+[data-admin-shell] .admin-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(213, 180, 115, 0.24);
+  border-radius: 9999px;
+}
+
+[data-admin-shell] .admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(213, 180, 115, 0.44);
+}
+
 /* Respect prefers-reduced-motion globally */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -497,6 +607,14 @@
   .spotlight-card::before,
   .btn-luxe::after {
     display: none;
+  }
+
+  [data-admin-shell] .admin-enter,
+  [data-admin-shell] .admin-popover-enter,
+  [data-admin-shell] .admin-modal-enter,
+  [data-admin-shell] .admin-toast-enter,
+  [data-admin-shell] .admin-skeleton {
+    animation: none !important;
   }
 
   ::view-transition-group(*),

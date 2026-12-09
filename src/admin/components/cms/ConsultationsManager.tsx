@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   Loader2,
   Mail,
@@ -25,6 +24,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -409,7 +409,7 @@ export function ConsultationsManager({
           <button
             type="button"
             onClick={() => openDetail(row)}
-            className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-subtle"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
           >
             <span>بررسی و پیگیری</span>
           </button>
@@ -417,7 +417,7 @@ export function ConsultationsManager({
             <button
               type="button"
               onClick={() => setDeleteTarget(row)}
-              className="inline-flex items-center border border-border bg-surface p-1.5 text-red-700 hover:bg-red-50"
+              className="inline-flex items-center rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-red-700 hover:bg-red-50"
               aria-label={`حذف درخواست ${row.full_name}`}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -435,28 +435,15 @@ export function ConsultationsManager({
 
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="inline-flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
-            >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>بازگشت به فهرست درخواست‌ها</span>
-            </button>
-            <div>
-              <h2 className="text-base font-bold text-ink">
-                پرونده درخواست مشاوره: {selected.full_name}
-              </h2>
-              <p className="text-xs text-ink-muted">
-                ثبت‌شده در {formatPersianDateTime(selected.created_at)}
-              </p>
-            </div>
-          </div>
-
-          <StatusIndicator status={selected.status} />
-        </div>
+        <CmsPageHeader
+          title={`پرونده مشاوره: ${selected.full_name}`}
+          description={`ثبت‌شده در ${formatPersianDateTime(selected.created_at)}`}
+          backAction={{
+            label: 'بازگشت به فهرست درخواست‌ها',
+            onClick: () => setSelected(null),
+          }}
+          statusBadge={<StatusIndicator status={selected.status} />}
+        />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: Submitted Visitor Details */}
@@ -467,12 +454,12 @@ export function ConsultationsManager({
             >
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="border border-border bg-canvas/50 p-3.5">
+                  <div className="rounded-[var(--radius-sm)] border border-border bg-canvas/50 p-3.5">
                     <p className="text-[11px] text-ink-muted">نام و نام خانوادگی</p>
                     <p className="mt-1 text-sm font-semibold text-ink">{selected.full_name}</p>
                   </div>
 
-                  <div className="border border-border bg-canvas/50 p-3.5">
+                  <div className="rounded-[var(--radius-sm)] border border-border bg-canvas/50 p-3.5">
                     <p className="text-[11px] text-ink-muted">شماره تماس استانداردشده</p>
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <a
@@ -485,7 +472,7 @@ export function ConsultationsManager({
                     </div>
                   </div>
 
-                  <div className="border border-border bg-canvas/50 p-3.5">
+                  <div className="rounded-[var(--radius-sm)] border border-border bg-canvas/50 p-3.5">
                     <p className="text-[11px] text-ink-muted">نشانی ایمیل</p>
                     {selected.email ? (
                       <a
@@ -500,7 +487,7 @@ export function ConsultationsManager({
                     )}
                   </div>
 
-                  <div className="border border-border bg-canvas/50 p-3.5">
+                  <div className="rounded-[var(--radius-sm)] border border-border bg-canvas/50 p-3.5">
                     <p className="text-[11px] text-ink-muted">حوزه تخصصی و روش تماس</p>
                     <p className="mt-1 text-xs font-semibold text-ink">
                       {selected.practice_area_slug
@@ -525,12 +512,12 @@ export function ConsultationsManager({
 
                 <div>
                   <p className="text-xs font-semibold text-ink">خلاصه شرح موضوع</p>
-                  <div className="mt-2 whitespace-pre-wrap border border-border bg-canvas p-4 text-sm leading-8 text-ink-secondary">
+                  <div className="mt-2 whitespace-pre-wrap rounded-[var(--radius-sm)] border border-border bg-canvas p-4 text-sm leading-8 text-ink-secondary">
                     {selected.summary}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
+                <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
                   <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     {selected.privacy_consent
@@ -626,7 +613,7 @@ export function ConsultationsManager({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveTriage()}
-                    className="inline-flex items-center gap-1.5 bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary/90 disabled:opacity-60"
+                    className="btn-luxe inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary-hover disabled:opacity-60"
                   >
                     {saving ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -641,7 +628,7 @@ export function ConsultationsManager({
                       type="button"
                       disabled={saving}
                       onClick={() => setEditStatus('contacted')}
-                      className="inline-flex items-center gap-1 border border-border bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-subtle"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-subtle"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                       <span>علامت «تماس گرفته شده»</span>
@@ -659,17 +646,19 @@ export function ConsultationsManager({
   // ========================== LIST WORKSPACE ==========================
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-bold text-ink">مدیریت درخواست‌های مشاوره حقوقی</h2>
-        <p className="text-xs text-ink-muted">
-          {isAdmin
+      <CmsPageHeader
+        title="مدیریت درخواست‌های مشاوره حقوقی"
+        description={
+          isAdmin
             ? 'مشاهده، بررسی تعارض منافع، ارجاع به وکیل مسئول و ثبت یادداشت‌های داخلی.'
-            : 'در این بخش صرفاً درخواست‌های مشاوره‌ای که توسط مدیر سامانه به شما ارجاع داده شده است نمایش داده می‌شوند.'}
-        </p>
-      </div>
+            : 'در این بخش صرفاً درخواست‌های مشاوره‌ای که توسط مدیر سامانه به شما ارجاع داده شده است نمایش داده می‌شوند.'
+        }
+        count={totalItems}
+        countLabel="درخواست"
+      />
 
       {isLawyer && !profile.lawyerId && (
-        <div className="border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
+        <div className="rounded-[var(--radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
           حساب کاربری شما هنوز به پروفایل وکیل در جدول <code>lawyers</code> متصل نشده است؛ بنابراین درخواست مشاوره‌ای به نام شما قابل نمایش نیست. برای اتصال پروفایل با مدیر سامانه تماس بگیرید.
         </div>
       )}
@@ -681,6 +670,12 @@ export function ConsultationsManager({
           setPage(1);
         }}
         searchPlaceholder="جستجو در نام، شماره تماس، ایمیل یا خلاصه موضوع..."
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setAssigneeFilter('all');
+          setPage(1);
+        }}
         onRefresh={() => void loadConsultations()}
         loading={loading}
         filters={[
@@ -728,6 +723,58 @@ export function ConsultationsManager({
             : 'هنوز درخواست مشاوره‌ای به شما ارجاع داده نشده است.'
         }
         onRetry={() => void loadConsultations()}
+        renderMobileCard={(row) => (
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">{row.full_name}</p>
+                <p className="mt-0.5 text-xs text-ink-muted bidi-ltr">
+                  {row.normalized_phone || row.phone}
+                </p>
+              </div>
+              <StatusIndicator status={row.status} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+              <span>
+                {row.practice_area_slug
+                  ? practiceAreaTitles.get(row.practice_area_slug) ?? row.practice_area_slug
+                  : 'موضوع عمومی'}
+              </span>
+              <span>·</span>
+              <span>{getContactMethodMeta(row.preferred_contact_method).label}</span>
+              <span>·</span>
+              <span>
+                {row.assigned_lawyer_id
+                  ? lawyerMap.get(row.assigned_lawyer_id) ?? 'تخصیص‌یافته'
+                  : 'ارجاع‌نشده'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+              <span className="text-[11px] tabular-nums text-ink-soft">
+                {formatPersianDateTime(row.created_at)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openDetail(row)}
+                  className="inline-flex min-h-[34px] items-center rounded-[var(--radius-sm)] border border-border bg-surface px-3 text-xs font-medium text-ink hover:border-primary/40 hover:text-primary"
+                >
+                  بررسی و پیگیری
+                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
+                    aria-label={`حذف درخواست ${row.full_name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       />
 
       <CmsPagination

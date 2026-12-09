@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
-  ArrowRight,
   CheckCircle2,
   Film,
   Image as ImageIcon,
@@ -50,6 +49,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -818,7 +818,7 @@ export function VideosManager({
         const meta = getVideoProcessingMeta(row.processing_status);
         return (
           <span
-            className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+            className={`inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
           >
             {meta.labelFa}
           </span>
@@ -851,7 +851,7 @@ export function VideosManager({
             <button
               type="button"
               onClick={() => void openEditForm(row.id)}
-              className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-subtle"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{canEditRow ? 'ویرایش' : 'مشاهده'}</span>
@@ -860,7 +860,7 @@ export function VideosManager({
               <button
                 type="button"
                 onClick={() => setDeleteTarget(row)}
-                className="inline-flex items-center border border-border bg-surface p-1.5 text-red-700 hover:bg-red-50"
+                className="inline-flex items-center rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
                 aria-label={`حذف ${row.title}`}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -879,42 +879,30 @@ export function VideosManager({
 
     return (
       <div className="space-y-6">
-        {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                resetUploadControls();
-                setViewMode('list');
-              }}
-              className="inline-flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
-            >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>بازگشت به فهرست ویدئوها</span>
-            </button>
-            <div>
-              <h2 className="text-base font-bold text-ink">
-                {form.id ? 'ویرایش ویدئوی آموزشی' : 'ثبت ویدئوی آموزشی جدید'}
-              </h2>
-              <p className="text-xs text-ink-muted">
-                آپلود مستقیم فایل به Mux بدون عبور از سرور میانی + مدیریت متادیتا و انتشار
-              </p>
+        <CmsPageHeader
+          title={form.id ? 'ویرایش ویدئوی آموزشی' : 'ثبت ویدئوی آموزشی جدید'}
+          description="آپلود مستقیم فایل به Mux بدون عبور از سرور میانی + مدیریت متادیتا و انتشار"
+          backAction={{
+            label: 'بازگشت به فهرست ویدئوها',
+            onClick: () => {
+              resetUploadControls();
+              setViewMode('list');
+            },
+          }}
+          statusBadge={
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusIndicator status={form.status} />
+              <span
+                className={`inline-flex items-center rounded-[var(--radius-sm)] border px-2.5 py-0.5 text-xs font-medium ${processingMeta.badgeClass}`}
+              >
+                {processingMeta.labelFa}
+              </span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <StatusIndicator status={form.status} />
-            <span
-              className={`inline-flex items-center border px-2.5 py-0.5 text-xs font-medium ${processingMeta.badgeClass}`}
-            >
-              {processingMeta.labelFa}
-            </span>
-          </div>
-        </div>
+          }
+        />
 
         {loadingRecord ? (
-          <div className="flex items-center justify-center gap-2 border border-border bg-surface p-12 text-sm text-ink-muted">
+          <div className="flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-12 text-sm text-ink-muted">
             <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
             <span>در حال بارگذاری اطلاعات ویدئو...</span>
           </div>
@@ -923,7 +911,7 @@ export function VideosManager({
             {formError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+                className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{formError}</span>
@@ -931,7 +919,7 @@ export function VideosManager({
             )}
 
             {isFormReadOnly && (
-              <div className="border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
+              <div className="rounded-[var(--radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
                 شما در حالت مشاهده فقط‌خواندنی هستید و امکان ویرایش یا آپلود فایل برای این رکورد را ندارید.
               </div>
             )}
@@ -942,7 +930,7 @@ export function VideosManager({
               description="فایل ویدئویی مستقیماً از مرورگر شما به سرورهای Mux ارسال می‌شود. پس از تکمیل آپلود، وب‌هوک رسمی Mux شناسه پخش عمومی و مدت زمان ویدئو را به‌طور خودکار ذخیره می‌کند."
             >
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface-subtle p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface-subtle p-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Film className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -950,7 +938,7 @@ export function VideosManager({
                         وضعیت پردازش: {processingMeta.labelFa}
                       </span>
                       {form.durationDisplay && form.durationDisplay !== '00:00' && (
-                        <span className="border border-border bg-surface px-2 py-0.5 text-xs text-ink-secondary tabular-nums bidi-ltr">
+                        <span className="rounded-[var(--radius-sm)] border border-border bg-surface px-2 py-0.5 text-xs text-ink-secondary tabular-nums bidi-ltr">
                           مدت: {form.durationDisplay}
                         </span>
                       )}
@@ -959,7 +947,7 @@ export function VideosManager({
                     {form.muxPlaybackId && (
                       <p className="text-[11px] text-ink-muted">
                         شناسه پخش عمومی (Playback ID):{' '}
-                        <code className="bg-surface px-1.5 py-0.5 text-ink bidi-ltr">
+                        <code className="rounded-[4px] bg-surface px-1.5 py-0.5 text-ink bidi-ltr">
                           {form.muxPlaybackId}
                         </code>
                       </p>
@@ -971,7 +959,7 @@ export function VideosManager({
                       type="button"
                       disabled={refreshingMux}
                       onClick={() => void refreshMuxStatus()}
-                      className="inline-flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-canvas disabled:opacity-60"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 ${refreshingMux ? 'animate-spin' : ''}`}
@@ -983,11 +971,11 @@ export function VideosManager({
                 </div>
 
                 {muxPosterPreview && (
-                  <div className="flex flex-col gap-3 border border-border bg-surface p-3 sm:flex-row sm:items-center">
+                  <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-3 sm:flex-row sm:items-center">
                     <img
                       src={muxPosterPreview}
                       alt={`پیش‌نمایش خودکار Mux برای ${form.title || 'ویدئو'}`}
-                      className="aspect-video w-full border border-border object-cover sm:w-44"
+                      className="aspect-video w-full rounded-[var(--radius-sm)] border border-border object-cover sm:w-44"
                       loading="lazy"
                     />
                     <div className="space-y-1 text-xs text-ink-secondary">
@@ -1002,7 +990,7 @@ export function VideosManager({
                 )}
 
                 {!isFormReadOnly && (
-                  <div className="space-y-3 border border-dashed border-border bg-canvas p-4">
+                  <div className="space-y-3 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-canvas p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <label htmlFor="mux-video-file" className="text-xs font-semibold text-ink">
@@ -1022,12 +1010,12 @@ export function VideosManager({
                         accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/ogg,.mp4,.mov,.webm,.mkv"
                         disabled={uploading}
                         onChange={(e) => handleSelectFile(e.target.files?.[0] ?? null)}
-                        className="block w-full text-xs text-ink-secondary file:me-3 file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-subtle sm:w-auto"
+                        className="block w-full text-xs text-ink-secondary file:me-3 file:rounded-[var(--radius-sm)] file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-subtle sm:w-auto"
                       />
                     </div>
 
                     {selectedVideoFile && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface px-3.5 py-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2.5 text-xs">
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-ink">{selectedVideoFile.name}</p>
                           <p className="text-ink-muted">
@@ -1041,7 +1029,7 @@ export function VideosManager({
                               <button
                                 type="button"
                                 onClick={() => void handleStartDirectMuxUpload()}
-                                className="inline-flex items-center gap-1.5 bg-primary px-3.5 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-primary/90"
+                                className="btn-luxe inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-3.5 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-primary-hover"
                               >
                                 <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>شروع آپلود مستقیم به Mux</span>
@@ -1049,7 +1037,7 @@ export function VideosManager({
                               <button
                                 type="button"
                                 onClick={() => handleSelectFile(null)}
-                                className="inline-flex items-center border border-border bg-surface px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-subtle"
+                                className="inline-flex items-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-subtle"
                               >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -1058,7 +1046,7 @@ export function VideosManager({
                             <button
                               type="button"
                               onClick={handleCancelUpload}
-                              className="inline-flex items-center gap-1 border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100"
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>لغو آپلود</span>
@@ -1077,9 +1065,9 @@ export function VideosManager({
                             از {formatFileSizeFa(uploadProgress.totalBytes)})
                           </span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden bg-border">
+                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-border">
                           <div
-                            className="h-full bg-primary transition-all duration-200"
+                            className="h-full rounded-full bg-primary transition-all duration-200"
                             style={{ width: `${uploadProgress.percent}%` }}
                           />
                         </div>
@@ -1089,14 +1077,14 @@ export function VideosManager({
                     {uploadError && (
                       <div
                         role="alert"
-                        className="flex flex-wrap items-center justify-between gap-2 border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900"
                       >
                         <span>{uploadError}</span>
                         {selectedVideoFile && !uploading && (
                           <button
                             type="button"
                             onClick={() => void handleStartDirectMuxUpload()}
-                            className="inline-flex items-center gap-1 border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-900 hover:bg-red-50"
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-900 hover:bg-red-50"
                           >
                             <RotateCcw className="h-3 w-3" aria-hidden="true" />
                             <span>تلاش مجدد</span>
@@ -1278,10 +1266,10 @@ export function VideosManager({
                     <img
                       src={form.coverPreviewUrl}
                       alt="کاور ویدئو"
-                      className="aspect-video w-40 border border-border object-cover"
+                      className="aspect-video w-40 rounded-[var(--radius-sm)] border border-border object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-video w-40 items-center justify-center border border-dashed border-border bg-surface-subtle text-xs text-ink-muted">
+                    <div className="flex aspect-video w-40 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-border bg-surface-subtle text-xs text-ink-muted">
                       بدون کاور اختصاصی
                     </div>
                   )}
@@ -1291,7 +1279,7 @@ export function VideosManager({
                       <button
                         type="button"
                         onClick={() => setMediaPickerOpen(true)}
-                        className="inline-flex items-center gap-1.5 border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
+                        className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
                       >
                         <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>انتخاب از کتابخانه رسانه</span>
@@ -1306,7 +1294,7 @@ export function VideosManager({
                               coverPreviewUrl: null,
                             }))
                           }
-                          className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50"
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-50"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>حذف کاور</span>
@@ -1325,7 +1313,7 @@ export function VideosManager({
                         return (
                           <label
                             key={pa.id}
-                            className="flex cursor-pointer items-center gap-2 border border-border bg-surface px-3 py-2 text-xs text-ink-secondary"
+                            className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2 text-xs text-ink-secondary transition-colors hover:border-primary/40"
                           >
                             <input
                               type="checkbox"
@@ -1352,7 +1340,7 @@ export function VideosManager({
                 {articles.length > 0 && (
                   <div>
                     <p className={LABEL_CLASS}>مقالات حقوقی مرتبط</p>
-                    <div className="mt-2 grid max-h-44 grid-cols-1 gap-2 overflow-y-auto border border-border bg-canvas p-3 sm:grid-cols-2">
+                    <div className="mt-2 grid max-h-44 grid-cols-1 gap-2 overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-canvas p-3 sm:grid-cols-2">
                       {articles.map((art) => {
                         const checked = form.selectedArticleIds.includes(art.id);
                         return (
@@ -1457,7 +1445,7 @@ export function VideosManager({
 
             {/* Publish readiness notice for Admin */}
             {canPublish && form.processingStatus !== 'ready' && (
-              <div className="flex items-start gap-2.5 border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
+              <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <div>
                   <p className="font-semibold">ویدئو هنوز در وضعیت «آماده پخش» نیست</p>
@@ -1476,7 +1464,7 @@ export function VideosManager({
                     type="button"
                     disabled={saving || uploading}
                     onClick={() => void saveVideo('draft')}
-                    className="inline-flex items-center gap-1.5 border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-60"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-60"
                   >
                     {saving ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1490,7 +1478,7 @@ export function VideosManager({
                     type="button"
                     disabled={saving || uploading}
                     onClick={() => void saveVideo('in_review')}
-                    className="inline-flex items-center gap-1.5 border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>ارسال برای بررسی</span>
@@ -1502,7 +1490,7 @@ export function VideosManager({
                         type="button"
                         disabled={saving || uploading}
                         onClick={() => void saveVideo('published')}
-                        className="inline-flex items-center gap-1.5 bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary/90 disabled:opacity-60"
+                        className="btn-luxe inline-flex min-h-[42px] items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-60"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>انتشار عمومی</span>
@@ -1513,7 +1501,7 @@ export function VideosManager({
                           type="button"
                           disabled={saving || uploading}
                           onClick={() => void saveVideo('archived')}
-                          className="inline-flex items-center gap-1.5 border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary hover:bg-surface-subtle disabled:opacity-60"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle disabled:opacity-60"
                         >
                           <Archive className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>بایگانی</span>
@@ -1549,12 +1537,12 @@ export function VideosManager({
   // ========================== LIST WORKSPACE ==========================
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-bold text-ink">مدیریت ویدئوهای آموزشی (Mux)</h2>
-        <p className="text-xs text-ink-muted">
-          آپلود مستقیم ویدئوها به Mux، پیگیری وضعیت پردازش و مدیریت انتشار کتابخانه ویدئویی.
-        </p>
-      </div>
+      <CmsPageHeader
+        title="مدیریت ویدئوهای آموزشی (Mux)"
+        description="آپلود مستقیم ویدئوها به Mux، پیگیری وضعیت پردازش و مدیریت انتشار کتابخانه ویدئویی."
+        count={totalItems}
+        countLabel="ویدئو"
+      />
 
       <CmsToolbar
         searchValue={search}
@@ -1567,6 +1555,12 @@ export function VideosManager({
         onCreate={canCreate ? openCreateForm : undefined}
         onRefresh={() => void loadVideos()}
         loading={loading}
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setProcessingFilter('all');
+          setPage(1);
+        }}
         filters={[
           {
             label: 'فیلتر وضعیت انتشار',
@@ -1609,7 +1603,63 @@ export function VideosManager({
         error={error}
         emptyTitle="ویدئویی یافت نشد"
         emptyDescription="هنوز ویدئوی آموزشی مطابق با فیلتر فعلی ثبت نشده است."
+        emptyAction={canCreate ? { label: 'ثبت اولین ویدئو', onClick: openCreateForm } : undefined}
         onRetry={() => void loadVideos()}
+        renderMobileCard={(row) => {
+          const meta = getVideoProcessingMeta(row.processing_status);
+          const canEditRow = canProfileEditEntity(profile, 'video', {
+            status: row.status,
+            createdBy: row.created_by,
+            presenterLawyerId: row.presenter_lawyer_id,
+          });
+          return (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-bold text-ink">{row.title}</p>
+                  <p className="mt-0.5 truncate text-xs text-ink-muted bidi-ltr">/{row.slug}</p>
+                </div>
+                <StatusIndicator status={row.status} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+                <span
+                  className={`inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+                >
+                  {meta.labelFa}
+                </span>
+                <span className="tabular-nums bidi-ltr text-ink-muted">
+                  {row.duration_display || '00:00'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-soft">
+                <span>
+                  {row.presenter_lawyer_id ? lawyerMap.get(row.presenter_lawyer_id) ?? '—' : '—'}
+                </span>
+                <span>{formatPersianDateTime(row.updated_at)}</span>
+              </div>
+              <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => void openEditForm(row.id)}
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{canEditRow ? 'ویرایش' : 'مشاهده'}</span>
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    aria-label={`حذف ${row.title}`}
+                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }}
       />
 
       <CmsPagination

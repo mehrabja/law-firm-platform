@@ -8,6 +8,7 @@ import { notifyAdminPublishTrigger } from '../../publishClient';
 import type { AdminUserProfile } from '../../types';
 import {
   CmsFormSection,
+  CmsPageHeader,
   HINT_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -311,41 +312,55 @@ export function SiteSettingsManager({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 border border-border bg-surface py-16 text-sm text-ink-muted">
-        <Loader2 className="h-4 w-4 animate-spin text-primary" />
-        <span>در حال بارگذاری تنظیمات سایت...</span>
+      <div className="space-y-6" aria-hidden="true">
+        <div className="border-b border-border pb-5">
+          <div className="admin-skeleton h-7 w-48 rounded-[4px]" />
+          <div className="admin-skeleton mt-2 h-4 w-80 rounded-[4px]" />
+        </div>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="space-y-6 xl:col-span-8">
+            <div className="admin-card-surface h-64 border border-border bg-surface p-5">
+              <div className="admin-skeleton h-4 w-44 rounded-[4px]" />
+              <div className="admin-skeleton mt-6 h-10 w-full rounded-[4px]" />
+              <div className="admin-skeleton mt-4 h-20 w-full rounded-[4px]" />
+            </div>
+          </div>
+          <div className="space-y-6 xl:col-span-4">
+            <div className="admin-card-surface h-48 border border-border bg-surface p-5">
+              <div className="admin-skeleton h-4 w-32 rounded-[4px]" />
+              <div className="admin-skeleton mt-6 h-24 w-full rounded-[4px]" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">تنظیمات کلان سایت</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            مدیریت هویت برند، لوگو، اطلاعات تماس، شبکه‌های اجتماعی، منوها، پابرگ و متن سلب مسئولیت حقوقی.
-          </p>
-        </div>
-
-        {isAdmin && (
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex min-h-[42px] items-center gap-2 bg-primary px-5 py-2 text-xs font-medium text-ink-inverse transition-colors hover:bg-primary-hover disabled:opacity-55"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            <span>ذخیره تنظیمات سایت</span>
-          </button>
-        )}
-      </div>
+      <CmsPageHeader
+        title="تنظیمات کلان سایت"
+        description="مدیریت هویت برند، لوگو، اطلاعات تماس، شبکه‌های اجتماعی، منوها، پابرگ و متن سلب مسئولیت حقوقی."
+        actions={
+          isAdmin ? (
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-luxe inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-5 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              <span>ذخیره تنظیمات سایت</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       {error && (
-        <div role="alert" className="border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900">
+        <div role="alert" className="rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900">
           {error}
         </div>
       )}
@@ -557,7 +572,7 @@ export function SiteSettingsManager({
                           type="button"
                           onClick={() => removeLinkItem('headerLinks', idx)}
                           aria-label="حذف پیوند"
-                          className="flex h-10 w-10 shrink-0 items-center justify-center border border-border text-red-700 hover:bg-red-50"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -574,7 +589,7 @@ export function SiteSettingsManager({
                     <button
                       type="button"
                       onClick={() => addLinkItem('footerLinks')}
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>افزودن پیوند</span>
@@ -610,7 +625,7 @@ export function SiteSettingsManager({
                           type="button"
                           onClick={() => removeLinkItem('footerLinks', idx)}
                           aria-label="حذف پیوند"
-                          className="flex h-10 w-10 shrink-0 items-center justify-center border border-border text-red-700 hover:bg-red-50"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -627,7 +642,7 @@ export function SiteSettingsManager({
           <CmsFormSection title="لوگوی رسمی موسسه">
             {form.logoUrl ? (
               <div className="space-y-3">
-                <div className="flex items-center justify-center border border-border bg-canvas p-6">
+                <div className="flex items-center justify-center rounded-[var(--radius-sm)] border border-border bg-canvas p-6">
                   <img
                     src={form.logoUrl}
                     alt={form.brandNameFa}
@@ -639,7 +654,7 @@ export function SiteSettingsManager({
                     <button
                       type="button"
                       onClick={() => setMediaPickerOpen(true)}
-                      className="flex-1 border border-border-strong px-3 py-1.5 text-xs text-ink hover:bg-surface-subtle"
+                      className="flex-1 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
                     >
                       تغییر لوگو
                     </button>
@@ -648,7 +663,7 @@ export function SiteSettingsManager({
                       onClick={() =>
                         setForm((prev) => ({ ...prev, logoMediaId: null, logoUrl: '' }))
                       }
-                      className="border border-border px-3 py-1.5 text-xs text-red-800 hover:bg-red-50"
+                      className="rounded-[var(--radius-sm)] border border-border px-3 py-1.5 text-xs text-red-800 hover:bg-red-50"
                     >
                       حذف
                     </button>
@@ -660,7 +675,7 @@ export function SiteSettingsManager({
                 type="button"
                 disabled={!isAdmin}
                 onClick={() => setMediaPickerOpen(true)}
-                className="flex w-full flex-col items-center justify-center gap-2 border border-dashed border-border-strong bg-canvas/40 py-7 text-xs text-ink-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-border-strong bg-canvas/40 py-7 text-xs text-ink-muted hover:border-primary hover:text-primary disabled:opacity-50"
               >
                 <ImageIcon className="h-5 w-5" />
                 <span>انتخاب یا بارگذاری تصویر لوگو</span>

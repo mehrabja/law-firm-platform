@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Archive,
-  ArrowRight,
   CheckCircle2,
   Eye,
   Image as ImageIcon,
@@ -37,6 +36,7 @@ import type { AdminUserProfile } from '../../types';
 import {
   CmsDataTable,
   CmsFormSection,
+  CmsPageHeader,
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
@@ -541,7 +541,8 @@ export function BlogManager({
               type="button"
               onClick={() => void openEditForm(row.id)}
               title={editable ? 'ویرایش' : 'مشاهده'}
-              className="flex h-8 w-8 items-center justify-center border border-border text-ink-muted hover:border-primary/40 hover:text-primary"
+              aria-label={editable ? `ویرایش ${row.title}` : `مشاهده ${row.title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-ink-muted transition-colors hover:border-primary/40 hover:bg-surface-subtle hover:text-primary"
             >
               {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
@@ -550,7 +551,8 @@ export function BlogManager({
                 type="button"
                 onClick={() => setDeleteTarget(row)}
                 title="حذف"
-                className="flex h-8 w-8 items-center justify-center border border-border text-red-700 hover:border-red-900/40 hover:bg-red-50"
+                aria-label={`حذف ${row.title}`}
+                className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:border-red-900/35 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -564,36 +566,30 @@ export function BlogManager({
   if (viewMode === 'form') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
-          <div>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:text-accent"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-              <span>بازگشت به فهرست وبلاگ</span>
-            </button>
-            <h1 className="mt-2 text-2xl font-bold text-ink">
-              {form.id ? 'ویرایش مطلب وبلاگ' : 'ایجاد مطلب جدید در وبلاگ'}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <StatusIndicator status={form.status} />
+        <CmsPageHeader
+          title={form.id ? 'ویرایش مطلب وبلاگ' : 'ایجاد مطلب جدید در وبلاگ'}
+          backAction={{
+            label: 'بازگشت به فهرست وبلاگ',
+            onClick: () => setViewMode('list'),
+          }}
+          statusBadge={<StatusIndicator status={form.status} />}
+          actions={
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
             >
               <Eye className="h-3.5 w-3.5" />
               <span>پیش‌نمایش</span>
             </button>
-          </div>
-        </div>
+          }
+        />
 
         {formError && (
-          <div role="alert" className="border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900">
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-red-900/25 bg-red-50 px-4 py-3 text-xs text-red-900"
+          >
             {formError}
           </div>
         )}
@@ -721,7 +717,7 @@ export function BlogManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePost('draft')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle disabled:opacity-55"
                     >
                       {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                       <span>ذخیره پیش‌نویس</span>
@@ -730,7 +726,7 @@ export function BlogManager({
                       type="button"
                       disabled={saving}
                       onClick={() => void savePost('in_review')}
-                      className="flex min-h-[40px] w-full items-center justify-center gap-2 border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink hover:bg-accent-soft disabled:opacity-55"
+                      className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-accent/50 bg-accent-soft/45 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-55"
                     >
                       <Send className="h-3.5 w-3.5 text-accent" />
                       <span>ارسال برای بازبینی</span>
@@ -741,7 +737,7 @@ export function BlogManager({
                           type="button"
                           disabled={saving}
                           onClick={() => void savePost('published')}
-                          className="flex min-h-[42px] w-full items-center justify-center gap-2 bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover disabled:opacity-55"
+                          className="btn-luxe flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse shadow-subtle transition-colors hover:bg-primary-hover disabled:opacity-55"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>تأیید و انتشار</span>
@@ -751,7 +747,7 @@ export function BlogManager({
                             type="button"
                             disabled={saving}
                             onClick={() => void savePost('archived')}
-                            className="flex min-h-[38px] w-full items-center justify-center gap-2 border border-border px-4 py-2 text-xs text-ink-muted hover:bg-surface-subtle"
+                            className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs text-ink-muted transition-colors hover:bg-surface-subtle"
                           >
                             <Archive className="h-3.5 w-3.5" />
                             <span>بایگانی</span>
@@ -801,14 +797,14 @@ export function BlogManager({
                   <img
                     src={form.coverPreviewUrl}
                     alt={form.title || 'تصویر شاخص'}
-                    className="aspect-[16/10] w-full border border-border object-cover"
+                    className="aspect-[16/10] w-full rounded-[var(--radius-sm)] border border-border object-cover"
                   />
                   {!isFormReadOnly && (
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setMediaPickerMode({ kind: 'cover' })}
-                        className="flex-1 border border-border-strong px-3 py-1.5 text-xs text-ink hover:bg-surface-subtle"
+                        className="flex-1 rounded-[var(--radius-sm)] border border-border-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
                       >
                         تغییر تصویر
                       </button>
@@ -821,7 +817,7 @@ export function BlogManager({
                             coverPreviewUrl: null,
                           }))
                         }
-                        className="border border-border px-3 py-1.5 text-xs text-red-800 hover:bg-red-50"
+                        className="rounded-[var(--radius-sm)] border border-border px-3 py-1.5 text-xs text-red-800 transition-colors hover:bg-red-50"
                       >
                         حذف
                       </button>
@@ -833,7 +829,7 @@ export function BlogManager({
                   type="button"
                   disabled={isFormReadOnly}
                   onClick={() => setMediaPickerMode({ kind: 'cover' })}
-                  className="flex w-full flex-col items-center justify-center gap-2 border border-dashed border-border-strong bg-canvas/40 py-8 text-xs text-ink-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-canvas/40 py-8 text-xs text-ink-muted transition-colors hover:border-primary hover:bg-surface-subtle/40 hover:text-primary disabled:opacity-50"
                 >
                   <ImageIcon className="h-5 w-5" />
                   <span>انتخاب یا بارگذاری تصویر شاخص</span>
@@ -889,7 +885,7 @@ export function BlogManager({
 
                 <div>
                   <p className={LABEL_CLASS}>برچسب‌ها</p>
-                  <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto border border-border bg-canvas/30 p-2.5">
+                  <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-canvas/30 p-2.5">
                     {tags.length === 0 ? (
                       <p className="text-[11px] text-ink-soft">برچسبی تعریف نشده است.</p>
                     ) : (
@@ -937,7 +933,7 @@ export function BlogManager({
               role="dialog"
               aria-modal="true"
               aria-label="پیش‌نمایش مطلب وبلاگ"
-              className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col border border-border bg-canvas shadow-elevated"
+              className="admin-modal-enter relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-canvas shadow-elevated"
             >
               <div className="flex items-center justify-between border-b border-border bg-surface px-6 py-4">
                 <h2 className="text-base font-bold text-ink">{form.title || 'بدون عنوان'}</h2>
@@ -945,7 +941,7 @@ export function BlogManager({
                   type="button"
                   onClick={() => setPreviewOpen(false)}
                   aria-label="بستن پیش‌نمایش"
-                  className="flex h-8 w-8 items-center justify-center text-ink-soft hover:text-ink"
+                  className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-ink-soft transition-colors hover:bg-surface-subtle hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -955,12 +951,12 @@ export function BlogManager({
                   <img
                     src={form.coverPreviewUrl}
                     alt={form.title}
-                    className="mb-6 aspect-[16/9] w-full border border-border object-cover"
+                    className="mb-6 aspect-[16/9] w-full rounded-[var(--radius-md)] border border-border object-cover"
                   />
                 )}
                 <h1 className="text-2xl font-bold text-ink">{form.title || 'بدون عنوان'}</h1>
                 {form.excerpt && (
-                  <p className="mt-4 border-y border-border bg-surface px-5 py-4 text-sm leading-8 text-ink-muted">
+                  <p className="mt-4 rounded-[var(--radius-sm)] border border-border bg-surface px-5 py-4 text-sm leading-8 text-ink-muted">
                     {form.excerpt}
                   </p>
                 )}
@@ -996,20 +992,20 @@ export function BlogManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-2 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">مدیریت وبلاگ و یادداشت‌ها</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            ثبت و مدیریت یادداشت‌های روز حقوقی، اخبار قوانین و تحلیل‌های کوتاه.
-          </p>
-        </div>
-        {loadingRecord && (
-          <span className="inline-flex items-center gap-2 text-xs text-primary">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            در حال بارگذاری...
-          </span>
-        )}
-      </div>
+      <CmsPageHeader
+        title="مدیریت وبلاگ و یادداشت‌ها"
+        description="ثبت و مدیریت یادداشت‌های روز حقوقی، اخبار قوانین و تحلیل‌های کوتاه."
+        count={totalItems}
+        countLabel="یادداشت"
+        actions={
+          loadingRecord ? (
+            <span className="inline-flex items-center gap-2 text-xs text-primary">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              در حال بارگذاری...
+            </span>
+          ) : undefined
+        }
+      />
 
       <CmsToolbar
         searchValue={search}
@@ -1038,7 +1034,7 @@ export function BlogManager({
               setPage(1);
             }}
             aria-label="فیلتر بر اساس دسته‌بندی"
-            className="min-h-[38px] border border-border-strong bg-canvas/40 px-3 py-2 text-xs text-ink"
+            className="min-h-[40px] rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 py-2 text-base text-ink focus:border-primary focus:bg-surface focus:outline-none sm:text-xs"
           >
             <option value="all">همه دسته‌بندی‌ها</option>
             {categories.map((cat) => (
@@ -1048,6 +1044,13 @@ export function BlogManager({
             ))}
           </select>
         }
+        activeFilterCount={categoryFilter !== 'all' ? 1 : 0}
+        onResetFilters={() => {
+          setSearch('');
+          setStatusFilter('all');
+          setCategoryFilter('all');
+          setPage(1);
+        }}
         createLabel={canCreate ? 'مطلب جدید' : undefined}
         onCreate={canCreate ? openCreateForm : undefined}
         onRefresh={() => void loadPosts()}
@@ -1062,7 +1065,58 @@ export function BlogManager({
           error={error}
           emptyTitle="هنوز مطلبی در وبلاگ ثبت نشده است"
           emptyDescription="برای ثبت اولین یادداشت حقوقی روی دکمه «مطلب جدید» کلیک کنید."
+          emptyAction={canCreate ? { label: 'ثبت اولین یادداشت', onClick: openCreateForm } : undefined}
           onRetry={() => void loadPosts()}
+          renderMobileCard={(row) => {
+            const editable = canProfileEditEntity(profile, 'blog', {
+              status: row.status,
+              createdBy: row.created_by,
+              authorLawyerId: row.author_lawyer_id,
+            });
+            return (
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink">{row.title}</p>
+                    <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
+                      /blog/{row.slug}
+                    </p>
+                  </div>
+                  <StatusIndicator status={row.status} />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                  <span>
+                    {row.primary_category_id ? categoryNameById.get(row.primary_category_id) ?? '—' : 'عمومی'}
+                    {' · '}
+                    {row.author_lawyer_id ? lawyerNameById.get(row.author_lawyer_id) ?? '—' : 'تحریریه موسسه'}
+                  </span>
+                  <span className="tabular-nums text-[11px] text-ink-soft">
+                    {formatPersianDateTime(row.updated_at)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 border-t border-border pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void openEditForm(row.id)}
+                    className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-canvas/40 px-3 text-xs font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    {editable ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    <span>{editable ? 'ویرایش' : 'مشاهده'}</span>
+                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(row)}
+                      aria-label={`حذف ${row.title}`}
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-border text-red-700 transition-colors hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          }}
         />
         <CmsPagination
           page={page}

@@ -150,17 +150,19 @@ export function MediaPickerModal({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-ink/55 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-surface-deep/60 backdrop-blur-xs"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="انتخاب تصویر از کتابخانه رسانه"
-        className="relative z-10 flex max-h-[85vh] w-full max-w-3xl flex-col border border-border bg-surface shadow-elevated"
+        className="admin-modal-enter relative z-10 flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface shadow-elevated"
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border bg-canvas/55 px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-ink">انتخاب تصویر از رسانه‌های عمومی</h2>
+            <h2 className="font-display text-base font-bold text-ink">
+              انتخاب تصویر از رسانه‌های عمومی
+            </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               تصویر مورد نظر را انتخاب کنید یا فایل جدید (JPG، PNG، WebP، AVIF تا ۵ مگابایت) بارگذاری کنید.
             </p>
@@ -169,7 +171,7 @@ export function MediaPickerModal({
             type="button"
             onClick={onClose}
             aria-label="بستن کتابخانه رسانه"
-            className="flex h-8 w-8 items-center justify-center text-ink-soft hover:text-ink"
+            className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-ink-soft hover:bg-surface-subtle hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -177,15 +179,15 @@ export function MediaPickerModal({
 
         {/* Upload Bar */}
         {profile.role !== 'reviewer' && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas/55 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-border bg-canvas/35 px-5 py-3">
             <input
               type="text"
               value={altInput}
               onChange={(e) => setAltInput(e.target.value)}
               placeholder="متن جایگزین (Alt) برای تصویر جدید..."
-              className="min-w-[200px] flex-1 border border-border-strong bg-surface px-3 py-1.5 text-base text-ink sm:text-xs"
+              className="min-h-[38px] min-w-[200px] flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-1.5 text-base text-ink sm:text-xs"
             />
-            <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 bg-primary px-3.5 py-1.5 text-xs font-medium text-ink-inverse hover:bg-primary-hover">
+            <label className="btn-luxe inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-primary-hover">
               {uploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
@@ -208,7 +210,7 @@ export function MediaPickerModal({
         )}
 
         {error && (
-          <div role="alert" className="border-b border-red-900/20 bg-red-50 px-5 py-2.5 text-xs text-red-900">
+          <div role="alert" className="border-b border-red-200 bg-red-50 px-5 py-2.5 text-xs text-red-900">
             {error}
           </div>
         )}
@@ -216,13 +218,24 @@ export function MediaPickerModal({
         {/* Media Grid */}
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (
-            <div className="py-12 text-center text-xs text-ink-muted">
-              در حال دریافت تصاویر از Supabase Storage...
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="overflow-hidden rounded-[var(--radius-sm)] border border-border"
+                >
+                  <div className="admin-skeleton aspect-[4/3] w-full" />
+                  <div className="space-y-2 p-2.5">
+                    <div className="admin-skeleton h-3 w-3/4 rounded-[3px]" />
+                    <div className="admin-skeleton h-2.5 w-1/3 rounded-[3px]" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : items.length === 0 ? (
             <div className="py-12 text-center">
-              <ImageIcon className="mx-auto h-8 w-8 text-ink-soft" aria-hidden="true" />
-              <p className="mt-2 text-sm font-medium text-ink">هنوز تصویری بارگذاری نشده است</p>
+              <ImageIcon className="mx-auto h-9 w-9 text-ink-soft" aria-hidden="true" />
+              <p className="mt-2.5 text-sm font-semibold text-ink">هنوز تصویری بارگذاری نشده است</p>
               <p className="mt-1 text-xs text-ink-muted">
                 از دکمه بالای همین پنجره برای بارگذاری اولین تصویر استفاده کنید.
               </p>
@@ -248,10 +261,10 @@ export function MediaPickerModal({
                       });
                       onClose();
                     }}
-                    className={`group flex flex-col border text-start transition-colors ${
+                    className={`group flex flex-col overflow-hidden rounded-[var(--radius-sm)] border text-start transition-all ${
                       isSelected
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border bg-surface hover:border-primary/50'
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                        : 'border-border bg-surface hover:border-primary/50 hover:shadow-subtle'
                     }`}
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-subtle">
@@ -259,10 +272,10 @@ export function MediaPickerModal({
                         src={publicUrl}
                         alt={item.alt_text || item.file_name}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                       {isSelected && (
-                        <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center bg-primary text-ink-inverse">
+                        <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-[4px] bg-primary text-ink-inverse shadow-subtle">
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}
