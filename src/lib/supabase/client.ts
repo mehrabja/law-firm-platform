@@ -1,19 +1,36 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 import {
+  inspectPublicSupabaseEnv,
   isPublicSupabaseConfigured,
   validatePublicSupabaseEnv,
   type EnvRecord,
+  type PublicSupabaseEnvStatus,
 } from './env';
 
 export type TypedSupabaseClient = SupabaseClient<Database>;
 
+function pickNonEmpty(primary: string | undefined, fallback: string | undefined): string | undefined {
+  if (typeof primary === 'string' && primary.trim().length > 0) {
+    return primary;
+  }
+  if (typeof fallback === 'string' && fallback.trim().length > 0) {
+    return fallback;
+  }
+  return undefined;
+}
+
 function readDefaultPublicEnv(): EnvRecord {
-  const metaEnv =
-    typeof import.meta !== 'undefined' &&
-    typeof (import.meta as { env?: EnvRecord }).env === 'object'
-      ? (import.meta as { env: EnvRecord }).env
-      : {};
+  // Access import.meta.env properties directly (without aliasing) so Vite/Astro
+  // statically inlines PUBLIC_* values in production Rollup bundles too.
+  const metaUrl =
+    typeof import.meta !== 'undefined' && typeof import.meta.env === 'object'
+      ? import.meta.env.PUBLIC_SUPABASE_URL
+      : undefined;
+  const metaKey =
+    typeof import.meta !== 'undefined' && typeof import.meta.env === 'object'
+      ? import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      : undefined;
 
   const nodeEnv =
     typeof process !== 'undefined' && typeof process.env === 'object'
@@ -21,11 +38,11 @@ function readDefaultPublicEnv(): EnvRecord {
       : {};
 
   return {
-    PUBLIC_SUPABASE_URL:
-      metaEnv.PUBLIC_SUPABASE_URL ?? nodeEnv.PUBLIC_SUPABASE_URL,
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-      metaEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    PUBLIC_SUPABASE_URL: pickNonEmpty(metaUrl, nodeEnv.PUBLIC_SUPABASE_URL),
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: pickNonEmpty(
+      metaKey,
       nodeEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    ),
   };
 }
 
@@ -34,7 +51,7 @@ function readDefaultPublicEnv(): EnvRecord {
  * Uses ONLY PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_PUBLISHABLE_KEY.
  *
  * - Safe for Astro SSG build-time reads (persistSession: false).
- * - Safe for future Phase 5 `/admin` browser authentication (persistSession: true).
+ * - Safe for `/admin` browser authentication (persistSession: true).
  */
 export function createPublicSupabaseClient(options?: {
   readonly env?: EnvRecord;
@@ -57,3 +74,8 @@ export function createPublicSupabaseClient(options?: {
 export function hasPublicSupabaseConfig(env?: EnvRecord): boolean {
   return isPublicSupabaseConfigured(env ?? readDefaultPublicEnv());
 }
+
+export function getPublicSupabaseConfigStatus(env?: EnvRecord): PublicSupabaseEnvStatus {
+  return inspectPublicSupabaseEnv(env ?? readDefaultPublicEnv());
+}
+

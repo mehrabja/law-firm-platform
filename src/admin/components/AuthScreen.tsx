@@ -13,6 +13,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { SITE_CONFIG } from '@/data/site';
+import type { PublicSupabaseEnvStatus } from '@/lib/supabase/env';
 import {
   mapAuthErrorToPersian,
   validateEmailAddress,
@@ -24,6 +25,7 @@ import type { AuthScreenMode } from '../types';
 interface AuthScreenProps {
   readonly initialMode?: AuthScreenMode;
   readonly isSupabaseConfigured: boolean;
+  readonly supabaseConfigStatus?: PublicSupabaseEnvStatus;
   readonly initialNotice?: string;
   readonly onSignIn: (credentials: {
     readonly email: string;
@@ -35,15 +37,67 @@ interface AuthScreenProps {
   readonly onCancelRecovery?: () => void;
 }
 
+function getSafeSupabaseIssueSummary(status?: PublicSupabaseEnvStatus): {
+  readonly title: string;
+  readonly detail: string;
+} {
+  switch (status?.issue) {
+    case 'invalid_key_format':
+      return {
+        title: 'فرمت کلید عمومی Supabase معتبر نیست',
+        detail:
+          'متغیرهای PUBLIC_SUPABASE_URL و PUBLIC_SUPABASE_PUBLISHABLE_KEY در مرورگر دریافت شده‌اند، اما مقدار PUBLIC_SUPABASE_PUBLISHABLE_KEY با پیشوند استاندارد sb_publishable_ شروع نمی‌شود.',
+      };
+    case 'secret_key_in_public':
+      return {
+        title: 'کلید محرمانه در متغیر عمومی قرار گرفته است',
+        detail:
+          'مقدار sb_secret_ هرگز نباید در PUBLIC_SUPABASE_PUBLISHABLE_KEY قرار بگیرد. از کلید عمومی sb_publishable_ استفاده کنید.',
+      };
+    case 'legacy_jwt_key':
+      return {
+        title: 'کلید قدیمی JWT پشتیبانی نمی‌شود',
+        detail:
+          'به‌جای کلید قدیمی anon JWT، کلید مدرن sb_publishable_ را از بخش Project Settings -> API Keys جایگزین کنید.',
+      };
+    case 'invalid_url':
+      return {
+        title: 'نشانی PUBLIC_SUPABASE_URL نامعتبر است',
+        detail:
+          'مقدار PUBLIC_SUPABASE_URL دریافت شده اما قالب معتبر https:// ندارد.',
+      };
+    case 'missing_key':
+      return {
+        title: 'کلید عمومی PUBLIC_SUPABASE_PUBLISHABLE_KEY تنظیم نشده است',
+        detail:
+          'نشانی PUBLIC_SUPABASE_URL معتبر است، اما PUBLIC_SUPABASE_PUBLISHABLE_KEY در محیط مرورگر یافت نشد.',
+      };
+    case 'missing_url':
+      return {
+        title: 'نشانی PUBLIC_SUPABASE_URL تنظیم نشده است',
+        detail:
+          'کلید عمومی شناسایی شد، اما PUBLIC_SUPABASE_URL در محیط مرورگر یافت نشد.',
+      };
+    default:
+      return {
+        title: 'پیکربندی محیط Supabase تکمیل نشده است',
+        detail:
+          'مقادیر PUBLIC_SUPABASE_URL و PUBLIC_SUPABASE_PUBLISHABLE_KEY (با پیشوند sb_publishable_) در محیط اجرای مرورگر در دسترس نیستند.',
+      };
+  }
+}
+
 export function AuthScreen({
   initialMode = 'login',
   isSupabaseConfigured,
+  supabaseConfigStatus,
   initialNotice,
   onSignIn,
   onRequestPasswordReset,
   onUpdateRecoveredPassword,
   onCancelRecovery,
 }: AuthScreenProps) {
+  const configDiagnostic = getSafeSupabaseIssueSummary(supabaseConfigStatus);
   const [mode, setMode] = useState<AuthScreenMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -92,9 +146,7 @@ export function AuthScreen({
     }
 
     if (!isSupabaseConfigured) {
-      setFormError(
-        'متغیرهای اتصال Supabase در محیط فعلی تنظیم نشده‌اند. ابتدا PUBLIC_SUPABASE_URL و PUBLIC_SUPABASE_PUBLISHABLE_KEY را مطابق راهنمای docs/supabase-setup.md پیکربندی کنید.',
-      );
+      setFormError(`${configDiagnostic.title}: ${configDiagnostic.detail}`);
       return;
     }
 
@@ -270,20 +322,25 @@ export function AuthScreen({
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold text-ink">
-                  پیکربندی محیط Supabase تکمیل نشده است
-                </p>
-                <p className="mt-0.5 text-ink-muted">
-                  برای ورود واقعی به پنل مدیریت، مقادیر{' '}
-                  <code dir="ltr" className="font-mono text-[11px] text-ink">
+                <p className="font-semibold text-ink">{configDiagnostic.title}</p>
+                <p className="mt-0.5 text-ink-muted">{configDiagnostic.detail}</p>
+                <p className="mt-1.5 text-[11px] text-ink-soft">
+                  وضعیت دریافت در مرورگر:{' '}
+                  <code dir="ltr" className="font-mono text-ink">
                     PUBLIC_SUPABASE_URL
                   </code>{' '}
-                  و{' '}
-                  <code dir="ltr" className="font-mono text-[11px] text-ink">
+                  ({supabaseConfigStatus?.urlValid ? 'معتبر' : supabaseConfigStatus?.hasUrl ? 'نامعتبر' : 'ناموجود'})
+                  {' · '}
+                  <code dir="ltr" className="font-mono text-ink">
                     PUBLIC_SUPABASE_PUBLISHABLE_KEY
                   </code>{' '}
-                  را در فایل <code dir="ltr" className="font-mono text-[11px]">.env</code>{' '}
-                  تنظیم کنید.
+                  (
+                  {supabaseConfigStatus?.publishableKeyValidFormat
+                    ? 'معتبر'
+                    : supabaseConfigStatus?.hasPublishableKey
+                      ? 'فرمت نامعتبر — نیازمند sb_publishable_'
+                      : 'ناموجود'}
+                  )
                 </p>
               </div>
             </div>

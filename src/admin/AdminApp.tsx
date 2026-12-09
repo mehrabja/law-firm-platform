@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Scale } from 'lucide-react';
 import {
+  getPublicSupabaseConfigStatus,
   hasPublicSupabaseConfig,
   type TypedSupabaseClient,
 } from '@/lib/supabase/client';
@@ -85,6 +86,7 @@ function writeRememberPreference(remember: boolean): void {
 
 export function AdminApp() {
   const isConfigured = hasPublicSupabaseConfig();
+  const configStatus = getPublicSupabaseConfigStatus();
 
   const managerRef = useRef<AdminAuthClientManager<TypedSupabaseClient> | null>(null);
   const authSequenceRef = useRef(0);
@@ -517,6 +519,7 @@ export function AdminApp() {
       <AuthScreen
         initialMode={authState.status === 'recovery' ? 'reset-password' : 'login'}
         isSupabaseConfigured={isConfigured}
+        supabaseConfigStatus={configStatus}
         initialNotice={
           authState.status === 'unauthenticated' ? authState.notice : undefined
         }

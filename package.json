@@ -4,9 +4,13 @@
   "version": "0.2.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync-public-env.mjs",
     "dev": "astro dev --port 3000 --host 0.0.0.0",
+    "prebuild": "node scripts/sync-public-env.mjs",
     "build": "astro build",
+    "prepreview": "node scripts/sync-public-env.mjs",
     "preview": "astro preview --port 3000 --host 0.0.0.0",
+    "precheck": "node scripts/sync-public-env.mjs",
     "check": "astro check",
     "lint": "astro check",
     "test": "tsx --test src/lib/formatters.test.ts src/lib/focusTrap.test.ts src/lib/content.test.ts src/lib/supabase/phase4-security.test.ts src/admin/admin.test.ts src/admin/cms.test.ts src/lib/publish/phase7.test.ts src/lib/mux/phase8.test.ts src/lib/consultation/phase9.test.ts src/lib/seo/phase10.test.ts src/lib/release/phase11.test.ts",

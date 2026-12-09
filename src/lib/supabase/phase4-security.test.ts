@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
+  inspectPublicSupabaseEnv,
   isLegacyJwtKey,
   isValidPublishableKey,
   isValidSecretKey,
@@ -12,6 +14,7 @@ import {
 } from './env';
 import { createPublicSupabaseClient } from './client';
 import { createServerSupabaseClient } from './server';
+import { syncPublicEnvFile } from '../../../scripts/sync-public-env.mjs';
 
 const ROOT_DIR = process.cwd();
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
@@ -437,3 +440,57 @@ test('RLS SQL test suite covers all roles, cross-tenant owner_id isolation, spoo
   assert.match(rlsTestSql, /public-media/i);
   assert.match(rlsTestSql, /ROLLBACK;/i);
 });
+
+test('syncPublicEnvFile bridges ONLY PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_PUBLISHABLE_KEY into .env.local and excludes server secrets', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mizan-env-bridge-'));
+  try {
+    const result = syncPublicEnvFile({
+      rootDir: tmpDir,
+      sourceEnv: {
+        PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
+        PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_unit_test_placeholder',
+        SUPABASE_SECRET_KEY: 'sb_secret_must_never_be_copied',
+        TURNSTILE_SECRET_KEY: 'turnstile_secret_must_never_be_copied',
+        MUX_TOKEN_SECRET: 'mux_secret_must_never_be_copied',
+        GEMINI_API_KEY: 'gemini_must_never_be_copied',
+        DEPLOY_BUILD_HOOK_URL: 'https://api.vercel.com/hook',
+      },
+    });
+
+    assert.equal(result.written, true);
+    assert.equal(result.hasUrl, true);
+    assert.equal(result.hasPublishableKey, true);
+
+    const written = fs.readFileSync(path.join(tmpDir, '.env.local'), 'utf8');
+    assert.match(written, /^PUBLIC_SUPABASE_URL=https:\/\/demo-project\.supabase\.co$/m);
+    assert.match(
+      written,
+      /^PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_unit_test_placeholder$/m,
+    );
+    assert.doesNotMatch(written, /SUPABASE_SECRET_KEY|sb_secret_must_never_be_copied/);
+    assert.doesNotMatch(written, /TURNSTILE_SECRET_KEY|MUX_TOKEN_SECRET|GEMINI_API_KEY|DEPLOY_BUILD_HOOK_URL/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('inspectPublicSupabaseEnv accurately diagnoses missing or malformed keys without leaking values', () => {
+  const invalidFormat = inspectPublicSupabaseEnv({
+    PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'not-a-sb-publishable-value.12345',
+  });
+  assert.equal(invalidFormat.configured, false);
+  assert.equal(invalidFormat.hasUrl, true);
+  assert.equal(invalidFormat.urlValid, true);
+  assert.equal(invalidFormat.hasPublishableKey, true);
+  assert.equal(invalidFormat.publishableKeyValidFormat, false);
+  assert.equal(invalidFormat.issue, 'invalid_key_format');
+
+  const valid = inspectPublicSupabaseEnv({
+    PUBLIC_SUPABASE_URL: 'https://demo-project.supabase.co',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_placeholder_key',
+  });
+  assert.equal(valid.configured, true);
+  assert.equal(valid.issue, 'none');
+});
+

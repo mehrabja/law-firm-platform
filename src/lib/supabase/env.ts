@@ -143,3 +143,122 @@ export function isPublicSupabaseConfigured(env: EnvRecord): boolean {
     return false;
   }
 }
+
+export type PublicSupabaseEnvIssue =
+  | 'none'
+  | 'missing_both'
+  | 'missing_url'
+  | 'invalid_url'
+  | 'missing_key'
+  | 'secret_key_in_public'
+  | 'legacy_jwt_key'
+  | 'invalid_key_format';
+
+export interface PublicSupabaseEnvStatus {
+  readonly configured: boolean;
+  readonly hasUrl: boolean;
+  readonly urlValid: boolean;
+  readonly hasPublishableKey: boolean;
+  readonly publishableKeyValidFormat: boolean;
+  readonly issue: PublicSupabaseEnvIssue;
+}
+
+/**
+ * Inspects public Supabase env availability & format without exposing any raw values.
+ */
+export function inspectPublicSupabaseEnv(env: EnvRecord): PublicSupabaseEnvStatus {
+  const url = normalizeValue(env.PUBLIC_SUPABASE_URL);
+  const publishableKey = normalizeValue(env.PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+
+  const hasUrl = Boolean(url);
+  const urlValid = hasUrl && isValidSupabaseUrl(url);
+  const hasPublishableKey = Boolean(publishableKey);
+  const publishableKeyValidFormat = hasPublishableKey && isValidPublishableKey(publishableKey);
+
+  if (!hasUrl && !hasPublishableKey) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'missing_both',
+    };
+  }
+
+  if (!hasUrl) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'missing_url',
+    };
+  }
+
+  if (!urlValid) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'invalid_url',
+    };
+  }
+
+  if (!hasPublishableKey) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'missing_key',
+    };
+  }
+
+  if (publishableKey.startsWith('sb_secret_')) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'secret_key_in_public',
+    };
+  }
+
+  if (isLegacyJwtKey(publishableKey)) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'legacy_jwt_key',
+    };
+  }
+
+  if (!publishableKeyValidFormat) {
+    return {
+      configured: false,
+      hasUrl,
+      urlValid,
+      hasPublishableKey,
+      publishableKeyValidFormat,
+      issue: 'invalid_key_format',
+    };
+  }
+
+  return {
+    configured: true,
+    hasUrl,
+    urlValid,
+    hasPublishableKey,
+    publishableKeyValidFormat,
+    issue: 'none',
+  };
+}
+

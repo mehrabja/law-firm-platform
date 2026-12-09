@@ -60,6 +60,12 @@ export interface PublicContentSnapshot {
   readonly offices: readonly OfficeLocation[];
 }
 
+function pickNonEmptyEnv(primary: string | undefined, fallback: string | undefined): string | undefined {
+  if (typeof primary === 'string' && primary.trim().length > 0) return primary;
+  if (typeof fallback === 'string' && fallback.trim().length > 0) return fallback;
+  return undefined;
+}
+
 function readRuntimeEnv(): EnvRecord {
   const procEnv: Record<string, string | undefined> =
     typeof process !== 'undefined' && typeof process.env === 'object' ? process.env : {};
@@ -69,16 +75,32 @@ function readRuntimeEnv(): EnvRecord {
       ? ((import.meta as { env?: Record<string, string | undefined> }).env ?? {})
       : {};
 
+  const metaSupabaseUrl =
+    typeof import.meta !== 'undefined' && typeof import.meta.env === 'object'
+      ? import.meta.env.PUBLIC_SUPABASE_URL
+      : undefined;
+  const metaSupabaseKey =
+    typeof import.meta !== 'undefined' && typeof import.meta.env === 'object'
+      ? import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      : undefined;
+
   return {
     ...procEnv,
     ...metaEnv,
-    PUBLIC_SUPABASE_URL: metaEnv.PUBLIC_SUPABASE_URL ?? procEnv.PUBLIC_SUPABASE_URL,
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-      metaEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? procEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    NODE_ENV: procEnv.NODE_ENV ?? metaEnv.MODE,
-    STRICT_SUPABASE_BUILD:
-      procEnv.STRICT_SUPABASE_BUILD ?? metaEnv.STRICT_SUPABASE_BUILD,
-    ALLOW_DEMO_FALLBACK: procEnv.ALLOW_DEMO_FALLBACK ?? metaEnv.ALLOW_DEMO_FALLBACK,
+    PUBLIC_SUPABASE_URL: pickNonEmptyEnv(metaSupabaseUrl, procEnv.PUBLIC_SUPABASE_URL),
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: pickNonEmptyEnv(
+      metaSupabaseKey,
+      procEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    ),
+    NODE_ENV: pickNonEmptyEnv(procEnv.NODE_ENV, metaEnv.MODE),
+    STRICT_SUPABASE_BUILD: pickNonEmptyEnv(
+      procEnv.STRICT_SUPABASE_BUILD,
+      metaEnv.STRICT_SUPABASE_BUILD,
+    ),
+    ALLOW_DEMO_FALLBACK: pickNonEmptyEnv(
+      procEnv.ALLOW_DEMO_FALLBACK,
+      metaEnv.ALLOW_DEMO_FALLBACK,
+    ),
   };
 }
 
