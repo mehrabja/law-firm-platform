@@ -21,10 +21,10 @@ const {
 
 const variantClasses =
   variant === 'gold'
-    ? 'bg-accent-gold text-primary hover:bg-[#d4b886] border border-accent-gold'
+    ? 'bg-accent-gold text-primary hover:bg-[#e2c282] border border-accent-gold shadow-[0_8px_24px_-10px_rgba(213,180,115,0.45)]'
     : variant === 'navy'
-      ? 'bg-secondary text-ink-inverse hover:bg-[#0d1829] border border-secondary'
-      : 'bg-primary text-ink-inverse hover:bg-primary-hover border border-primary';
+      ? 'bg-secondary text-ink-inverse hover:bg-[#07111e] border border-secondary'
+      : 'bg-primary text-ink-inverse hover:bg-primary-hover border border-primary shadow-[0_8px_20px_-10px_rgba(16,50,39,0.45)]';
 
 const sizeClasses =
   size === 'sm'
@@ -34,7 +34,7 @@ const sizeClasses =
       : 'min-h-11 px-6 py-2.5 text-sm';
 
 const sharedClasses = [
-  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] font-medium whitespace-nowrap shrink-0 cursor-pointer',
+  'btn-luxe inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.985]',
   variantClasses,
   sizeClasses,
   fullWidth ? 'w-full' : '',
@@ -43,11 +43,11 @@ const sharedClasses = [
 ---
 
 {href ? (
-  <a href={href} aria-label={ariaLabel} class:list={sharedClasses}>
+  <a href={href} aria-label={ariaLabel} data-magnetic class:list={sharedClasses}>
     <slot />
   </a>
 ) : (
-  <button type={type} aria-label={ariaLabel} class:list={sharedClasses}>
+  <button type={type} aria-label={ariaLabel} data-magnetic class:list={sharedClasses}>
     <slot />
   </button>
 )}

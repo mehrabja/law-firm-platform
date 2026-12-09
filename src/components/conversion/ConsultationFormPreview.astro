@@ -6,9 +6,9 @@ const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim(
 const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? '').trim();
 ---
 
-<div class="border border-border bg-surface p-6 sm:p-8 lg:p-10" data-consultation-form-wrapper>
+<div class="rounded-[var(--radius-lg)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8 lg:p-10" data-consultation-form-wrapper>
   <!-- Confidentiality & Intake Notice -->
-  <div class="mb-8 border border-border-strong bg-surface-subtle p-5 text-xs leading-7 text-ink-secondary sm:text-sm">
+  <div class="mb-8 rounded-[var(--radius-md)] border border-border-strong/70 bg-surface-subtle p-5 text-xs leading-7 text-ink-secondary sm:text-sm">
     <p class="font-semibold text-primary">راهنمای ثبت امن درخواست مشاوره</p>
     <p class="mt-1.5">
       درخواست شما از طریق درگاه امن سرورلس و پس از بررسی ضد هرزنامه در دبیرخانه دفتر ثبت می‌شود. لطفاً در این مرحله از ارسال مدارک محرمانه، اسناد هویتی یا جزئیات حساس پرونده خودداری کرده و تنها خلاصه‌ای کلی از موضوع را درج فرمایید.
@@ -203,7 +203,8 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
       <button
         type="submit"
         data-consultation-submit
-        class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+        data-magnetic
+        class="btn-luxe inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-primary px-7 py-3 text-sm font-semibold text-ink-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
         ارسال درخواست مشاوره
       </button>

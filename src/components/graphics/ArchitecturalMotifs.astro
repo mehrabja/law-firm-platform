@@ -1,0 +1,100 @@
+---
+export interface Props {
+  variant?: 'astrolabe' | 'arch' | 'balance';
+  tone?: 'dark' | 'light';
+  class?: string;
+}
+
+const { variant = 'astrolabe', tone = 'dark', class: className = '' } = Astro.props;
+const strokeColor = tone === 'dark' ? '#D5B473' : '#8E6731';
+---
+
+{variant === 'astrolabe' && (
+  <svg
+    viewBox="0 0 280 280"
+    fill="none"
+    aria-hidden="true"
+    class:list={['pointer-events-none select-none', className]}
+  >
+    <g data-svg-draw>
+      <circle cx="140" cy="140" r="124" stroke={strokeColor} stroke-opacity="0.24" stroke-width="1" />
+      <circle cx="140" cy="140" r="92" stroke={strokeColor} stroke-opacity="0.32" stroke-width="1" stroke-dasharray="4 6" />
+      <line x1="140" y1="8" x2="140" y2="272" stroke={strokeColor} stroke-opacity="0.16" stroke-width="1" />
+      <line x1="8" y1="140" x2="272" y2="140" stroke={strokeColor} stroke-opacity="0.16" stroke-width="1" />
+    </g>
+    <g data-svg-rotate="48">
+      <circle cx="140" cy="140" r="108" stroke={strokeColor} stroke-opacity="0.35" stroke-width="1" stroke-dasharray="28 16 6 16" />
+      <polygon
+        points="140,34 246,140 140,246 34,140"
+        stroke={strokeColor}
+        stroke-opacity="0.28"
+        stroke-width="1"
+      />
+      <circle cx="140" cy="34" r="3" fill={strokeColor} fill-opacity="0.7" />
+      <circle cx="246" cy="140" r="3" fill={strokeColor} fill-opacity="0.7" />
+      <circle cx="140" cy="246" r="3" fill={strokeColor} fill-opacity="0.7" />
+      <circle cx="34" cy="140" r="3" fill={strokeColor} fill-opacity="0.7" />
+    </g>
+    <g data-svg-rotate="-32">
+      <rect
+        x="76"
+        y="76"
+        width="128"
+        height="128"
+        stroke={strokeColor}
+        stroke-opacity="0.24"
+        stroke-width="1"
+      />
+      <circle cx="140" cy="140" r="36" stroke={strokeColor} stroke-opacity="0.45" stroke-width="1" />
+    </g>
+  </svg>
+)}
+
+{variant === 'arch' && (
+  <svg
+    viewBox="0 0 240 300"
+    fill="none"
+    aria-hidden="true"
+    data-svg-draw
+    class:list={['pointer-events-none select-none', className]}
+  >
+    <path
+      d="M24 292V122C24 64.5624 66.9807 18 120 18C173.019 18 216 64.5624 216 122V292"
+      stroke={strokeColor}
+      stroke-opacity="0.32"
+      stroke-width="1"
+    />
+    <path
+      d="M48 292V128C48 82.7127 80.2355 46 120 46C159.764 46 192 82.7127 192 128V292"
+      stroke={strokeColor}
+      stroke-opacity="0.22"
+      stroke-width="1"
+    />
+    <path
+      d="M72 292V134C72 100.863 93.4903 74 120 74C146.51 74 168 100.863 168 134V292"
+      stroke={strokeColor}
+      stroke-opacity="0.4"
+      stroke-width="1"
+    />
+    <line x1="120" y1="8" x2="120" y2="292" stroke={strokeColor} stroke-opacity="0.18" stroke-width="1" />
+  </svg>
+)}
+
+{variant === 'balance' && (
+  <svg
+    viewBox="0 0 220 180"
+    fill="none"
+    aria-hidden="true"
+    data-svg-draw
+    class:list={['pointer-events-none select-none', className]}
+  >
+    <line x1="110" y1="22" x2="110" y2="156" stroke={strokeColor} stroke-opacity="0.55" stroke-width="1.2" />
+    <line x1="42" y1="54" x2="178" y2="54" stroke={strokeColor} stroke-opacity="0.65" stroke-width="1.2" />
+    <path d="M42 54L24 106H60L42 54Z" stroke={strokeColor} stroke-opacity="0.45" stroke-width="1" />
+    <path d="M178 54L160 106H196L178 54Z" stroke={strokeColor} stroke-opacity="0.45" stroke-width="1" />
+    <path d="M22 106C26 118 58 118 62 106" stroke={strokeColor} stroke-opacity="0.6" stroke-width="1.2" />
+    <path d="M158 106C162 118 194 118 198 106" stroke={strokeColor} stroke-opacity="0.6" stroke-width="1.2" />
+    <line x1="72" y1="156" x2="148" y2="156" stroke={strokeColor} stroke-opacity="0.65" stroke-width="1.4" />
+    <circle cx="110" cy="54" r="5" stroke={strokeColor} stroke-opacity="0.75" stroke-width="1.2" />
+  </svg>
+)}

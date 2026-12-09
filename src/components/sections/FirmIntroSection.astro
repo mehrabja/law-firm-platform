@@ -6,9 +6,9 @@ import { FIRM_INTRO } from '@/data/homepage';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 ---
 
-<section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+<section class="section-band bg-arch-grid relative border-b border-border bg-surface-subtle" data-reveal>
   <Container>
-    <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
+    <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
       <div class="space-y-7 lg:col-span-6">
         <SectionHeading kicker={FIRM_INTRO.kicker} title={FIRM_INTRO.title} />
 
@@ -24,8 +24,12 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
           </p>
           <div class="space-y-5" data-stagger>
             {FIRM_INTRO.principles.map((item) => (
-              <div class="flex items-start gap-4">
-                <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
+              <div
+                data-spotlight-card
+                data-tilt="off"
+                class="spotlight-card flex items-start gap-4 rounded-[var(--radius-md)] border border-border/80 bg-surface/85 p-4 transition-colors hover:border-accent/50"
+              >
+                <span class="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-xs font-bold text-primary">
                   {formatEditorialIndexFa(item.index)}
                 </span>
                 <div class="space-y-1">
@@ -39,20 +43,22 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
       </div>
 
       <div class="lg:col-span-6">
-        <figure class="space-y-3" data-image-reveal>
-          <div class="aspect-[4/3] overflow-hidden border border-border bg-surface">
-            <Image
-              src={FIRM_INTRO.image}
-              alt={FIRM_INTRO.imageAlt}
-              widths={[540, 960]}
-              sizes="(max-width: 1024px) 100vw, 48vw"
-              loading="lazy"
-              class="h-full w-full object-cover object-center"
-            />
+        <figure class="space-y-4" data-image-reveal>
+          <div class="spotlight-card relative overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2.5" data-spotlight-card data-tilt="off">
+            <div class="aspect-[4/3] overflow-hidden rounded-[var(--radius-md)]">
+              <Image
+                src={FIRM_INTRO.image}
+                alt={FIRM_INTRO.imageAlt}
+                widths={[540, 960]}
+                sizes="(max-width: 1024px) 100vw, 48vw"
+                loading="lazy"
+                class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
+              />
+            </div>
           </div>
-          <figcaption class="flex items-center justify-between text-xs text-ink-muted">
-            <span>فضای جلسات مشاوره حقوقی و بررسی اسناد (تصویر نمونه)</span>
-            <span class="font-latin bidi-ltr">Advisory Chambers</span>
+          <figcaption class="flex items-center justify-between px-1 text-xs text-ink-muted">
+            <span>تالار جلسات مشاوره و بررسی اسناد کلان (تصویر نمونه)</span>
+            <span class="font-latin bidi-ltr tracking-wider text-accent">Advisory Chambers</span>
           </figcaption>
         </figure>
       </div>

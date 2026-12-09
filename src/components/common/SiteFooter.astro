@@ -6,13 +6,29 @@ import { getPublishedPracticeAreas } from '@/lib/content';
 const practiceAreas = getPublishedPracticeAreas();
 ---
 
-<footer class="surface-dark border-t border-border-inverse bg-surface-navy text-ink-inverse">
-  <Container class="py-16 lg:py-20">
+<footer class="surface-dark bg-arch-grid-dark relative overflow-hidden border-t border-border-inverse bg-surface-obsidian text-ink-inverse">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-gold/45 to-transparent"
+  ></div>
+
+  <Container class="relative z-10 py-16 lg:py-20">
     <div class="grid grid-cols-1 gap-12 border-b border-border-inverse pb-12 md:grid-cols-2 lg:grid-cols-12">
-      <!-- Column 1: Firm Introduction -->
+      <!-- Column 1: Firm Introduction & Monogram -->
       <div class="space-y-4 lg:col-span-4">
-        <a href="/" class="inline-block text-xl font-bold text-ink-inverse hover:text-accent-gold">
-          {SITE_CONFIG.brandName}
+        <a href="/" class="group inline-flex items-center gap-3 text-xl font-bold text-ink-inverse hover:text-accent-gold">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+            class="text-accent-gold transition-transform duration-300 group-hover:scale-105"
+          >
+            <rect x="1.5" y="1.5" width="25" height="25" rx="4" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" />
+            <path d="M14 5V22M8 9H20M8 9L6 15H10L8 9ZM20 9L18 15H22L20 9ZM10 22H18" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{SITE_CONFIG.brandName}</span>
         </a>
         <p class="font-latin text-sm tracking-wide text-accent-gold bidi-ltr">
           {SITE_CONFIG.brandEnglish}
@@ -33,9 +49,10 @@ const practiceAreas = getPublishedPracticeAreas();
             <li>
               <a
                 href={item.href}
-                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+                class="group inline-flex min-h-8 items-center gap-1.5 text-ink-inverse-secondary hover:text-ink-inverse"
               >
-                {item.label}
+                <span aria-hidden="true" class="h-px w-0 bg-accent-gold transition-all duration-200 group-hover:w-3"></span>
+                <span>{item.label}</span>
               </a>
             </li>
           ))}
@@ -43,9 +60,10 @@ const practiceAreas = getPublishedPracticeAreas();
             <li>
               <a
                 href={item.href}
-                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+                class="group inline-flex min-h-8 items-center gap-1.5 text-ink-inverse-secondary hover:text-ink-inverse"
               >
-                {item.label}
+                <span aria-hidden="true" class="h-px w-0 bg-accent-gold transition-all duration-200 group-hover:w-3"></span>
+                <span>{item.label}</span>
               </a>
             </li>
           ))}
@@ -60,9 +78,10 @@ const practiceAreas = getPublishedPracticeAreas();
             <li>
               <a
                 href={`/practice-areas/${area.slug}`}
-                class="inline-flex min-h-8 items-center text-ink-inverse-secondary hover:text-ink-inverse"
+                class="group inline-flex min-h-8 items-center gap-1.5 text-ink-inverse-secondary hover:text-ink-inverse"
               >
-                {area.title}
+                <span aria-hidden="true" class="h-px w-0 bg-accent-gold transition-all duration-200 group-hover:w-3"></span>
+                <span>{area.title}</span>
               </a>
             </li>
           ))}

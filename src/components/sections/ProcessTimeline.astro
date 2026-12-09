@@ -5,7 +5,7 @@ import { LEGAL_PROCESS_STEPS } from '@/data/homepage';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 ---
 
-<section class="section-band border-y border-border bg-surface-subtle" data-reveal>
+<section class="section-band relative overflow-hidden border-y border-border bg-surface-subtle" data-reveal>
   <Container>
     <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
@@ -15,28 +15,46 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
       />
       <a
         href="/consultation"
-        class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+        class="group inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
       >
         <span>آغاز گام نخست</span>
-        <span aria-hidden="true">←</span>
+        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
       </a>
     </div>
 
-    <ol class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" data-stagger>
-      {LEGAL_PROCESS_STEPS.map((item) => (
-        <li class="flex flex-col justify-between border border-border bg-surface p-6 sm:p-7">
-          <div class="space-y-4">
-            <div class="flex items-baseline justify-between border-b border-border/70 pb-3">
-              <span class="tabular-nums text-2xl font-bold text-primary">
-                {formatEditorialIndexFa(item.index)}
-              </span>
-              <span class="text-xs font-semibold text-accent">{item.stepLabel}</span>
+    <div class="relative">
+      <!-- ScrollTrigger-Scrubbed Golden Progress Connector (Desktop) -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-12 top-11 hidden h-px bg-border lg:block"
+      >
+        <div
+          data-timeline-track
+          class="h-full w-full origin-right bg-gradient-to-l from-accent-gold via-accent to-primary"
+        ></div>
+      </div>
+
+      <ol class="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" data-stagger>
+        {LEGAL_PROCESS_STEPS.map((item) => (
+          <li
+            data-spotlight-card
+            class="spotlight-card group flex flex-col justify-between rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-colors hover:border-accent/60 sm:p-7"
+          >
+            <div class="space-y-4">
+              <div class="flex items-center justify-between border-b border-border/70 pb-4">
+                <span class="tabular-nums inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-sm font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-ink-inverse">
+                  {formatEditorialIndexFa(item.index)}
+                </span>
+                <span class="text-xs font-semibold text-accent">{item.stepLabel}</span>
+              </div>
+              <h3 class="text-base font-bold text-ink group-hover:text-primary sm:text-lg">
+                {item.title}
+              </h3>
+              <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
             </div>
-            <h3 class="text-base font-bold text-ink sm:text-lg">{item.title}</h3>
-            <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </div>
   </Container>
 </section>

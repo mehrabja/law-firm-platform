@@ -5,49 +5,76 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
 export interface Props {
   area: PracticeArea;
   variant?: 'default' | 'compact' | 'dark';
+  featured?: boolean;
 }
 
-const { area, variant = 'default' } = Astro.props;
+const { area, variant = 'default', featured = false } = Astro.props;
 const href = `/practice-areas/${area.slug}`;
 const isDark = variant === 'dark';
 ---
 
 <article
+  data-spotlight-card
   class:list={[
-    'group flex h-full flex-col justify-between border p-6 transition-colors sm:p-7',
+    'spotlight-card group relative flex h-full flex-col justify-between rounded-[var(--radius-md)] border transition-colors',
+    featured ? 'p-7 sm:p-9' : 'p-6 sm:p-7',
     isDark
-      ? 'border-border-inverse bg-white/[0.03] hover:border-accent-gold/60'
-      : 'border-border bg-surface hover:border-border-strong',
+      ? 'spotlight-card-dark surface-dark border-border-inverse bg-surface-deep text-ink-inverse hover:border-accent-gold/65'
+      : 'border-border bg-surface hover:border-accent/55',
   ]}
   data-reveal
 >
-  <div class="space-y-4">
+  <div class="relative z-10 space-y-4">
     <div
       class:list={[
-        'flex items-baseline justify-between gap-4 border-b pb-3',
+        'flex items-baseline justify-between gap-4 border-b pb-3.5',
         isDark ? 'border-border-inverse' : 'border-border/70',
       ]}
     >
-      <span class:list={['tabular-nums text-xs font-semibold', isDark ? 'text-accent-gold' : 'text-accent']}>
+      <span
+        class:list={[
+          'tabular-nums text-xs font-bold',
+          isDark ? 'text-accent-gold' : 'text-accent',
+        ]}
+      >
         {formatEditorialIndexFa(area.index)}
       </span>
-      <span class:list={['font-latin text-xs tracking-wide bidi-ltr', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+      <span
+        class:list={[
+          'font-latin text-xs tracking-wide bidi-ltr',
+          isDark ? 'text-ink-inverse-muted' : 'text-ink-muted',
+        ]}
+      >
         {area.englishSubtitle}
       </span>
     </div>
 
-    <h3 class:list={['text-lg font-bold', isDark ? 'text-ink-inverse group-hover:text-accent-gold' : 'text-ink group-hover:text-primary']}>
+    <h3
+      class:list={[
+        'font-bold',
+        featured ? 'text-xl sm:text-2xl' : 'text-lg',
+        isDark
+          ? 'text-ink-inverse group-hover:text-accent-gold'
+          : 'text-ink group-hover:text-primary',
+      ]}
+    >
       <a href={href} class="focus-visible:outline-offset-4">
         {area.title}
       </a>
     </h3>
 
-    <p class:list={['text-sm leading-7', isDark ? 'text-ink-inverse-secondary' : 'text-ink-secondary']}>
+    <p
+      class:list={[
+        'leading-7',
+        featured ? 'max-w-2xl text-sm sm:text-base' : 'text-sm',
+        isDark ? 'text-ink-inverse-secondary' : 'text-ink-secondary',
+      ]}
+    >
       {area.summary}
     </p>
   </div>
 
-  <div class="mt-6 pt-4">
+  <div class="relative z-10 mt-6 pt-4">
     <a
       href={href}
       class:list={[

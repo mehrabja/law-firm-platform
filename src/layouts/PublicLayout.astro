@@ -45,6 +45,10 @@ const currentPath = Astro.url.pathname;
   structuredData={structuredData}
   enableViewTransitions={true}
 >
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div class="scroll-progress-bar" data-scroll-progress></div>
+  </div>
+
   <div class="flex min-h-dvh flex-col">
     <SiteHeader currentPath={currentPath} />
     <main id="main-content" class="flex-1" tabindex="-1">

@@ -21,8 +21,10 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
   data-category={category?.slug ?? ''}
   data-tags={tagSlugs}
   data-search-text={`${article.title} ${article.subtitle} ${article.excerpt}`.toLocaleLowerCase('fa')}
+  data-spotlight-card
+  data-tilt={featured ? 'off' : 'on'}
   class:list={[
-    'group flex h-full flex-col overflow-hidden border border-border bg-surface transition-colors hover:border-border-strong',
+    'spotlight-card group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface transition-colors hover:border-accent/55',
     featured ? 'lg:grid lg:grid-cols-12' : '',
   ]}
   data-reveal
@@ -31,7 +33,7 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
     href={href}
     aria-label={`مطالعه مقاله ${article.title}`}
     class:list={[
-      'block overflow-hidden',
+      'relative block overflow-hidden',
       featured ? 'aspect-[16/10] lg:col-span-6 lg:aspect-auto lg:h-full' : 'aspect-[4/3]',
     ]}
   >
@@ -40,14 +42,14 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
       widths={featured ? [600, 1000] : [400, 720]}
       sizes={featured ? '(max-width: 1024px) 100vw, 50vw' : '(max-width: 768px) 100vw, 33vw'}
       class="h-full w-full"
-      imgClass="transition-transform duration-300 group-hover:scale-[1.02]"
+      imgClass="transition-transform duration-500 group-hover:scale-[1.03]"
     />
   </a>
 
   <div
     class:list={[
-      'flex flex-1 flex-col justify-between gap-4 p-6',
-      featured ? 'lg:col-span-6 lg:p-8' : '',
+      'relative z-10 flex flex-1 flex-col justify-between gap-4 p-6',
+      featured ? 'lg:col-span-6 lg:p-9' : '',
     ]}
   >
     <div class="space-y-3">
@@ -75,7 +77,7 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
         class="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-accent whitespace-nowrap"
       >
         <span>مطالعه مقاله</span>
-        <span aria-hidden="true">←</span>
+        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
       </a>
     </div>
   </div>

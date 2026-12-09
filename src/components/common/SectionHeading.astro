@@ -21,15 +21,19 @@ const {
 
 const alignClasses = align === 'center' ? 'text-center mx-auto items-center' : 'text-start items-start';
 const kickerColor = tone === 'dark' ? 'text-accent-gold' : 'text-accent';
+const ruleBg = tone === 'dark' ? 'bg-accent-gold/70' : 'bg-accent/70';
 const titleColor = tone === 'dark' ? 'text-ink-inverse' : 'text-ink';
 const descriptionColor = tone === 'dark' ? 'text-ink-inverse-secondary' : 'text-ink-secondary';
 ---
 
-<div class:list={['flex max-w-3xl flex-col gap-3', alignClasses, className]}>
+<div class:list={['flex max-w-3xl flex-col gap-3.5', alignClasses, className]}>
   {kicker && (
-    <p class:list={['text-xs font-semibold tracking-wide', kickerColor]}>
-      {kicker}
-    </p>
+    <div class:list={['inline-flex items-center gap-3', align === 'center' ? 'justify-center' : '']}>
+      <span aria-hidden="true" class:list={['h-px w-6 shrink-0', ruleBg]}></span>
+      <p class:list={['text-xs font-semibold tracking-wide', kickerColor]}>
+        {kicker}
+      </p>
+    </div>
   )}
   <HeadingTag class:list={['text-balance font-bold', titleColor]}>
     {title}

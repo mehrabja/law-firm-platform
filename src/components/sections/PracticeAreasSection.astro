@@ -2,12 +2,14 @@
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
 import PracticeAreaCard from '@/components/cards/PracticeAreaCard.astro';
+import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
 import { getPublishedPracticeAreas } from '@/lib/content';
 
 const practiceAreas = getPublishedPracticeAreas();
+const [marqueeArea, ...restAreas] = practiceAreas;
 ---
 
-<section class="section-band border-b border-border bg-canvas" data-reveal>
+<section class="section-band relative overflow-hidden border-b border-border bg-canvas" data-reveal>
   <Container>
     <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
@@ -17,15 +19,28 @@ const practiceAreas = getPublishedPracticeAreas();
       />
       <a
         href="/practice-areas"
-        class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+        class="group inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
       >
         <span>مشاهده فهرست کامل حوزه‌ها</span>
-        <span aria-hidden="true">←</span>
+        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
       </a>
     </div>
 
+    <!-- Asymmetric Architectural Bento Grid -->
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-stagger>
-      {practiceAreas.map((area) => (
+      {marqueeArea && (
+        <div class="relative overflow-hidden md:col-span-2">
+          <PracticeAreaCard area={marqueeArea} variant="dark" featured />
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -bottom-8 -end-6 opacity-20"
+          >
+            <ArchitecturalMotifs variant="arch" tone="dark" class="h-44 w-36" />
+          </div>
+        </div>
+      )}
+
+      {restAreas.map((area) => (
         <PracticeAreaCard area={area} />
       ))}
     </div>

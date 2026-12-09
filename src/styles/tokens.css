@@ -1,56 +1,57 @@
 /* ==========================================================================
    Centralized Design Tokens — Persian Law Firm Visual Identity
-   Raw Brand CSS Variables (:root) mapped cleanly to Tailwind CSS v4 via @theme inline.
-   60% Warm Archival Ivory · 30% Deep Forest Green / Midnight Navy · 10% Muted Bronze & Gold
+   Architectural Luxury Palette: Obsidian Forest · Warm Alabaster Limestone · Champagne Gold
    ========================================================================== */
 
 :root {
   /* Raw Brand Surface & Canvas Palette */
-  --brand-canvas: #f8f6f1;
+  --brand-canvas: #faf7f0;
   --brand-surface: #ffffff;
-  --brand-surface-subtle: #f1ede5;
-  --brand-surface-deep: #14362b;
-  --brand-surface-deep-hover: #0e2920;
-  --brand-surface-navy: #132238;
+  --brand-surface-subtle: #f1ece2;
+  --brand-surface-deep: #091d16;
+  --brand-surface-deep-hover: #05130e;
+  --brand-surface-obsidian: #05110d;
+  --brand-surface-navy: #0c192a;
 
   /* Raw Brand Primary & Accent Palette */
-  --brand-primary: #14362b;
-  --brand-primary-hover: #0e2920;
-  --brand-secondary: #132238;
-  --brand-secondary-hover: #0d1829;
-  --brand-accent: #8c6a3d;
-  --brand-accent-hover: #73552f;
-  --brand-accent-gold: #c8aa74;
-  --brand-accent-soft: #efe7d8;
+  --brand-primary: #103227;
+  --brand-primary-hover: #0a221a;
+  --brand-secondary: #0c192a;
+  --brand-secondary-hover: #07111e;
+  --brand-accent: #8e6731;
+  --brand-accent-hover: #725122;
+  --brand-accent-gold: #d5b473;
+  --brand-accent-gold-bright: #e5ca92;
+  --brand-accent-soft: #efe5d2;
 
   /* Raw Ink / Typography Palette (WCAG AA+ Verified) */
-  --brand-ink: #1b1c1a;
-  --brand-ink-secondary: #434640;
-  --brand-ink-muted: #5d6059;
-  --brand-ink-inverse: #f8f6f1;
-  --brand-ink-inverse-secondary: #d5ddd9;
-  --brand-ink-inverse-muted: #a9b8b1;
+  --brand-ink: #171916;
+  --brand-ink-secondary: #3f433d;
+  --brand-ink-muted: #5b5f57;
+  --brand-ink-inverse: #faf7f0;
+  --brand-ink-inverse-secondary: #d5ded9;
+  --brand-ink-inverse-muted: #9eb1a9;
 
   /* Raw Hairline Borders */
-  --brand-border: #ddd6c9;
-  --brand-border-strong: #c2b9a7;
-  --brand-border-inverse: rgba(248, 246, 241, 0.16);
-  --brand-border-inverse-strong: rgba(248, 246, 241, 0.32);
+  --brand-border: #e1d9ca;
+  --brand-border-strong: #c5baa4;
+  --brand-border-inverse: rgba(250, 247, 240, 0.14);
+  --brand-border-inverse-strong: rgba(213, 180, 115, 0.42);
 
   /* Focus Ring Tokens */
-  --brand-focus-ring: #8c6a3d;
-  --brand-focus-ring-inverse: #c8aa74;
+  --brand-focus-ring: #8e6731;
+  --brand-focus-ring-inverse: #d5b473;
 
   /* Raw Typography Families */
   --brand-font-sans: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
-  --brand-font-display: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --brand-font-display: 'Vazirmatn', 'Vazir', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
   --brand-font-latin: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 
   /* Editorial Type Scale */
-  --text-hero: clamp(2rem, 3.15vw, 3rem);
-  --text-page-title: clamp(1.75rem, 2.8vw, 2.5rem);
-  --text-section: clamp(1.5rem, 2.3vw, 2.125rem);
-  --text-card: clamp(1.125rem, 1.25vw, 1.25rem);
+  --text-hero: clamp(2.125rem, 3.5vw, 3.35rem);
+  --text-page-title: clamp(1.85rem, 3vw, 2.75rem);
+  --text-section: clamp(1.55rem, 2.45vw, 2.25rem);
+  --text-card: clamp(1.125rem, 1.3vw, 1.28rem);
   --text-body-lg: 1.0625rem;
   --text-body: 0.96875rem;
   --text-caption: 0.8125rem;
@@ -58,26 +59,33 @@
   --text-button: 0.875rem;
 
   /* Leading & Measure */
-  --leading-display: 1.44;
-  --leading-heading: 1.48;
+  --leading-display: 1.38;
+  --leading-heading: 1.44;
   --leading-body: 1.85;
   --measure-prose: 68ch;
 
   /* Layout & Spacing Scale */
-  --container-max: 80rem;
+  --container-max: 82rem;
   --container-padding-inline: clamp(1rem, 3vw, 2.5rem);
-  --section-space-y: clamp(3.75rem, 6.5vw, 6.25rem);
+  --section-space-y: clamp(4.25rem, 7vw, 6.75rem);
   --header-height: 4.5rem;
 
-  /* Architectural Border Radii (Restrained Institutional Geometry) */
+  /* Refined Architectural Border Radii */
   --radius-none: 0px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
 
-  /* Subtle Single-Elevation Shadows */
-  --shadow-card: 0 1px 2px rgba(20, 54, 43, 0.04), 0 8px 24px -16px rgba(19, 34, 56, 0.14);
-  --shadow-popover: 0 20px 44px -18px rgba(19, 34, 56, 0.24), 0 2px 8px rgba(20, 54, 43, 0.06);
+  /* Architectural Shadows & Glass Highlights */
+  --shadow-card:
+    0 1px 2px rgba(9, 29, 22, 0.04),
+    0 12px 32px -18px rgba(12, 25, 42, 0.14);
+  --shadow-elevated:
+    0 24px 56px -22px rgba(5, 17, 13, 0.34),
+    0 4px 14px -4px rgba(16, 50, 39, 0.12);
+  --shadow-popover:
+    0 28px 60px -20px rgba(5, 17, 13, 0.28),
+    0 4px 12px rgba(16, 50, 39, 0.08);
 
   /* Breakpoint Reference Tokens */
   --bp-sm: 40rem;
@@ -86,18 +94,20 @@
   --bp-xl: 80rem;
   --bp-2xl: 90rem;
 
-  /* Subtle Motion Timing (<= 200ms routine feedback) */
+  /* Motion Timing */
   --duration-fast: 150ms;
-  --duration-base: 200ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Tailwind CSS v4 @theme inline: maps semantic utilities to raw --brand-* variables with zero circular aliases */
+/* Tailwind CSS v4 @theme inline: maps semantic utilities to raw --brand-* variables */
 @theme inline {
   --color-canvas: var(--brand-canvas);
   --color-surface: var(--brand-surface);
   --color-surface-subtle: var(--brand-surface-subtle);
   --color-surface-deep: var(--brand-surface-deep);
+  --color-surface-obsidian: var(--brand-surface-obsidian);
   --color-surface-navy: var(--brand-surface-navy);
   --color-primary: var(--brand-primary);
   --color-primary-hover: var(--brand-primary-hover);

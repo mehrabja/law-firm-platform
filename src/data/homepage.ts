@@ -1,6 +1,8 @@
-import heroArchitecture from '@/assets/images/hero_law_architecture_1796300256745.jpg';
-import firmConferenceSuite from '@/assets/images/firm_conference_suite_1796300510418.jpg';
-import firmOfficeMeeting from '@/assets/images/firm_office_meeting_1796300256883.jpg';
+import heroObsidianPavilion from '@/assets/images/hero_obsidian_law_pavilion_1796852547627.jpg';
+import sculptureBrassGlass from '@/assets/images/sculpture_brass_glass_justice_1796852547866.jpg';
+import atriumAdvisoryHall from '@/assets/images/atrium_modern_advisory_hall_1796852548982.jpg';
+import monographDesk from '@/assets/images/editorial_law_monograph_desk_1796852548646.jpg';
+import galleryDarkLibrary from '@/assets/images/gallery_dark_marble_library_1796852548317.jpg';
 
 export const HOMEPAGE_HERO = {
   kicker: 'موسسه حقوقی و مشاوره تخصصی (نسخه پیش‌نمایش)',
@@ -15,8 +17,12 @@ export const HOMEPAGE_HERO = {
     label: 'مشاهده حوزه‌های تخصصی',
     href: '/practice-areas',
   },
-  image: heroArchitecture,
-  imageAlt: 'نمای معماری کتابخانه حقوقی و تالار جلسات موسسه با پنجره‌های قوسی و نور طبیعی',
+  image: heroObsidianPavilion,
+  imageAlt: 'نمای معماری تالار قوسی سنگ سبز تیره و مرمر موسسه حقوقی با نور طبیعی',
+  sculptureImage: sculptureBrassGlass,
+  sculptureAlt: 'مجسمه هندسی برنجی و شیشه‌ای نماد توازن در فضای گالری معماری موسسه',
+  libraryImage: galleryDarkLibrary,
+  libraryAlt: 'کتابخانه حقوقی و گالری پژوهش با قوس‌های سنگی و قفسه‌های چوبی تیره',
   editorialCaption: 'معماری مشاوره حقوقی ساختاریافته — شفافیت در تحلیل، دقت در نگارش، استحکام در دفاع',
 } as const;
 
@@ -52,8 +58,8 @@ export const FIRM_INTRO = {
       description: 'صیانت کامل از اسناد، اطلاعات تجاری و اسرار حرفه‌ای مراجعین در تمامی مراحل همکاری.',
     },
   ],
-  image: firmConferenceSuite,
-  imageAlt: 'فضای اتاق جلسات موسسه حقوقی با میز چوبی گردو و نورپردازی آرام',
+  image: atriumAdvisoryHall,
+  imageAlt: 'تالار جلسات و آتریوم مدرن موسسه حقوقی با دیوار سنگی و میز گردو',
 } as const;
 
 export const WHY_CHOOSE_PILLARS = [
@@ -132,8 +138,8 @@ export const PRACTICE_SPOTLIGHT = {
     label: 'مشاهده قراردادهای تجاری',
     href: '/practice-areas/commercial-contracts',
   },
-  image: firmOfficeMeeting,
-  imageAlt: 'اتاق مشاوره اختصاصی موسسه برای جلسات هیئت‌مدیره و قراردادهای کلان',
+  image: monographDesk,
+  imageAlt: 'اسناد آرشیوی حقوقی، پوشه چرمی سبز و خط‌کش برنجی روی میز سنگ تراورتن',
 } as const;
 
 export const ABOUT_TIMELINE_DEMO = [

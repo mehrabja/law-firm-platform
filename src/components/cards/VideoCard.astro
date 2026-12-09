@@ -20,7 +20,8 @@ const [category, presenter] = await Promise.all([
   data-category={category?.slug ?? ''}
   data-tags=""
   data-search-text={`${video.title} ${video.summary}`.toLocaleLowerCase('fa')}
-  class="group flex h-full flex-col overflow-hidden border border-border bg-surface transition-colors hover:border-border-strong"
+  data-spotlight-card
+  class="spotlight-card group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface transition-colors hover:border-accent/55"
   data-reveal
 >
   <a
@@ -33,17 +34,17 @@ const [category, presenter] = await Promise.all([
       widths={[480, 800]}
       sizes="(max-width: 768px) 100vw, 33vw"
       class="h-full w-full"
-      imgClass="opacity-90 transition-transform duration-300 group-hover:scale-[1.02]"
+      imgClass="opacity-90 transition-transform duration-500 group-hover:scale-[1.04]"
     />
     <div
-      class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
       aria-hidden="true"
     ></div>
 
-    <!-- Centered Play Affordance -->
+    <!-- Centered Play Affordance with Glass Halo -->
     <span
       aria-hidden="true"
-      class="absolute start-1/2 top-1/2 inline-flex h-14 w-14 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-ink-inverse/60 bg-primary/85 text-ink-inverse transition-colors group-hover:bg-accent-gold group-hover:text-primary"
+      class="absolute start-1/2 top-1/2 inline-flex h-14 w-14 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent-gold/70 bg-surface-obsidian/80 text-accent-gold backdrop-blur-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-accent-gold group-hover:text-primary"
     >
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <path d="M6.25 4.25L13.75 9L6.25 13.75V4.25Z" fill="currentColor" />
@@ -52,11 +53,11 @@ const [category, presenter] = await Promise.all([
 
     <div class="absolute inset-x-0 bottom-0 flex items-center justify-between px-4 py-3 text-xs text-ink-inverse">
       <span>{category?.name ?? 'ویدئوی آموزشی'}</span>
-      <span class="bidi-ltr font-medium">{video.duration}</span>
+      <span class="bidi-ltr font-medium text-accent-gold">{video.duration}</span>
     </div>
   </a>
 
-  <div class="flex flex-1 flex-col justify-between gap-4 p-6">
+  <div class="relative z-10 flex flex-1 flex-col justify-between gap-4 p-6">
     <div class="space-y-2.5">
       <h3 class="text-lg font-bold text-ink group-hover:text-primary">
         <a href={href}>{video.title}</a>
@@ -66,8 +67,9 @@ const [category, presenter] = await Promise.all([
 
     <div class="flex items-center justify-between gap-4 border-t border-border/70 pt-4 text-xs">
       <span class="text-ink-muted">{presenter?.fullName ?? 'مدرس مهمان (نمونه)'}</span>
-      <a href={href} class="font-semibold text-primary hover:text-accent whitespace-nowrap">
-        مشاهده جزئیات ←
+      <a href={href} class="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-accent whitespace-nowrap">
+        <span>مشاهده جزئیات</span>
+        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
       </a>
     </div>
   </div>

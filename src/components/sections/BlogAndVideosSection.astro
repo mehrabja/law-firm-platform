@@ -9,7 +9,7 @@ const blogPosts = getPublishedBlogPosts().slice(0, 3);
 const videos = getPublishedVideos().slice(0, 2);
 ---
 
-<section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+<section class="section-band bg-arch-grid border-b border-border bg-surface-subtle" data-reveal>
   <Container>
     <div class="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
       <!-- Editorial Blog Column -->
@@ -21,14 +21,14 @@ const videos = getPublishedVideos().slice(0, 2);
           />
           <a
             href="/blog"
-            class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
+            class="group inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
           >
             <span>همه مطالب</span>
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
           </a>
         </div>
 
-        <div class="border-b border-border" data-stagger>
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface px-6 shadow-[var(--shadow-card)]" data-stagger>
           {blogPosts.map((post) => (
             <BlogCard post={post} variant="list" />
           ))}
@@ -44,10 +44,10 @@ const videos = getPublishedVideos().slice(0, 2);
           />
           <a
             href="/videos"
-            class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
+            class="group inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:text-accent"
           >
             <span>کتابخانه ویدئو</span>
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
           </a>
         </div>
 

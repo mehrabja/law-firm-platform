@@ -9,29 +9,37 @@ import { PRACTICE_MEGA_MENU, SITE_CONFIG } from '@/data/site';
   aria-label="منوی حوزه‌های تخصصی"
   data-mega-menu-panel
   hidden
-  class="absolute inset-x-0 top-full z-50 border-b border-border bg-surface shadow-[var(--shadow-popover)]"
+  class="absolute inset-x-0 top-full z-50 border-b border-border bg-canvas/97 backdrop-blur-xl shadow-[var(--shadow-popover)]"
 >
-  <Container class="py-8">
+  <Container class="py-9">
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-      <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:col-span-9">
+      <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:col-span-8">
         {PRACTICE_MEGA_MENU.map((group) => (
           <div class="space-y-4">
             <div class="border-b border-border pb-3">
               <p class="text-sm font-bold text-primary">{group.title}</p>
               <p class="mt-1 text-xs leading-6 text-ink-muted">{group.description}</p>
             </div>
-            <ul class="space-y-3">
+            <ul class="space-y-2.5">
               {group.items.map((item) => (
                 <li>
                   <a
                     href={item.href}
-                    class="group block rounded-[var(--radius-sm)] p-2 -mx-2 hover:bg-canvas"
+                    class="group flex items-start justify-between gap-3 rounded-[var(--radius-sm)] border border-transparent p-2.5 -mx-2.5 hover:border-border hover:bg-surface"
                   >
-                    <span class="block text-sm font-semibold text-ink group-hover:text-primary">
-                      {item.label}
-                    </span>
-                    <span class="mt-0.5 block text-xs leading-6 text-ink-muted">
-                      {item.summary}
+                    <div>
+                      <span class="block text-sm font-semibold text-ink group-hover:text-primary">
+                        {item.label}
+                      </span>
+                      <span class="mt-0.5 block text-xs leading-6 text-ink-muted">
+                        {item.summary}
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      class="mt-1 text-xs text-accent opacity-0 transition-all group-hover:-translate-x-1 group-hover:opacity-100"
+                    >
+                      ←
                     </span>
                   </a>
                 </li>
@@ -41,13 +49,16 @@ import { PRACTICE_MEGA_MENU, SITE_CONFIG } from '@/data/site';
         ))}
       </div>
 
-      <div class="flex flex-col justify-between border-t border-border pt-6 lg:col-span-3 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+      <div class="surface-dark glass-chamber flex flex-col justify-between rounded-[var(--radius-md)] border border-border-inverse p-6 text-ink-inverse lg:col-span-4">
         <div class="space-y-3">
-          <p class="text-xs font-semibold text-accent">مشاوره تخصصی</p>
-          <p class="text-base font-bold leading-7 text-ink">
+          <div class="inline-flex items-center gap-2.5">
+            <span aria-hidden="true" class="h-px w-5 bg-accent-gold/80"></span>
+            <p class="text-xs font-semibold text-accent-gold">مشاوره تخصصی</p>
+          </div>
+          <p class="text-base font-bold leading-7 text-ink-inverse">
             نیاز به ارزیابی اولیه پرونده یا قرارداد دارید؟
           </p>
-          <p class="text-xs leading-7 text-ink-secondary">
+          <p class="text-xs leading-7 text-ink-inverse-secondary">
             پیش از هر اقدام حقوقی، می‌توانید برای بررسی ساختاریافته موضوع با تیم مشاوره هماهنگ کنید.
           </p>
         </div>
@@ -55,14 +66,14 @@ import { PRACTICE_MEGA_MENU, SITE_CONFIG } from '@/data/site';
         <div class="mt-6 flex flex-col gap-3">
           <a
             href="/practice-areas"
-            class="inline-flex items-center justify-between border-b border-border pb-2 text-sm font-semibold text-primary hover:text-accent"
+            class="inline-flex items-center justify-between border-b border-border-inverse pb-2.5 text-sm font-semibold text-ink-inverse-secondary hover:text-accent-gold"
           >
             <span>مشاهده تمامی حوزه‌ها</span>
             <span aria-hidden="true">←</span>
           </a>
           <a
             href={SITE_CONFIG.consultationCta.href}
-            class="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-medium text-ink-inverse hover:bg-primary-hover whitespace-nowrap"
+            class="btn-luxe inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-accent-gold px-4 py-2 text-xs font-semibold text-primary hover:bg-[#e2c282] whitespace-nowrap"
           >
             {SITE_CONFIG.consultationCta.label}
           </a>

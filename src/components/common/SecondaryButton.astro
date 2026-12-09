@@ -21,8 +21,8 @@ const {
 
 const toneClasses =
   tone === 'dark'
-    ? 'border border-border-inverse text-ink-inverse hover:border-accent-gold hover:text-accent-gold bg-transparent'
-    : 'border border-primary/30 text-primary hover:border-primary hover:bg-primary/5 bg-transparent';
+    ? 'border border-border-inverse bg-white/[0.04] text-ink-inverse backdrop-blur-xs hover:border-accent-gold hover:bg-accent-gold/10 hover:text-accent-gold'
+    : 'border border-primary/25 bg-surface/80 text-primary hover:border-primary hover:bg-primary/5';
 
 const sizeClasses =
   size === 'sm'
@@ -32,7 +32,7 @@ const sizeClasses =
       : 'min-h-11 px-6 py-2.5 text-sm';
 
 const sharedClasses = [
-  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] font-medium whitespace-nowrap shrink-0 cursor-pointer',
+  'btn-luxe inline-flex items-center justify-center gap-2 font-medium whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.985]',
   toneClasses,
   sizeClasses,
   fullWidth ? 'w-full' : '',
@@ -41,11 +41,11 @@ const sharedClasses = [
 ---
 
 {href ? (
-  <a href={href} aria-label={ariaLabel} class:list={sharedClasses}>
+  <a href={href} aria-label={ariaLabel} data-magnetic class:list={sharedClasses}>
     <slot />
   </a>
 ) : (
-  <button type={type} aria-label={ariaLabel} class:list={sharedClasses}>
+  <button type={type} aria-label={ariaLabel} data-magnetic class:list={sharedClasses}>
     <slot />
   </button>
 )}

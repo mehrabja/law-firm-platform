@@ -2,6 +2,8 @@
 import Container from './Container.astro';
 import PrimaryButton from './PrimaryButton.astro';
 import SecondaryButton from './SecondaryButton.astro';
+import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
+import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
 
 export interface Props {
   kicker?: string;
@@ -28,33 +30,52 @@ const {
 
 <section
   id={id}
-  class="surface-dark section-band border-y border-border-inverse bg-surface-deep text-ink-inverse"
+  class="surface-dark section-band bg-arch-grid-dark relative overflow-hidden border-y border-border-inverse bg-surface-deep text-ink-inverse"
 >
-  <Container>
-    <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-      <div class="space-y-4 lg:col-span-8">
-        {kicker && (
-          <p class="text-xs font-semibold tracking-wide text-accent-gold">
-            {kicker}
-          </p>
-        )}
-        <h2 class="text-balance text-ink-inverse">
-          {title}
-        </h2>
-        <p class="max-w-2xl text-base leading-8 text-ink-inverse-secondary">
-          {description}
-        </p>
-      </div>
+  <ArchitecturalCanvas id="cta-arch-canvas" density="compact" />
 
-      <div class="flex flex-wrap items-center gap-4 lg:col-span-4 lg:justify-end">
-        <PrimaryButton href={primaryHref} variant="gold" size="lg">
-          {primaryLabel}
-        </PrimaryButton>
-        {secondaryLabel && secondaryHref && (
-          <SecondaryButton href={secondaryHref} tone="dark" size="lg">
-            {secondaryLabel}
-          </SecondaryButton>
-        )}
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -end-24 top-1/2 -translate-y-1/2 opacity-30"
+  >
+    <ArchitecturalMotifs variant="astrolabe" tone="dark" class="h-80 w-80" />
+  </div>
+
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(213,180,115,0.14),transparent_55%)]"
+  ></div>
+
+  <Container class="relative z-10">
+    <div class="glass-chamber rounded-[var(--radius-lg)] border border-border-inverse px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+      <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+        <div class="space-y-4 lg:col-span-8">
+          {kicker && (
+            <div class="inline-flex items-center gap-3">
+              <span aria-hidden="true" class="h-px w-6 bg-accent-gold/80"></span>
+              <p class="text-xs font-semibold tracking-wide text-accent-gold">
+                {kicker}
+              </p>
+            </div>
+          )}
+          <h2 class="text-balance text-ink-inverse">
+            {title}
+          </h2>
+          <p class="max-w-2xl text-base leading-8 text-ink-inverse-secondary">
+            {description}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 lg:col-span-4 lg:justify-end">
+          <PrimaryButton href={primaryHref} variant="gold" size="lg">
+            {primaryLabel}
+          </PrimaryButton>
+          {secondaryLabel && secondaryHref && (
+            <SecondaryButton href={secondaryHref} tone="dark" size="lg">
+              {secondaryLabel}
+            </SecondaryButton>
+          )}
+        </div>
       </div>
     </div>
   </Container>

@@ -29,7 +29,7 @@
   h4 {
     font-family: var(--brand-font-display);
     text-wrap: balance;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   h1 {
@@ -60,7 +60,7 @@
   input,
   textarea,
   select {
-    transition-property: color, background-color, border-color, opacity, transform;
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: var(--duration-base);
     transition-timing-function: var(--ease-editorial);
   }
@@ -74,7 +74,6 @@
     outline-color: var(--brand-focus-ring-inverse);
   }
 
-  /* Native details/summary cleanup for accessible FAQ accordions */
   summary::-webkit-details-marker {
     display: none;
   }
@@ -107,6 +106,129 @@
   max-width: var(--measure-prose);
 }
 
+/* Architectural Optical Hairline Grid Backdrops */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 50, 39, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 50, 39, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.bg-arch-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(213, 180, 115, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(213, 180, 115, 0.065) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Architectural Glass Chamber Surface */
+.glass-chamber {
+  background: linear-gradient(
+    145deg,
+    rgba(13, 39, 30, 0.84) 0%,
+    rgba(6, 20, 15, 0.92) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 247, 240, 0.14),
+    var(--shadow-elevated);
+}
+
+.glass-chamber-light {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(250, 247, 240, 0.9) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    var(--shadow-card);
+}
+
+/* Cursor-Tracking Specular Spotlight & Architectural Elevation */
+.spotlight-card {
+  position: relative;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-editorial);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(213, 180, 115, 0.14),
+    transparent 65%
+  );
+  z-index: 1;
+}
+
+.spotlight-card-dark::before {
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(213, 180, 115, 0.2),
+    transparent 62%
+  );
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card:hover {
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Scroll Progress Hairline at Top Viewport */
+.scroll-progress-track {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 2.5px;
+  z-index: 60;
+  pointer-events: none;
+  background: transparent;
+}
+
+.scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    to left,
+    var(--brand-accent-gold) 0%,
+    var(--brand-accent-gold-bright) 50%,
+    var(--brand-accent) 100%
+  );
+  transform-origin: right center;
+  transform: scaleX(0);
+}
+
+/* Sticky Header Reactive Elevation */
+[data-site-header] {
+  transition:
+    background-color 240ms var(--ease-editorial),
+    border-color 240ms var(--ease-editorial),
+    box-shadow 240ms var(--ease-editorial);
+}
+
+[data-site-header][data-scrolled="true"] {
+  background-color: rgba(250, 247, 240, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px -20px rgba(9, 29, 22, 0.24);
+  border-color: rgba(197, 186, 164, 0.65);
+}
+
 /* Editorial Skip Link for Keyboard Users */
 .skip-link {
   position: fixed;
@@ -137,7 +259,7 @@
   inset-inline: 0;
   inset-block-end: -4px;
   height: 1.5px;
-  background-color: var(--brand-accent);
+  background: linear-gradient(to left, var(--brand-accent-gold), var(--brand-accent));
   transform: scaleX(0);
   transform-origin: inline-end;
   transition: transform var(--duration-base) var(--ease-editorial);
@@ -148,10 +270,38 @@
   transform: scaleX(1);
 }
 
-/* Restrained Astro View Transitions (institutional 180ms crossfade) */
+/* Animated Interactive Button Glint */
+.btn-luxe {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.btn-luxe::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -120%;
+  width: 60%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: inset-inline-start 480ms var(--ease-editorial);
+  pointer-events: none;
+}
+
+.btn-luxe:hover::after {
+  inset-inline-start: 140%;
+}
+
+/* Restrained Astro View Transitions */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 180ms;
+  animation-duration: 200ms;
   animation-timing-function: var(--ease-editorial);
 }
 
@@ -159,6 +309,15 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .scroll-progress-track {
+    display: none;
+  }
+
+  .spotlight-card::before,
+  .btn-luxe::after {
+    display: none;
   }
 
   ::view-transition-group(*),

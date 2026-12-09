@@ -8,22 +8,31 @@ import { PRACTICE_SPOTLIGHT } from '@/data/homepage';
 
 <section class="section-band bg-canvas" data-reveal>
   <Container>
-    <div class="grid grid-cols-1 items-center gap-10 border border-border bg-surface lg:grid-cols-12 lg:gap-0">
-      <div class="space-y-6 p-7 sm:p-10 lg:col-span-6 lg:p-14">
-        <p class="text-xs font-semibold tracking-wide text-accent">{PRACTICE_SPOTLIGHT.kicker}</p>
-        <h2 class="text-balance text-ink">{PRACTICE_SPOTLIGHT.title}</h2>
-        <p class="text-sm leading-8 text-ink-secondary sm:text-base">
-          {PRACTICE_SPOTLIGHT.description}
-        </p>
+    <div
+      data-spotlight-card
+      data-tilt="off"
+      class="spotlight-card grid grid-cols-1 items-stretch overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface lg:grid-cols-12"
+    >
+      <div class="flex flex-col justify-between space-y-6 p-7 sm:p-10 lg:col-span-6 lg:p-14">
+        <div class="space-y-5">
+          <div class="inline-flex items-center gap-3">
+            <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
+            <p class="text-xs font-semibold tracking-wide text-accent">{PRACTICE_SPOTLIGHT.kicker}</p>
+          </div>
+          <h2 class="text-balance text-ink">{PRACTICE_SPOTLIGHT.title}</h2>
+          <p class="text-sm leading-8 text-ink-secondary sm:text-base">
+            {PRACTICE_SPOTLIGHT.description}
+          </p>
 
-        <ul class="space-y-3 border-t border-border pt-6">
-          {PRACTICE_SPOTLIGHT.highlights.map((item) => (
-            <li class="flex items-start gap-3 text-sm leading-7 text-ink">
-              <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 bg-accent"></span>
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
+          <ul class="space-y-3 border-t border-border pt-6">
+            {PRACTICE_SPOTLIGHT.highlights.map((item) => (
+              <li class="flex items-start gap-3 text-sm leading-7 text-ink">
+                <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"></span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <div class="flex flex-wrap items-center gap-4 pt-2">
           <PrimaryButton href={PRACTICE_SPOTLIGHT.primaryCta.href}>
@@ -35,15 +44,19 @@ import { PRACTICE_SPOTLIGHT } from '@/data/homepage';
         </div>
       </div>
 
-      <div class="aspect-[4/3] h-full overflow-hidden bg-surface-subtle lg:col-span-6 lg:aspect-auto" data-image-reveal>
+      <div class="relative aspect-[4/3] h-full overflow-hidden bg-surface-deep lg:col-span-6 lg:aspect-auto" data-image-reveal>
         <Image
           src={PRACTICE_SPOTLIGHT.image}
           alt={PRACTICE_SPOTLIGHT.imageAlt}
           widths={[600, 1000]}
           sizes="(max-width: 1024px) 100vw, 50vw"
           loading="lazy"
-          class="h-full w-full object-cover object-center"
+          class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
         />
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-obsidian/45 via-transparent to-transparent"
+        ></div>
       </div>
     </div>
   </Container>
