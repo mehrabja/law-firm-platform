@@ -1,0 +1,55 @@
+---
+import { isSafeHref, type TiptapNode } from '@/lib/richText';
+
+export interface Props {
+  nodes?: readonly TiptapNode[];
+}
+
+const { nodes = [] } = Astro.props;
+---
+
+{
+  nodes.map((child) => {
+    if (child.type === 'hardBreak') {
+      return <br />;
+    }
+
+    const text = child.text ?? '';
+    if (!text) return null;
+
+    const marks = child.marks ?? [];
+    const isBold = marks.some((m) => m.type === 'bold');
+    const isItalic = marks.some((m) => m.type === 'italic');
+    const isUnderline = marks.some((m) => m.type === 'underline');
+    const linkMark = marks.find((m) => m.type === 'link');
+    const rawHref = linkMark?.attrs?.href ?? '';
+    const validHref = rawHref && isSafeHref(rawHref) ? rawHref : '';
+
+    const cls = [
+      isBold ? 'font-bold text-ink' : '',
+      isItalic ? 'italic' : '',
+      isUnderline ? 'underline underline-offset-4' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    if (validHref) {
+      const isExternal = validHref.startsWith('http://') || validHref.startsWith('https://');
+      return (
+        <a
+          href={validHref}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer nofollow' : undefined}
+          class:list={[
+            'text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:text-accent',
+            cls,
+          ]}
+        >
+          {text}
+        </a>
+      );
+    }
+
+    return cls ? <span class={cls}>{text}</span> : text;
+  })
+}

@@ -2,19 +2,28 @@
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
-import { SITE_CONFIG } from '@/data/site';
+import TiptapJsonRenderer from '@/components/content/TiptapJsonRenderer.astro';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
+import { tiptapDocHasContent } from '@/lib/richText';
+
+const { siteSettings, pages, practiceAreas } = await getPublicSnapshot();
+const page = pages.find((entry) => entry.slug === 'terms');
+const hasBody = Boolean(page?.bodyDoc && tiptapDocHasContent(page.bodyDoc));
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
 ---
 
 <PublicLayout
-  title={`شرایط استفاده (پیش‌نویس نمونه) | ${SITE_CONFIG.brandName}`}
-  description="ضوابط پیش‌نویس بهره‌برداری از محتوا و خدمات وب‌سایت موسسه حقوقی میزان — نیازمند تایید حقوقی پیش از انتشار رسمی."
+  title={page?.seoTitle || `شرایط استفاده${titleSuffix}`}
+  description={page?.seoDescription || 'ضوابط و شرایط استفاده از خدمات و محتوای وب‌سایت.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <PageHero
     tone="subtle"
     compact
-    kicker="اسناد حقوقی وب‌سایت (پیش‌نویس پیش از انتشار)"
-    title="شرایط استفاده از وب‌سایت"
-    description="چارچوب نمونه حقوق مالکیت فکری، استفاده مجاز از مطالب و پیوندهای بیرونی؛ نیازمند بازبینی حقوقی پیش از انتشار عمومی."
+    kicker={page?.heroEyebrow || 'اسناد حقوقی وب‌سایت'}
+    title={page?.title || 'شرایط استفاده از وب‌سایت'}
+    description={page?.heroSummary || page?.subtitle || undefined}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'شرایط استفاده' },
@@ -24,31 +33,16 @@ import { SITE_CONFIG } from '@/data/site';
   <section class="section-band bg-canvas">
     <Container>
       <div class="mx-auto max-w-3xl space-y-8 text-sm leading-9 text-ink-secondary sm:text-base">
-        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-5 text-xs leading-7 text-ink shadow-[var(--shadow-card)] sm:p-6">
-          <span class="font-bold text-primary">وضعیت سند: </span>
-          این متن یک پیش‌نویس نمونه برای تکمیل ساختار حقوقی نسخه پیش‌نمایش است و پیش از بهره‌برداری تجاری بازنگری و نهایی خواهد شد.
-        </div>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۱. حقوق مالکیت فکری محتوا</h2>
-          <p>
-            تمامی متون اختصاصی، ساختار طراحی، علائم، مقالات و ویدئوهای منتشرشده پس از استقرار نهایی متعلق به موسسه بوده و هرگونه بازنشر تجاری بدون مجوز کتبی یا بدون ذکر دقیق منبع و پیوند مستقیم مجاز نیست.
-          </p>
-        </section>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۲. استفاده مسئولانه از خدمات آنلاین</h2>
-          <p>
-            کاربران متعهد می‌شوند از وارد کردن اطلاعات نادرست، محتوای مخرب یا هرگونه تلاش برای اختلال در عملکرد فنی وب‌سایت خودداری کنند.
-          </p>
-        </section>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۳. به‌روزرسانی شرایط</h2>
-          <p>
-            موسسه حق بازنگری و به‌روزرسانی این شرایط را متناسب با توسعه خدمات آنلاین و الزامات قانونی محفوظ می‌دارد.
-          </p>
-        </section>
+        {hasBody ? (
+          <TiptapJsonRenderer doc={page?.bodyDoc} />
+        ) : (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface p-6 text-sm leading-8 text-ink-secondary shadow-[var(--shadow-card)] sm:p-8">
+            <p class="font-bold text-primary">سند شرایط استفاده هنوز منتشر نشده است</p>
+            <p class="mt-2">
+              متن رسمی این صفحه پس از تایید و انتشار صفحه با نشانی <span class="font-latin bidi-ltr">terms</span> در بخش مدیریت صفحات نمایش داده خواهد شد.
+            </p>
+          </div>
+        )}
       </div>
     </Container>
   </section>

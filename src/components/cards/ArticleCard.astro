@@ -1,25 +1,37 @@
 ---
-import type { LegalArticle } from '@/types/content';
-import { getCategoryById, getLawyerById, getTagById } from '@/lib/content';
+import type { LegalArticle, Category, Lawyer } from '@/types/content';
+import { getCategoryById, getLawyerById, getTagById } from '@/lib/repositories/publicContent';
 import { formatReadingTimeFa } from '@/lib/formatters';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 
 export interface Props {
   article: LegalArticle;
   featured?: boolean;
+  category?: Category;
+  author?: Lawyer;
+  tagSlugs?: string;
 }
 
 const { article, featured = false } = Astro.props;
 const href = `/articles/${article.slug}`;
-const category = getCategoryById(article.categoryId);
-const author = getLawyerById(article.authorId);
-const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).join(',');
+const [category, author, resolvedTagSlugs] = await Promise.all([
+  Astro.props.category ? Promise.resolve(Astro.props.category) : getCategoryById(article.categoryId),
+  Astro.props.author ? Promise.resolve(Astro.props.author) : getLawyerById(article.authorId),
+  Astro.props.tagSlugs !== undefined
+    ? Promise.resolve(Astro.props.tagSlugs)
+    : Promise.all(article.tagIds.map((id) => getTagById(id))).then((tags) =>
+        tags
+          .map((tag) => tag?.slug)
+          .filter(Boolean)
+          .join(','),
+      ),
+]);
 ---
 
 <article
   data-filter-item
   data-category={category?.slug ?? ''}
-  data-tags={tagSlugs}
+  data-tags={resolvedTagSlugs}
   data-search-text={`${article.title} ${article.subtitle} ${article.excerpt}`.toLocaleLowerCase('fa')}
   data-spotlight-card
   data-tilt={featured ? 'off' : 'on'}
@@ -55,8 +67,12 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
         <span class="font-semibold text-accent">{category?.name ?? 'مقاله حقوقی'}</span>
-        <span aria-hidden="true">·</span>
-        <time datetime={article.publishedIso} class="tabular-nums">{article.publishedAt}</time>
+        {article.publishedAt && (
+          <>
+            <span aria-hidden="true">·</span>
+            <time datetime={article.publishedIso} class="tabular-nums">{article.publishedAt}</time>
+          </>
+        )}
         <span aria-hidden="true">·</span>
         <span>{formatReadingTimeFa(article.readingMinutes)}</span>
       </div>
@@ -71,7 +87,7 @@ const tagSlugs = article.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean
     </div>
 
     <div class="flex items-center justify-between gap-4 border-t border-border/70 pt-4 text-xs">
-      <span class="text-ink-muted">{author?.fullName ?? 'تحریریه حقوقی (نمونه)'}</span>
+      <span class="text-ink-muted">{author?.fullName ?? 'تحریریه حقوقی'}</span>
       <a
         href={href}
         class="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-accent whitespace-nowrap"

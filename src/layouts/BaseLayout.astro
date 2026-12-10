@@ -1,8 +1,10 @@
 ---
 import '@/styles/global.css';
 import { ClientRouter } from 'astro:transitions';
-import { SITE_CONFIG } from '@/data/site';
+import type { SiteConfig } from '@/types/content';
+import { getSiteSettings } from '@/lib/repositories/publicContent';
 import {
+  PRELAUNCH_MODE,
   buildAbsoluteAssetUrl,
   buildCanonicalUrl,
   shouldNoIndex,
@@ -25,11 +27,12 @@ export interface Props {
   canonicalPath?: string;
   structuredData?: readonly JsonLdNode[];
   enableViewTransitions?: boolean;
+  siteSettings?: SiteConfig;
 }
 
 const {
-  title = `${SITE_CONFIG.brandName} | مشاوره حقوقی و وکالت تخصصی`,
-  description = SITE_CONFIG.tagline,
+  title,
+  description,
   noIndex = false,
   ogType = 'website',
   ogImage,
@@ -39,13 +42,23 @@ const {
   canonicalPath,
   structuredData = [],
   enableViewTransitions = false,
+  siteSettings: passedSettings,
 } = Astro.props;
 
-const enforceNoIndex = shouldNoIndex(noIndex);
+const siteSettings = passedSettings ?? (await getSiteSettings());
+const fallbackTitle =
+  siteSettings.defaultSeoTitle ||
+  (siteSettings.brandName ? `${siteSettings.brandName} | مشاوره حقوقی و وکالت تخصصی` : 'سامانه خدمات و مقالات حقوقی');
+const resolvedTitle = title || fallbackTitle;
+const resolvedDescription =
+  description ?? siteSettings.defaultSeoDescription ?? siteSettings.tagline ?? '';
+
+const enforceNoIndex = shouldNoIndex(noIndex, PRELAUNCH_MODE || siteSettings.prelaunchMode);
 const canonicalUrl = buildCanonicalUrl(canonicalPath ?? Astro.url.pathname);
 const resolvedOgImage =
-  buildAbsoluteAssetUrl(ogImage) ?? buildAbsoluteAssetUrl(DEFAULT_OG_IMAGE_PATH);
-const resolvedOgImageAlt = ogImageAlt ?? title;
+  buildAbsoluteAssetUrl(ogImage ?? siteSettings.logoUrl) ??
+  buildAbsoluteAssetUrl(DEFAULT_OG_IMAGE_PATH);
+const resolvedOgImageAlt = ogImageAlt ?? resolvedTitle;
 ---
 
 <!doctype html>
@@ -54,16 +67,16 @@ const resolvedOgImageAlt = ogImageAlt ?? title;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#103227" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title>{resolvedTitle}</title>
+    {resolvedDescription && <meta name="description" content={resolvedDescription} />}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={resolvedTitle} />
+    {resolvedDescription && <meta property="og:description" content={resolvedDescription} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:locale" content="fa_IR" />
-    <meta property="og:site_name" content={SITE_CONFIG.brandName} />
+    {siteSettings.brandName && <meta property="og:site_name" content={siteSettings.brandName} />}
     {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
     {resolvedOgImage && <meta property="og:image:alt" content={resolvedOgImageAlt} />}
     {ogType === 'article' && publishedTime && (
@@ -73,8 +86,8 @@ const resolvedOgImageAlt = ogImageAlt ?? title;
       <meta property="article:author" content={authorName} />
     )}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={resolvedTitle} />
+    {resolvedDescription && <meta name="twitter:description" content={resolvedDescription} />}
     {resolvedOgImage && <meta name="twitter:image" content={resolvedOgImage} />}
     {enforceNoIndex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

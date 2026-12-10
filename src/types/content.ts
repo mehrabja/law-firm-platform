@@ -243,3 +243,90 @@ export interface CaseStudy extends PublishableEntity {
   readonly anonymizedOutcome: string;
   readonly verifiedByFirm: boolean;
 }
+
+export interface NavItem {
+  readonly label: string;
+  readonly href: string;
+  readonly hasMegaMenu?: boolean;
+}
+
+export interface SiteLink {
+  readonly label: string;
+  readonly href: string;
+}
+
+export interface MegaMenuGroup {
+  readonly title: string;
+  readonly description: string;
+  readonly items: readonly {
+    readonly label: string;
+    readonly summary: string;
+    readonly href: string;
+  }[];
+}
+
+export interface SiteConfig {
+  readonly isConfigured: boolean;
+  readonly missingFields: readonly string[];
+  readonly brandName: string;
+  readonly brandEnglish: string;
+  readonly tagline: string;
+  readonly demoNotice: string;
+  readonly prelaunchMode: boolean;
+  readonly commentsEnabled: boolean;
+  readonly logoUrl?: string;
+  readonly defaultSeoTitle?: string;
+  readonly defaultSeoDescription?: string;
+  readonly consultationCta: SiteLink;
+  readonly contact: {
+    readonly phoneDisplay: string;
+    readonly phoneHref: string;
+    readonly email: string;
+    readonly address: string;
+    readonly hours: string;
+  };
+  readonly headerLinks: readonly NavItem[];
+  readonly footerSummary: string;
+  readonly footerSecondaryLinks: readonly SiteLink[];
+  readonly legalLinks: readonly SiteLink[];
+  readonly socialLinks: readonly SiteLink[];
+  readonly disclaimer: string;
+  readonly copyright: string;
+}
+
+export interface PageSectionBlock {
+  readonly type: string;
+  readonly key?: string;
+  readonly title?: string;
+  readonly subtitle?: string;
+  readonly kicker?: string;
+  readonly body?: string;
+  readonly bodyDoc?: TiptapDoc;
+  readonly items?: readonly Record<string, unknown>[];
+  readonly highlights?: readonly string[];
+  readonly primaryCta?: SiteLink;
+  readonly secondaryCta?: SiteLink;
+  readonly imageUrl?: string;
+  readonly imageAlt?: string;
+}
+
+export interface SitePage extends PublishableEntity {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly heroEyebrow: string;
+  readonly heroSummary: string;
+  readonly heroData: Readonly<Record<string, unknown>>;
+  readonly bodyDoc?: TiptapDoc;
+  readonly sections: readonly PageSectionBlock[];
+}
+
+export interface PublicComment {
+  readonly id: string;
+  readonly targetType: 'article' | 'blog' | 'video';
+  readonly targetId: string;
+  readonly authorName: string;
+  readonly body: string;
+  readonly createdAt: string;
+  readonly createdIso: string;
+}
+

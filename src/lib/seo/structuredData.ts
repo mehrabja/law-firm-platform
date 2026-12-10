@@ -1,4 +1,3 @@
-import type { SiteConfig } from '../../data/site';
 import type {
   BlogPost,
   EducationalVideo,
@@ -7,6 +6,7 @@ import type {
   MediaAsset,
   OfficeLocation,
   PracticeArea,
+  SiteConfig,
 } from '../../types/content';
 import {
   buildAbsoluteAssetUrl,
@@ -116,11 +116,11 @@ export function buildWebSiteSchema(
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${siteUrl}#website`,
-    name: siteSettings.brandName,
-    alternateName: siteSettings.brandEnglish,
+    ...(siteSettings.brandName ? { name: siteSettings.brandName } : {}),
+    ...(siteSettings.brandEnglish ? { alternateName: siteSettings.brandEnglish } : {}),
     url: siteUrl,
     inLanguage: 'fa-IR',
-    description: siteSettings.tagline,
+    ...(siteSettings.tagline ? { description: siteSettings.tagline } : {}),
   };
 }
 
@@ -133,32 +133,40 @@ export function buildLegalServiceSchema(
   canonicalBase: string = SITE_CANONICAL_BASE,
 ): JsonLdNode {
   const siteUrl = buildCanonicalUrl('/', canonicalBase);
-  const logoUrl = buildAbsoluteAssetUrl(DEFAULT_OG_IMAGE_PATH, canonicalBase);
+  const logoUrl = buildAbsoluteAssetUrl(
+    siteSettings.logoUrl ?? DEFAULT_OG_IMAGE_PATH,
+    canonicalBase,
+  );
   const primaryOffice = offices[0];
+  const resolvedAddress = primaryOffice?.address || siteSettings.contact.address;
 
   return {
     '@context': 'https://schema.org',
     '@type': 'LegalService',
     '@id': `${siteUrl}#organization`,
-    name: siteSettings.brandName,
-    alternateName: siteSettings.brandEnglish,
+    ...(siteSettings.brandName ? { name: siteSettings.brandName } : {}),
+    ...(siteSettings.brandEnglish ? { alternateName: siteSettings.brandEnglish } : {}),
     url: siteUrl,
-    description: siteSettings.tagline,
+    ...(siteSettings.tagline ? { description: siteSettings.tagline } : {}),
     image: logoUrl,
-    telephone: siteSettings.contact.phoneDisplay,
-    email: siteSettings.contact.email,
+    ...(siteSettings.contact.phoneDisplay ? { telephone: siteSettings.contact.phoneDisplay } : {}),
+    ...(siteSettings.contact.email ? { email: siteSettings.contact.email } : {}),
     inLanguage: 'fa-IR',
     areaServed: {
       '@type': 'Country',
       name: 'Iran',
     },
     knowsLanguage: ['fa', 'en'],
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: primaryOffice?.address ?? siteSettings.contact.address,
-      addressLocality: primaryOffice?.city ?? 'تهران',
-      addressCountry: 'IR',
-    },
+    ...(resolvedAddress
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: resolvedAddress,
+            ...(primaryOffice?.city ? { addressLocality: primaryOffice.city } : {}),
+            addressCountry: 'IR',
+          },
+        }
+      : {}),
   };
 }
 

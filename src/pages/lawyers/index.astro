@@ -4,22 +4,28 @@ import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
 import LawyerCard from '@/components/cards/LawyerCard.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { CONSULTATION_CTA } from '@/data/homepage';
-import { SITE_CONFIG } from '@/data/site';
-import { getPublishedLawyers } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 
-const lawyers = getPublishedLawyers();
+const snapshot = await getPublicSnapshot();
+const { siteSettings, lawyers, practiceAreas, pages } = snapshot;
+const lawyersPage = pages.find((p) => p.slug === 'lawyers');
+
+const pageTitle = siteSettings.brandName
+  ? `وکلا و مشاوران حقوقی | ${siteSettings.brandName}`
+  : 'وکلا و مشاوران حقوقی';
 ---
 
 <PublicLayout
-  title={`وکلا و مشاوران حقوقی (پروفایل‌های نمونه) | ${SITE_CONFIG.brandName}`}
-  description="معرفی ساختار تیم تخصصی وکلا و مشاوران حقوقی موسسه میزان در نسخه پیش‌نمایش."
+  title={pageTitle}
+  description={lawyersPage?.seoDescription || 'معرفی وکلا، شرکا و مشاوران تخصصی فعال در دپارتمان‌های حقوقی، قراردادی و داوری.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <PageHero
     tone="subtle"
-    kicker="تیم حقوقی (نسخه پیش‌نمایش)"
-    title="وکلا و مشاوران تخصصی موسسه"
-    description="تمامی نام‌ها، تصاویر و سوابق درج‌شده در این دایرکتوری صرفاً پروفایل‌های نمونه ساختاری (Demo) هستند و پیش از انتشار رسمی با اطلاعات مستند و شماره پروانه واقعی اعضای موسسه جایگزین خواهند شد."
+    kicker={lawyersPage?.heroEyebrow || 'تیم حقوقی'}
+    title={lawyersPage?.title || 'وکلا و مشاوران تخصصی موسسه'}
+    description={lawyersPage?.heroSummary || 'آشنایی با تخصص‌ها، سوابق حرفه‌ای و حوزه‌های تمرکز اعضای تیم حقوقی برای هدایت دقیق‌تر موضوعات و پرونده‌های شما.'}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'وکلا' },
@@ -28,20 +34,29 @@ const lawyers = getPublishedLawyers();
 
   <section class="section-band bg-canvas" data-reveal>
     <Container>
-      <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
-        {lawyers.map((lawyer) => (
-          <LawyerCard lawyer={lawyer} layout="horizontal" />
-        ))}
-      </div>
+      {lawyers.length > 0 ? (
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
+          {lawyers.map((lawyer) => (
+            <LawyerCard lawyer={lawyer} layout="horizontal" />
+          ))}
+        </div>
+      ) : (
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-base font-bold text-ink">هنوز پروفایل وکیلی منتشر نشده است</p>
+          <p class="mt-2 text-sm text-ink-secondary">
+            پروفایل وکلا و مشاوران پس از ثبت و انتشار در پنل مدیریت، در این دایرکتوری نمایش داده می‌شود.
+          </p>
+        </div>
+      )}
     </Container>
   </section>
 
   <CTASection
-    kicker={CONSULTATION_CTA.kicker}
+    kicker="مشاوره تخصصی"
     title="هماهنگی جلسه مشاوره با وکیل متمرکز بر موضوع شما"
     description="بر اساس حوزه پرونده یا قرارداد شما، جلسه مشاوره با عضو مرتبط در دپارتمان تخصصی برنامه‌ریزی خواهد شد."
-    primaryLabel={CONSULTATION_CTA.primaryLabel}
-    primaryHref={CONSULTATION_CTA.primaryHref}
+    primaryLabel={siteSettings.consultationCta.label || 'ثبت درخواست مشاوره'}
+    primaryHref={siteSettings.consultationCta.href || '/consultation'}
     secondaryLabel="مشاهده حوزه‌های تخصصی"
     secondaryHref="/practice-areas"
   />

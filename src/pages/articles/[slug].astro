@@ -6,31 +6,25 @@ import Container from '@/components/common/Container.astro';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 import RichTextBody from '@/components/content/RichTextBody.astro';
+import TiptapJsonRenderer from '@/components/content/TiptapJsonRenderer.astro';
 import ArticleTableOfContents from '@/components/content/ArticleTableOfContents.astro';
 import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
 import ArticleCard from '@/components/cards/ArticleCard.astro';
 import CTASection from '@/components/common/CTASection.astro';
 import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
-import {
-  extractArticleToc,
-  getCategoryById,
-  getLawyerById,
-  getPracticeAreaById,
-  getPublishedArticles,
-  getRelatedArticles,
-  getTagById,
-} from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
+import { extractArticleToc } from '@/lib/contentUtils';
+import { tiptapDocHasContent } from '@/lib/richText';
 import { formatReadingTimeFa } from '@/lib/formatters';
-import { SITE_CONFIG } from '@/data/site';
 import {
   buildArticleSchema,
   buildBreadcrumbListSchema,
   resolveMediaAbsoluteUrl,
 } from '@/lib/seo/structuredData';
 
-export const getStaticPaths: GetStaticPaths = () => {
-  const articles = getPublishedArticles();
-  return articles.map((article) => ({
+export const getStaticPaths: GetStaticPaths = async () => {
+  const snapshot = await getPublicSnapshot();
+  return snapshot.articles.map((article) => ({
     params: { slug: article.slug },
     props: { article },
   }));
@@ -41,14 +35,37 @@ interface Props {
 }
 
 const { article } = Astro.props;
-const category = getCategoryById(article.categoryId);
-const author = getLawyerById(article.authorId);
-const tags = article.tagIds.map((id) => getTagById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-const practiceAreas = article.practiceAreaIds
-  .map((id) => getPracticeAreaById(id))
+const snapshot = await getPublicSnapshot();
+const { siteSettings, categories, tags, lawyers, practiceAreas, articles, comments } = snapshot;
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
+const practiceAreaMap = new Map(practiceAreas.map((pa) => [pa.id, pa]));
+
+const category = categoryMap.get(article.categoryId);
+const author = lawyerMap.get(article.authorId);
+const articleTags = article.tagIds
+  .map((id) => tagMap.get(id))
   .filter((x): x is NonNullable<typeof x> => Boolean(x));
-const tocItems = extractArticleToc(article.body);
-const relatedArticles = getRelatedArticles(article, 3);
+const articlePracticeAreas = article.practiceAreaIds
+  .map((id) => practiceAreaMap.get(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+const hasTiptapBody = Boolean(article.bodyDoc && tiptapDocHasContent(article.bodyDoc));
+const tocItems = extractArticleToc(article.body, hasTiptapBody ? article.bodyDoc : undefined);
+
+const otherArticles = articles.filter((a) => a.id !== article.id);
+const relatedArticles = [
+  ...otherArticles.filter((a) => a.categoryId === article.categoryId),
+  ...otherArticles.filter((a) => a.categoryId !== article.categoryId),
+].slice(0, 3);
+
+const approvedComments = siteSettings.commentsEnabled
+  ? comments.filter((c) => c.targetType === 'article' && c.targetId === article.id)
+  : [];
+
+const resolvedDisclaimer = article.legalDisclaimer || siteSettings.disclaimer;
 const articlePath = `/articles/${article.slug}`;
 const articleSchemas = [
   buildArticleSchema({
@@ -56,7 +73,7 @@ const articleSchemas = [
     article,
     pathname: articlePath,
     author,
-    brandName: SITE_CONFIG.brandName,
+    brandName: siteSettings.brandName,
   }),
   buildBreadcrumbListSchema(
     [
@@ -78,6 +95,8 @@ const articleSchemas = [
   publishedTime={article.publishedIso}
   authorName={author?.fullName}
   structuredData={articleSchemas}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <article>
     <!-- Editorial Article Header -->
@@ -99,8 +118,12 @@ const articleSchemas = [
         <div class="max-w-4xl space-y-5">
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted sm:text-sm">
             <span class="font-semibold text-accent">{category?.name ?? 'مقاله حقوقی'}</span>
-            <span aria-hidden="true">·</span>
-            <time datetime={article.publishedIso} class="tabular-nums">{article.publishedAt}</time>
+            {article.publishedAt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time datetime={article.publishedIso} class="tabular-nums">{article.publishedAt}</time>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span>{formatReadingTimeFa(article.readingMinutes)}</span>
             {author && (
@@ -115,9 +138,11 @@ const articleSchemas = [
 
           <h1 class="text-balance font-bold text-ink" data-hero-title>{article.title}</h1>
 
-          <p class="max-w-3xl text-base leading-8 text-ink-secondary sm:text-lg">
-            {article.subtitle}
-          </p>
+          {article.subtitle && (
+            <p class="max-w-3xl text-base leading-8 text-ink-secondary sm:text-lg">
+              {article.subtitle}
+            </p>
+          )}
         </div>
       </Container>
     </header>
@@ -154,11 +179,11 @@ const articleSchemas = [
           <aside class="space-y-6 lg:col-span-4">
             <ArticleTableOfContents items={tocItems} />
 
-            {practiceAreas.length > 0 && (
+            {articlePracticeAreas.length > 0 && (
               <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-6">
                 <p class="text-xs font-semibold tracking-wide text-accent">حوزه‌های تخصصی مرتبط</p>
                 <ul class="mt-3 divide-y divide-border/70">
-                  {practiceAreas.map((area) => (
+                  {articlePracticeAreas.map((area) => (
                     <li class="py-2.5">
                       <a
                         href={`/practice-areas/${area.slug}`}
@@ -191,25 +216,49 @@ const articleSchemas = [
               </div>
             )}
 
-            <RichTextBody blocks={article.body} />
+            {hasTiptapBody ? (
+              <TiptapJsonRenderer doc={article.bodyDoc} />
+            ) : (
+              <RichTextBody blocks={article.body} />
+            )}
 
             <!-- Tags Row (Plain Typographic Links, Zero Pills) -->
-            {tags.length > 0 && (
+            {articleTags.length > 0 && (
               <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 text-xs text-ink-muted">
                 <span class="font-semibold text-ink">برچسب‌ها:</span>
-                {tags.map((tag) => (
+                {articleTags.map((tag) => (
                   <span>#{tag.name}</span>
                 ))}
               </div>
             )}
 
             <!-- Legal Disclaimer Notice -->
-            <div class="rounded-[var(--radius-md)] border border-border-strong/60 bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary sm:text-sm">
-              {article.legalDisclaimer}
-            </div>
+            {resolvedDisclaimer && (
+              <div class="rounded-[var(--radius-md)] border border-border-strong/60 bg-surface-subtle p-6 text-xs leading-7 text-ink-secondary sm:text-sm">
+                {resolvedDisclaimer}
+              </div>
+            )}
 
             <!-- Author Profile Box -->
             {author && <AuthorProfileBox lawyer={author} />}
+
+            <!-- Approved Comments (when enabled) -->
+            {siteSettings.commentsEnabled && approvedComments.length > 0 && (
+              <section class="space-y-4 border-t border-border pt-8">
+                <h2 class="text-lg font-bold text-ink">دیدگاه‌های تاییدشده</h2>
+                <div class="space-y-4">
+                  {approvedComments.map((comment) => (
+                    <div class="rounded-[var(--radius-md)] border border-border bg-surface p-5">
+                      <div class="flex items-center justify-between gap-3 text-xs text-ink-muted">
+                        <span class="font-semibold text-ink">{comment.authorName}</span>
+                        <time datetime={comment.createdIso} class="tabular-nums">{comment.createdAt}</time>
+                      </div>
+                      <p class="mt-2.5 text-sm leading-7 text-ink-secondary">{comment.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       </Container>
@@ -231,7 +280,12 @@ const articleSchemas = [
         </div>
         <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
           {relatedArticles.map((item) => (
-            <ArticleCard article={item} />
+            <ArticleCard
+              article={item}
+              category={categoryMap.get(item.categoryId)}
+              author={lawyerMap.get(item.authorId)}
+              tagSlugs={item.tagIds.map((id) => tagMap.get(id)?.slug).filter(Boolean).join(',')}
+            />
           ))}
         </div>
       </Container>
@@ -242,8 +296,8 @@ const articleSchemas = [
     kicker="مشاوره اختصاصی"
     title="پرسشی درباره انطباق این موضوع با قرارداد یا پرونده خود دارید؟"
     description="تیم تخصصی موسسه آماده ارزیابی مستندات شما و ارائه راهکار حقوقی متناسب با شرایط اختصاصی پرونده است."
-    primaryLabel="ثبت درخواست مشاوره"
-    primaryHref="/consultation"
+    primaryLabel={siteSettings.consultationCta.label || 'ثبت درخواست مشاوره'}
+    primaryHref={siteSettings.consultationCta.href || '/consultation'}
     secondaryLabel="مشاهده حوزه‌های تخصصی"
     secondaryHref="/practice-areas"
   />

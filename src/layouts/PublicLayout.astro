@@ -2,6 +2,8 @@
 import BaseLayout from './BaseLayout.astro';
 import SiteHeader from '@/components/navigation/SiteHeader.astro';
 import SiteFooter from '@/components/common/SiteFooter.astro';
+import type { PracticeArea, SiteConfig } from '@/types/content';
+import { getPublishedPracticeAreas, getSiteSettings } from '@/lib/repositories/publicContent';
 import type { JsonLdNode } from '@/lib/seo/structuredData';
 
 export interface Props {
@@ -15,6 +17,8 @@ export interface Props {
   authorName?: string;
   canonicalPath?: string;
   structuredData?: readonly JsonLdNode[];
+  siteSettings?: SiteConfig;
+  practiceAreas?: readonly PracticeArea[];
 }
 
 const {
@@ -28,7 +32,14 @@ const {
   authorName,
   canonicalPath,
   structuredData,
+  siteSettings: passedSettings,
+  practiceAreas: passedPracticeAreas,
 } = Astro.props;
+
+const [siteSettings, practiceAreas] = await Promise.all([
+  passedSettings ? Promise.resolve(passedSettings) : getSiteSettings(),
+  passedPracticeAreas ? Promise.resolve(passedPracticeAreas) : getPublishedPracticeAreas(),
+]);
 const currentPath = Astro.url.pathname;
 ---
 
@@ -44,6 +55,7 @@ const currentPath = Astro.url.pathname;
   canonicalPath={canonicalPath}
   structuredData={structuredData}
   enableViewTransitions={true}
+  siteSettings={siteSettings}
 >
   <div class="scroll-progress-track" aria-hidden="true">
     <div class="scroll-progress-bar" data-scroll-progress></div>
@@ -59,11 +71,15 @@ const currentPath = Astro.url.pathname;
   ></div>
 
   <div class="flex min-h-dvh flex-col">
-    <SiteHeader currentPath={currentPath} />
+    <SiteHeader
+      currentPath={currentPath}
+      siteSettings={siteSettings}
+      practiceAreas={practiceAreas}
+    />
     <main id="main-content" class="flex-1" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter />
+    <SiteFooter siteSettings={siteSettings} practiceAreas={practiceAreas} />
   </div>
 </BaseLayout>
 

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {
+  buildTiptapHeadingId,
   extractArticleToc,
   filterContentItems,
   getPublishedItems,
@@ -8,6 +11,10 @@ import {
   validateConsultationForm,
 } from './contentUtils.ts';
 import { buildCanonicalUrl, PRELAUNCH_MODE, shouldNoIndex } from './config.ts';
+import {
+  mergeSiteSettingsRow,
+  parseSitePageSections,
+} from './repositories/siteSettingsMapper.ts';
 
 test('PRELAUNCH_MODE enforces noindex centrally by default', () => {
   assert.equal(PRELAUNCH_MODE, true);
@@ -66,6 +73,34 @@ test('extractArticleToc returns only heading blocks with levels and ids', () => 
     { id: 'sec-1', text: 'بخش نخست', level: 2 },
     { id: 'sec-1-1', text: 'زیربخش نخست', level: 3 },
   ]);
+});
+
+test('extractArticleToc extracts Tiptap JSON headings consistently with buildTiptapHeadingId', () => {
+  const doc = {
+    type: 'doc' as const,
+    content: [
+      {
+        type: 'heading' as const,
+        attrs: { level: 2 as const },
+        content: [{ type: 'text' as const, text: 'چارچوب قرارداد سهامداران' }],
+      },
+      {
+        type: 'paragraph' as const,
+        content: [{ type: 'text' as const, text: 'توضیح تکمیلی' }],
+      },
+      {
+        type: 'heading' as const,
+        attrs: { level: 3 as const },
+        content: [{ type: 'text' as const, text: 'شروط انتقال سهام' }],
+      },
+    ],
+  };
+
+  const toc = extractArticleToc([], doc);
+  assert.equal(toc.length, 2);
+  assert.equal(toc[0]?.id, buildTiptapHeadingId(doc.content[0]!, 0));
+  assert.equal(toc[1]?.level, 3);
+  assert.equal(toc[1]?.id, buildTiptapHeadingId(doc.content[2]!, 2));
 });
 
 test('filterContentItems supports Persian search query, category, and tag filters', () => {
@@ -133,4 +168,77 @@ test('validateConsultationForm enforces required fields and confidentiality ackn
   });
   assert.equal(valid.valid, true);
   assert.deepEqual(valid.errors, {});
+});
+
+test('mergeSiteSettingsRow(null) returns honest unconfigured state without fabricated business info', () => {
+  const config = mergeSiteSettingsRow(null);
+  assert.equal(config.isConfigured, false);
+  assert.equal(config.brandName, '');
+  assert.equal(config.brandEnglish, '');
+  assert.equal(config.tagline, '');
+  assert.equal(config.disclaimer, '');
+  assert.equal(config.contact.phoneDisplay, '');
+  assert.equal(config.contact.email, '');
+  assert.equal(config.contact.address, '');
+  assert.equal(config.socialLinks.length, 0);
+  assert.ok(config.missingFields.includes('brand_name_fa'));
+});
+
+test('parseSitePageSections extracts highlights, rich bodyDoc, and drops unsafe links/images', () => {
+  const parsed = parseSitePageSections([
+    {
+      type: 'firm_intro',
+      key: 'firm_intro',
+      title: 'رویکرد حقوقی',
+      items: ['نکته نخست', 'نکته دوم'],
+      primaryCta: { label: 'امن', href: '/about' },
+      secondaryCta: { label: 'ناامن', href: 'javascript:alert(1)' },
+      imageUrl: 'javascript:alert(2)',
+    },
+    {
+      type: 'rich_text',
+      body_json: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'متن صفحه' }] }],
+      },
+    },
+  ]);
+
+  assert.equal(parsed.sections.length, 2);
+  assert.deepEqual(parsed.sections[0]?.highlights, ['نکته نخست', 'نکته دوم']);
+  assert.equal(parsed.sections[0]?.primaryCta?.href, '/about');
+  assert.equal(parsed.sections[0]?.secondaryCta, undefined);
+  assert.equal(parsed.sections[0]?.imageUrl, undefined);
+  assert.equal(parsed.bodyDoc?.type, 'doc');
+});
+
+test('Source files contain zero legacy @/data or @/lib/content static data imports', () => {
+  const srcRoot = path.resolve(process.cwd(), 'src');
+  assert.equal(fs.existsSync(path.join(srcRoot, 'data')), true);
+  assert.equal(fs.readdirSync(path.join(srcRoot, 'data')).length, 0);
+  assert.equal(fs.existsSync(path.join(srcRoot, 'lib', 'content.ts')), false);
+
+  const collectedFiles: string[] = [];
+  function walk(dir: string) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (/\.(astro|ts|tsx|mjs|js)$/.test(entry.name)) {
+        collectedFiles.push(fullPath);
+      }
+    }
+  }
+  walk(srcRoot);
+
+  const forbiddenImportPattern = /from\s+['"](?:@\/data\/|\.\.\/data\/|\.\.\/\.\.\/data\/|@\/lib\/content['"])/;
+  for (const filePath of collectedFiles) {
+    if (filePath.endsWith('content.test.ts')) continue;
+    const content = fs.readFileSync(filePath, 'utf8');
+    assert.equal(
+      forbiddenImportPattern.test(content),
+      false,
+      `Legacy static data import found in ${path.relative(srcRoot, filePath)}`,
+    );
+  }
 });

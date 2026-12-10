@@ -4,13 +4,26 @@ import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import DesktopNavigation from './DesktopNavigation.astro';
 import MegaMenu from './MegaMenu.astro';
 import MobileNavigation from './MobileNavigation.astro';
-import { SITE_CONFIG } from '@/data/site';
+import type { PracticeArea, SiteConfig } from '@/types/content';
+import { getPublishedPracticeAreas, getSiteSettings } from '@/lib/repositories/publicContent';
 
 export interface Props {
   currentPath: string;
+  siteSettings?: SiteConfig;
+  practiceAreas?: readonly PracticeArea[];
 }
 
-const { currentPath } = Astro.props;
+const {
+  currentPath,
+  siteSettings: passedSettings,
+  practiceAreas: passedPracticeAreas,
+} = Astro.props;
+
+const [siteSettings, practiceAreas] = await Promise.all([
+  passedSettings ? Promise.resolve(passedSettings) : getSiteSettings(),
+  passedPracticeAreas ? Promise.resolve(passedPracticeAreas) : getPublishedPracticeAreas(),
+]);
+const brandDisplay = siteSettings.brandName || 'مشاوره حقوقی';
 ---
 
 <header
@@ -24,32 +37,40 @@ const { currentPath } = Astro.props;
       href="/"
       class="group inline-flex min-h-10 min-w-0 items-center gap-2 text-base font-bold text-primary whitespace-nowrap hover:text-primary-hover sm:gap-2.5 sm:text-xl"
     >
-      <svg
-        width="25"
-        height="25"
-        viewBox="0 0 28 28"
-        fill="none"
-        aria-hidden="true"
-        class="shrink-0 text-accent transition-transform duration-300 group-hover:scale-105"
-      >
-        <rect x="1.5" y="1.5" width="25" height="25" rx="5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.55" />
-        <path d="M14 6V22M8.5 9.5H19.5M8.5 9.5L6.5 15H10.5L8.5 9.5ZM19.5 9.5L17.5 15H21.5L19.5 9.5ZM10.5 22H17.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      <span class="truncate">{SITE_CONFIG.brandName}</span>
+      {siteSettings.logoUrl ? (
+        <img
+          src={siteSettings.logoUrl}
+          alt={brandDisplay}
+          class="h-7 w-auto max-w-[110px] shrink-0 object-contain"
+        />
+      ) : (
+        <svg
+          width="25"
+          height="25"
+          viewBox="0 0 28 28"
+          fill="none"
+          aria-hidden="true"
+          class="shrink-0 text-accent transition-transform duration-300 group-hover:scale-105"
+        >
+          <rect x="1.5" y="1.5" width="25" height="25" rx="5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.55" />
+          <path d="M14 6V22M8.5 9.5H19.5M8.5 9.5L6.5 15H10.5L8.5 9.5ZM19.5 9.5L17.5 15H21.5L19.5 9.5ZM10.5 22H17.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      )}
+      <span class="truncate">{brandDisplay}</span>
     </a>
 
     <!-- Zone 2: Desktop Navigation -->
-    <DesktopNavigation currentPath={currentPath} />
+    <DesktopNavigation currentPath={currentPath} headerLinks={siteSettings.headerLinks} />
 
     <!-- Zone 3: Consultation CTA + Mobile Menu Trigger -->
     <div class="flex items-center gap-2.5 shrink-0 sm:gap-3">
       <div class="hidden sm:block">
         <PrimaryButton
-          href={SITE_CONFIG.consultationCta.href}
+          href={siteSettings.consultationCta.href}
           variant="forest"
           size="sm"
         >
-          {SITE_CONFIG.consultationCta.label}
+          {siteSettings.consultationCta.label}
         </PrimaryButton>
       </div>
 
@@ -98,11 +119,15 @@ const { currentPath } = Astro.props;
   </Container>
 
   <!-- Desktop MegaMenu Dropdown -->
-  <MegaMenu />
+  <MegaMenu siteSettings={siteSettings} practiceAreas={practiceAreas} />
 </header>
 
 <!-- Mobile Slide-Over Navigation Drawer -->
-<MobileNavigation currentPath={currentPath} />
+<MobileNavigation
+  currentPath={currentPath}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
+/>
 
 <script>
   import { FOCUSABLE_SELECTOR, getWrappedFocusIndex } from '@/lib/focusTrap';

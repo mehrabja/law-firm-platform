@@ -1,12 +1,72 @@
 ---
 import { Image } from 'astro:assets';
+import type { PracticeArea, SiteConfig, SitePage } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import SecondaryButton from '@/components/common/SecondaryButton.astro';
 import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
 import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
-import { FIRM_STATEMENT, HOMEPAGE_HERO } from '@/data/homepage';
-import { SITE_CONFIG } from '@/data/site';
+import heroObsidianPavilion from '@/assets/images/hero_obsidian_law_pavilion_1796852547627.jpg';
+import sculptureBrassGlass from '@/assets/images/sculpture_brass_glass_justice_1796852547866.jpg';
+import { DEFAULT_CONSULTATION_CTA } from '@/lib/navigation';
+import { formatEditorialIndexFa } from '@/lib/formatters';
+import { isSafeHref } from '@/lib/richText';
+
+export interface Props {
+  siteSettings: SiteConfig;
+  homePage?: SitePage;
+  practiceAreas?: readonly PracticeArea[];
+}
+
+const { siteSettings, homePage, practiceAreas = [] } = Astro.props;
+
+function readCta(
+  raw: unknown,
+  fallback: { readonly label: string; readonly href: string },
+): { readonly label: string; readonly href: string } {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const rec = raw as Record<string, unknown>;
+    const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+    const href = typeof rec.href === 'string' ? rec.href.trim() : '';
+    if (label && href && isSafeHref(href)) {
+      return { label, href };
+    }
+  }
+  return fallback;
+}
+
+const heroKicker =
+  homePage?.heroEyebrow ||
+  siteSettings.brandName ||
+  'مشاوره حقوقی و وکالت تخصصی';
+
+const heroTitle =
+  homePage?.title ||
+  siteSettings.tagline ||
+  (siteSettings.brandName
+    ? `${siteSettings.brandName} — مشاوره و وکالت تخصصی`
+    : 'مشاوره حقوقی و وکالت تخصصی');
+
+const heroSubtitle =
+  homePage?.heroSummary ||
+  siteSettings.footerSummary ||
+  siteSettings.defaultSeoDescription ||
+  '';
+
+const primaryCta = readCta(
+  homePage?.heroData?.primaryCta,
+  siteSettings.consultationCta ?? DEFAULT_CONSULTATION_CTA,
+);
+const secondaryCta = readCta(homePage?.heroData?.secondaryCta, {
+  label: 'مشاهده حوزه‌های تخصصی',
+  href: '/practice-areas',
+});
+
+const rawStatement = homePage?.heroData?.statement;
+const manifestoQuote = typeof rawStatement === 'string' ? rawStatement.trim() : '';
+const manifestoBody = homePage?.subtitle?.trim() ?? '';
+
+const ribbonAreas = practiceAreas.slice(0, 3);
 ---
 
 <!-- Section 1: Art-Directed Flagship Obsidian Architectural Hero -->
@@ -14,7 +74,7 @@ import { SITE_CONFIG } from '@/data/site';
   <!-- Parallax Architectural Pavilion Backdrop -->
   <div class="absolute inset-0 overflow-hidden" aria-hidden="true" data-parallax data-parallax-depth="10">
     <Image
-      src={HOMEPAGE_HERO.image}
+      src={heroObsidianPavilion}
       alt=""
       widths={[768, 1280, 1920]}
       sizes="100vw"
@@ -49,24 +109,30 @@ import { SITE_CONFIG } from '@/data/site';
         <div class="inline-flex items-center gap-3">
           <span aria-hidden="true" class="h-px w-8 bg-accent-gold"></span>
           <p class="text-xs font-semibold tracking-wide text-accent-gold">
-            {HOMEPAGE_HERO.kicker}
+            {heroKicker}
           </p>
         </div>
 
         <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
-          {HOMEPAGE_HERO.title}
+          {heroTitle}
         </h1>
 
-        <p class="max-w-2xl text-sm leading-8 text-ink-inverse-secondary sm:text-base md:text-lg">
-          {HOMEPAGE_HERO.subtitle}
-        </p>
+        {heroSubtitle ? (
+          <p class="max-w-2xl text-sm leading-8 text-ink-inverse-secondary sm:text-base md:text-lg">
+            {heroSubtitle}
+          </p>
+        ) : !homePage && !siteSettings.isConfigured ? (
+          <p class="max-w-2xl text-sm leading-8 text-ink-inverse-muted">
+            اطلاعات معرفی صفحه نخست و تنظیمات برند هنوز از طریق پنل مدیریت در پایگاه داده ثبت نشده است.
+          </p>
+        ) : null}
 
         <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-stagger>
-          <PrimaryButton href={HOMEPAGE_HERO.primaryCta.href} variant="gold" size="lg" class="w-full sm:w-auto">
-            {HOMEPAGE_HERO.primaryCta.label}
+          <PrimaryButton href={primaryCta.href} variant="gold" size="lg" class="w-full sm:w-auto">
+            {primaryCta.label}
           </PrimaryButton>
-          <SecondaryButton href={HOMEPAGE_HERO.secondaryCta.href} tone="dark" size="lg" class="w-full sm:w-auto">
-            {HOMEPAGE_HERO.secondaryCta.label}
+          <SecondaryButton href={secondaryCta.href} tone="dark" size="lg" class="w-full sm:w-auto">
+            {secondaryCta.label}
           </SecondaryButton>
         </div>
       </div>
@@ -80,8 +146,8 @@ import { SITE_CONFIG } from '@/data/site';
         >
           <div class="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-md)] border border-border-inverse/80 bg-surface-deep">
             <Image
-              src={HOMEPAGE_HERO.sculptureImage}
-              alt={HOMEPAGE_HERO.sculptureAlt}
+              src={sculptureBrassGlass}
+              alt="مجسمه هندسی برنجی و شیشه‌ای نماد توازن در فضای گالری معماری"
               widths={[480, 900]}
               sizes="(max-width: 1024px) 92vw, 40vw"
               loading="eager"
@@ -98,83 +164,73 @@ import { SITE_CONFIG } from '@/data/site';
             </div>
           </div>
 
-          <div class="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-border-inverse pt-4">
-            <p class="text-xs leading-6 text-ink-inverse-secondary">
-              {HOMEPAGE_HERO.editorialCaption}
-            </p>
-            <span class="font-latin shrink-0 text-[11px] tracking-wider text-accent-gold bidi-ltr">
-              {SITE_CONFIG.brandEnglish}
-            </span>
+          {(siteSettings.tagline || siteSettings.brandEnglish) && (
+            <div class="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-border-inverse pt-4">
+              {siteSettings.tagline && (
+                <p class="text-xs leading-6 text-ink-inverse-secondary">
+                  {siteSettings.tagline}
+                </p>
+              )}
+              {siteSettings.brandEnglish && (
+                <span class="font-latin shrink-0 text-[11px] tracking-wider text-accent-gold bidi-ltr">
+                  {siteSettings.brandEnglish}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Editorial Practice Index Ribbon (DB-driven) -->
+    {ribbonAreas.length > 0 && (
+      <div
+        class="mt-10 grid grid-cols-1 gap-3 border-t border-border-inverse pt-6 text-xs text-ink-inverse-secondary sm:mt-14 sm:grid-cols-3 sm:gap-4 sm:pt-7"
+        data-hero-stagger
+      >
+        {ribbonAreas.map((area, idx) => (
+          <a
+            href={`/practice-areas/${area.slug}`}
+            class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
+          >
+            <div class="flex items-baseline gap-3">
+              <span class="tabular-nums font-bold text-accent-gold">{formatEditorialIndexFa(idx + 1)}</span>
+              <span class="leading-6 group-hover:text-ink-inverse">
+                {area.title}
+              </span>
+            </div>
+            <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
+          </a>
+        ))}
+      </div>
+    )}
+  </Container>
+</section>
+
+<!-- Section 2: Scroll-Scrubbed Manifesto Statement Band (Rendered when published in CMS home page) -->
+{manifestoQuote && (
+  <section class="bg-arch-grid relative border-b border-border bg-surface py-12 sm:py-16 lg:py-24" data-reveal>
+    <Container>
+      <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
+        <div class="flex items-center justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-start">
+          <div class="inline-flex items-center gap-2.5">
+            <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
+            <p class="text-xs font-semibold tracking-wide text-accent">بیانیه رویکرد</p>
           </div>
+          <ArchitecturalMotifs variant="balance" tone="light" class="hidden h-28 w-36 opacity-80 lg:block" />
+        </div>
+
+        <div class="space-y-4 sm:space-y-5 lg:col-span-9">
+          <p data-quote-sweep class="text-lg font-bold leading-9 text-primary sm:text-2xl sm:leading-10 lg:text-[1.75rem] lg:leading-[2.85rem]">
+            «{manifestoQuote}»
+          </p>
+          {manifestoBody && (
+            <p class="max-w-3xl text-sm leading-8 text-ink-secondary sm:text-base">
+              {manifestoBody}
+            </p>
+          )}
         </div>
       </div>
-    </div>
-
-    <!-- Bottom Editorial Practice Index Ribbon -->
-    <div
-      class="mt-10 grid grid-cols-1 gap-3 border-t border-border-inverse pt-6 text-xs text-ink-inverse-secondary sm:mt-14 sm:grid-cols-3 sm:gap-4 sm:pt-7"
-      data-hero-stagger
-    >
-      <a
-        href="/practice-areas/corporate-law"
-        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
-      >
-        <div class="flex items-baseline gap-3">
-          <span class="tabular-nums font-bold text-accent-gold">۰۱</span>
-          <span class="leading-6 group-hover:text-ink-inverse">
-            مشاوره حاکمیت شرکتی، سهامداران و معاملات کلان
-          </span>
-        </div>
-        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
-      </a>
-      <a
-        href="/practice-areas/commercial-contracts"
-        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
-      >
-        <div class="flex items-baseline gap-3">
-          <span class="tabular-nums font-bold text-accent-gold">۰۲</span>
-          <span class="leading-6 group-hover:text-ink-inverse">
-            نگارش قراردادهای تجاری و نمایندگی در داوری
-          </span>
-        </div>
-        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
-      </a>
-      <a
-        href="/practice-areas/real-estate-construction"
-        class="group flex items-baseline justify-between gap-3 rounded-[var(--radius-sm)] border border-border-inverse/40 bg-white/[0.02] px-3.5 py-2.5 transition-colors hover:border-accent-gold/50 hover:bg-white/[0.05] sm:border-transparent sm:bg-transparent"
-      >
-        <div class="flex items-baseline gap-3">
-          <span class="tabular-nums font-bold text-accent-gold">۰۳</span>
-          <span class="leading-6 group-hover:text-ink-inverse">
-            وکالت مستدل در دعاوی مدنی، املاک و ساخت‌وساز
-          </span>
-        </div>
-        <span aria-hidden="true" class="text-accent-gold/75 transition-transform group-hover:-translate-x-1 sm:hidden">←</span>
-      </a>
-    </div>
-  </Container>
-</section>
-
-<!-- Section 2: Scroll-Scrubbed Manifesto Statement Band -->
-<section class="bg-arch-grid relative border-b border-border bg-surface py-12 sm:py-16 lg:py-24" data-reveal>
-  <Container>
-    <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
-      <div class="flex items-center justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-start">
-        <div class="inline-flex items-center gap-2.5">
-          <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
-          <p class="text-xs font-semibold tracking-wide text-accent">{FIRM_STATEMENT.kicker}</p>
-        </div>
-        <ArchitecturalMotifs variant="balance" tone="light" class="hidden h-28 w-36 opacity-80 lg:block" />
-      </div>
-
-      <div class="space-y-4 sm:space-y-5 lg:col-span-9">
-        <p data-quote-sweep class="text-lg font-bold leading-9 text-primary sm:text-2xl sm:leading-10 lg:text-[1.75rem] lg:leading-[2.85rem]">
-          «{FIRM_STATEMENT.quote}»
-        </p>
-        <p class="max-w-3xl text-sm leading-8 text-ink-secondary sm:text-base">
-          {FIRM_STATEMENT.body}
-        </p>
-      </div>
-    </div>
-  </Container>
-</section>
+    </Container>
+  </section>
+)}

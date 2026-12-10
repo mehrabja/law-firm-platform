@@ -4,17 +4,17 @@ import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
 import OfficeCard from '@/components/conversion/OfficeCard.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { SITE_CONFIG } from '@/data/site';
-import { getPublishedOffices } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
-const offices = getPublishedOffices();
+const { siteSettings, offices, practiceAreas } = await getPublicSnapshot();
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
 const officesSchemas = [
-  buildLegalServiceSchema(SITE_CONFIG, offices),
+  buildLegalServiceSchema(siteSettings, offices),
   buildBreadcrumbListSchema(
     [
       { label: 'صفحه اصلی', href: '/' },
-      { label: 'دفاتر موسسه' },
+      { label: 'دفاتر' },
     ],
     '/offices',
   ),
@@ -22,26 +22,34 @@ const officesSchemas = [
 ---
 
 <PublicLayout
-  title={`دفاتر و واحدهای مشاوره | ${SITE_CONFIG.brandName}`}
-  description="معرفی ساختار دفاتر و واحدهای مشاوره حضوری و آنلاین موسسه حقوقی میزان."
+  title={`دفاتر و واحدهای مشاوره${titleSuffix}`}
+  description="معرفی دفاتر و واحدهای مشاوره حضوری و آنلاین."
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
   structuredData={officesSchemas}
 >
   <PageHero
     tone="subtle"
-    kicker="مکان‌های پذیرش و مشاوره (نمونه)"
-    title="دفاتر و واحدهای تخصصی موسسه"
-    description="تمامی نشانی‌ها، شماره‌های تماس و کدهای پستی درج‌شده در این صفحه مقادیر نمونه ساختاری (Placeholder) هستند و پیش از انتشار نهایی با اطلاعات رسمی دفاتر جایگزین خواهند شد."
+    kicker="مکان‌های پذیرش و مشاوره"
+    title="دفاتر و واحدهای تخصصی"
+    description="مشخصات دفاتر فعال، ساعات پذیرش و خدمات قابل ارائه در هر واحد."
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
-      { label: 'دفاتر موسسه' },
+      { label: 'دفاتر' },
     ]}
   />
 
   <section class="section-band bg-canvas" data-reveal>
     <Container class="space-y-10">
-      {offices.map((office, idx) => (
-        <OfficeCard office={office} reverse={idx % 2 === 1} />
-      ))}
+      {offices.length === 0 ? (
+        <div class="rounded-[var(--radius-lg)] border border-border bg-surface p-8 text-sm leading-8 text-ink-secondary">
+          در حال حاضر اطلاعات دفتر فعالی برای نمایش عمومی در پایگاه داده ثبت نشده است.
+        </div>
+      ) : (
+        offices.map((office, idx) => (
+          <OfficeCard office={office} reverse={idx % 2 === 1} />
+        ))
+      )}
 
       <!-- Remote & International Advisory Note -->
       <div
@@ -54,7 +62,7 @@ const officesSchemas = [
             <p class="text-xs font-semibold text-accent">مشاوره غیرحضوری ساختاریافته</p>
             <h2 class="text-xl font-bold text-ink">هماهنگی جلسات آنلاین برای سایر شهرها و خارج از کشور</h2>
             <p class="text-sm leading-8 text-ink-secondary">
-              بنگاه‌های تجاری و اشخاص حقیقی خارج از تهران می‌توانند بدون نیاز به مراجعه حضوری اولیه، جلسات ارزیابی قرارداد و مشاوره حقوقی را به‌صورت تصویری یا تلفنی با تعیین وقت قبلی برگزار کنند.
+              بنگاه‌های تجاری و اشخاص حقیقی می‌توانند بدون نیاز به مراجعه حضوری اولیه، جلسات ارزیابی قرارداد و مشاوره حقوقی را به‌صورت تصویری یا تلفنی با تعیین وقت قبلی برگزار کنند.
             </p>
           </div>
           <div class="lg:col-span-4 lg:text-end">

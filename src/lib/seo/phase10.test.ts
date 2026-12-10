@@ -23,8 +23,34 @@ import {
   formatDurationIso8601,
   serializeJsonLd,
 } from './structuredData';
+import type { SiteConfig } from '../../types/content';
 import { shouldApplyScrollReveal } from '../motion/editorialMotion';
-import { SITE_CONFIG } from '../../data/site';
+
+const TEST_SITE_CONFIG: SiteConfig = {
+  isConfigured: true,
+  missingFields: [],
+  brandName: 'دفتر حقوقی آزمایشی',
+  brandEnglish: 'Sample Law Chambers',
+  tagline: 'مشاوره حقوقی تخصصی و داوری تجاری',
+  demoNotice: '',
+  prelaunchMode: true,
+  commentsEnabled: false,
+  consultationCta: { label: 'درخواست مشاوره', href: '/consultation' },
+  contact: {
+    phoneDisplay: '+982100000000',
+    phoneHref: 'tel:+982100000000',
+    email: 'info@example-lawfirm.ir',
+    address: 'تهران، خیابان نمونه',
+    hours: 'شنبه تا چهارشنبه ۹ تا ۱۷',
+  },
+  headerLinks: [],
+  footerSummary: '',
+  footerSecondaryLinks: [],
+  legalLinks: [],
+  socialLinks: [],
+  disclaimer: 'اطلاعیه حقوقی آزمایشی',
+  copyright: '© دفتر حقوقی آزمایشی',
+};
 
 test('resolvePrelaunchMode defaults safely to true and only disables on explicit false', () => {
   assert.equal(resolvePrelaunchMode({}), true);
@@ -108,11 +134,11 @@ test('serializeJsonLd escapes closing script sequences and HTML characters again
 test('JSON-LD builders produce valid Schema.org graphs for all entity types', () => {
   const base = 'https://mizan-law.ir';
 
-  const webSite = buildWebSiteSchema(SITE_CONFIG, base);
+  const webSite = buildWebSiteSchema(TEST_SITE_CONFIG, base);
   assert.equal(webSite['@type'], 'WebSite');
   assert.equal(webSite.inLanguage, 'fa-IR');
 
-  const legalService = buildLegalServiceSchema(SITE_CONFIG, [], base);
+  const legalService = buildLegalServiceSchema(TEST_SITE_CONFIG, [], base);
   assert.equal(legalService['@type'], 'LegalService');
   assert.equal(legalService.url, 'https://mizan-law.ir/');
 
@@ -157,7 +183,7 @@ test('JSON-LD builders produce valid Schema.org graphs for all entity types', ()
       status: 'published',
       isDemo: false,
     },
-    SITE_CONFIG.brandName,
+    TEST_SITE_CONFIG.brandName,
     base,
   );
   assert.equal(practice['@type'], 'Service');
@@ -188,7 +214,7 @@ test('JSON-LD builders produce valid Schema.org graphs for all entity types', ()
       status: 'published',
       isDemo: true,
     },
-    SITE_CONFIG.brandName,
+    TEST_SITE_CONFIG.brandName,
     ['حقوق شرکت‌ها'],
     base,
   );
@@ -221,7 +247,7 @@ test('JSON-LD builders produce valid Schema.org graphs for all entity types', ()
       isDemo: false,
     },
     pathname: '/articles/shareholder-agreements',
-    brandName: SITE_CONFIG.brandName,
+    brandName: TEST_SITE_CONFIG.brandName,
     canonicalBase: base,
   });
   assert.equal(article['@type'], 'Article');
@@ -255,7 +281,7 @@ test('JSON-LD builders produce valid Schema.org graphs for all entity types', ()
       status: 'published',
       isDemo: false,
     },
-    brandName: SITE_CONFIG.brandName,
+    brandName: TEST_SITE_CONFIG.brandName,
     canonicalBase: base,
   });
   assert.equal(video['@type'], 'VideoObject');

@@ -71,6 +71,33 @@ export function extractArticleToc(
 }
 
 /**
+ * Computes deterministic anchor IDs for Tiptap H2/H3 heading nodes.
+ * Shared between `extractTiptapToc` and `TiptapJsonRenderer.astro`.
+ */
+export function buildTiptapHeadingId(
+  node: TiptapDoc['content'][number],
+  index: number,
+): string | null {
+  if (node.type !== 'heading') return null;
+  const rawLevel = node.attrs?.level ?? 2;
+  if (rawLevel !== 2 && rawLevel !== 3) return null;
+  const text = (node.content ?? [])
+    .map((child) => (child.type === 'text' && child.text ? child.text : ''))
+    .join('')
+    .trim();
+  if (!text) return null;
+  const slug = text
+    .toLowerCase()
+    .replace(/[\u200C\u200D]/g, '-')
+    .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return slug ? `sec-${slug}` : `sec-${index + 1}`;
+}
+
+/**
  * Extracts Table of Contents heading entries (H2 & H3) from a Tiptap JSON document,
  * generating identical anchor IDs to `TiptapJsonRenderer.astro`.
  */
@@ -84,17 +111,10 @@ export function extractTiptapToc(doc: TiptapDoc): readonly TocItem[] {
       .map((child) => (child.type === 'text' && child.text ? child.text : ''))
       .join('')
       .trim();
-    if (!text) return;
-    const slug = text
-      .toLowerCase()
-      .replace(/[\u200C\u200D]/g, '-')
-      .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 64);
+    const id = buildTiptapHeadingId(node, index);
+    if (!text || !id) return;
     items.push({
-      id: slug ? `sec-${slug}` : `sec-${index + 1}`,
+      id,
       text,
       level: rawLevel,
     });

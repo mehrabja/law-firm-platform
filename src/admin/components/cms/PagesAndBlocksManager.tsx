@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { Json, PublicationStatus } from '@/types/supabase';
+import { CORE_CMS_PAGE_TEMPLATES } from '@/lib/navigation';
 import {
   EMPTY_TIPTAP_DOC,
+  isSafeHref,
   normalizeTiptapDoc,
   tiptapDocToJson,
   type TiptapDoc,
@@ -90,6 +92,24 @@ interface PageFormState {
   subtitle: string;
   heroEyebrow: string;
   heroSummary: string;
+  heroStatement: string;
+  heroPrimaryCtaLabel: string;
+  heroPrimaryCtaHref: string;
+  heroSecondaryCtaLabel: string;
+  heroSecondaryCtaHref: string;
+  firmIntroTitle: string;
+  firmIntroBody: string;
+  firmIntroHighlightsText: string;
+  principlesTitle: string;
+  principlesLinesText: string;
+  processTitle: string;
+  processLinesText: string;
+  spotlightKicker: string;
+  spotlightTitle: string;
+  spotlightBody: string;
+  spotlightCtaLabel: string;
+  spotlightCtaHref: string;
+  aboutTimelineLinesText: string;
   bodyDoc: TiptapDoc;
   status: PublicationStatus;
   seoTitle: string;
@@ -97,20 +117,50 @@ interface PageFormState {
   publishedAt: string | null;
 }
 
-function createEmptyPageForm(): PageFormState {
+function createEmptyPageForm(preset?: { readonly slug: string; readonly title: string }): PageFormState {
   return {
     id: null,
-    title: '',
-    slug: '',
+    title: preset?.title ?? '',
+    slug: preset?.slug ?? '',
     subtitle: '',
     heroEyebrow: '',
     heroSummary: '',
+    heroStatement: '',
+    heroPrimaryCtaLabel: '',
+    heroPrimaryCtaHref: '',
+    heroSecondaryCtaLabel: '',
+    heroSecondaryCtaHref: '',
+    firmIntroTitle: '',
+    firmIntroBody: '',
+    firmIntroHighlightsText: '',
+    principlesTitle: '',
+    principlesLinesText: '',
+    processTitle: '',
+    processLinesText: '',
+    spotlightKicker: '',
+    spotlightTitle: '',
+    spotlightBody: '',
+    spotlightCtaLabel: '',
+    spotlightCtaHref: '',
+    aboutTimelineLinesText: '',
     bodyDoc: EMPTY_TIPTAP_DOC,
     status: 'draft',
     seoTitle: '',
     seoDescription: '',
     publishedAt: null,
   };
+}
+
+function findSectionByKey(sections: Json, key: string): Record<string, Json> | null {
+  if (!Array.isArray(sections)) return null;
+  for (const item of sections) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const rec = item as Record<string, Json>;
+    if (rec.key === key || rec.type === key) {
+      return rec;
+    }
+  }
+  return null;
 }
 
 function extractBodyFromSections(sections: Json): TiptapDoc {
@@ -131,6 +181,65 @@ function extractBodyFromSections(sections: Json): TiptapDoc {
     return normalizeTiptapDoc(rec.body_json);
   }
   return EMPTY_TIPTAP_DOC;
+}
+
+function serializeKeyValueLines(
+  items: Json | undefined,
+  keys: readonly [string, string] | readonly [string, string, string],
+): string {
+  if (!Array.isArray(items)) return '';
+  return items
+    .map((entry) => {
+      if (typeof entry === 'string') return entry;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return '';
+      const rec = entry as Record<string, Json>;
+      return keys
+        .map((k) => (typeof rec[k] === 'string' ? rec[k].trim() : ''))
+        .join(' | ')
+        .replace(/(\s*\|\s*)+$/g, '');
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+function parsePipeLines2(
+  raw: string,
+  firstKey: string,
+  secondKey: string,
+): Array<Record<string, string>> {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [first = '', ...rest] = line.split('|');
+      return {
+        [firstKey]: first.trim(),
+        [secondKey]: rest.join('|').trim(),
+      };
+    })
+    .filter((item) => Boolean(item[firstKey]));
+}
+
+function parsePipeLines3(
+  raw: string,
+  firstKey: string,
+  secondKey: string,
+  thirdKey: string,
+): Array<Record<string, string>> {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [first = '', second = '', ...rest] = line.split('|');
+      return {
+        [firstKey]: first.trim(),
+        [secondKey]: second.trim(),
+        [thirdKey]: rest.join('|').trim(),
+      };
+    })
+    .filter((item) => Boolean(item[firstKey] || item[secondKey]));
 }
 
 function StaticPagesTab({
@@ -208,8 +317,8 @@ function StaticPagesTab({
     void loadPages();
   }, [loadPages]);
 
-  function openCreateForm() {
-    setForm(createEmptyPageForm());
+  function openCreateForm(preset?: { readonly slug: string; readonly title: string }) {
+    setForm(createEmptyPageForm(preset));
     setFormError(null);
     setEditorKey((k) => k + 1);
     setViewMode('form');
@@ -233,6 +342,15 @@ function StaticPagesTab({
       }
 
       const hero = jsonObjectRecord(data.hero_section);
+      const primaryCta = jsonObjectRecord(hero.primaryCta);
+      const secondaryCta = jsonObjectRecord(hero.secondaryCta);
+      const firmIntro = findSectionByKey(data.sections, 'firm_intro');
+      const principles = findSectionByKey(data.sections, 'trust_principles');
+      const process = findSectionByKey(data.sections, 'process_steps');
+      const spotlight = findSectionByKey(data.sections, 'practice_spotlight');
+      const spotlightCta = spotlight ? jsonObjectRecord(spotlight.primaryCta) : {};
+      const timeline = findSectionByKey(data.sections, 'about_timeline');
+
       setForm({
         id: data.id,
         title: data.title,
@@ -240,6 +358,26 @@ function StaticPagesTab({
         subtitle: data.subtitle,
         heroEyebrow: typeof hero.eyebrow === 'string' ? hero.eyebrow : '',
         heroSummary: typeof hero.summary === 'string' ? hero.summary : '',
+        heroStatement: typeof hero.statement === 'string' ? hero.statement : '',
+        heroPrimaryCtaLabel: typeof primaryCta.label === 'string' ? primaryCta.label : '',
+        heroPrimaryCtaHref: typeof primaryCta.href === 'string' ? primaryCta.href : '',
+        heroSecondaryCtaLabel: typeof secondaryCta.label === 'string' ? secondaryCta.label : '',
+        heroSecondaryCtaHref: typeof secondaryCta.href === 'string' ? secondaryCta.href : '',
+        firmIntroTitle: typeof firmIntro?.title === 'string' ? firmIntro.title : '',
+        firmIntroBody: typeof firmIntro?.body === 'string' ? firmIntro.body : '',
+        firmIntroHighlightsText: Array.isArray(firmIntro?.items)
+          ? firmIntro.items.filter((x): x is string => typeof x === 'string').join('\n')
+          : '',
+        principlesTitle: typeof principles?.title === 'string' ? principles.title : '',
+        principlesLinesText: serializeKeyValueLines(principles?.items, ['title', 'summary']),
+        processTitle: typeof process?.title === 'string' ? process.title : '',
+        processLinesText: serializeKeyValueLines(process?.items, ['title', 'detail']),
+        spotlightKicker: typeof spotlight?.kicker === 'string' ? spotlight.kicker : '',
+        spotlightTitle: typeof spotlight?.title === 'string' ? spotlight.title : '',
+        spotlightBody: typeof spotlight?.body === 'string' ? spotlight.body : '',
+        spotlightCtaLabel: typeof spotlightCta.label === 'string' ? spotlightCta.label : '',
+        spotlightCtaHref: typeof spotlightCta.href === 'string' ? spotlightCta.href : '',
+        aboutTimelineLinesText: serializeKeyValueLines(timeline?.items, ['period', 'title', 'detail']),
         bodyDoc: extractBodyFromSections(data.sections),
         status: data.status,
         seoTitle: data.seo_title,
@@ -277,6 +415,115 @@ function StaticPagesTab({
       return;
     }
 
+    const ctaHrefs = [
+      form.heroPrimaryCtaHref,
+      form.heroSecondaryCtaHref,
+      form.spotlightCtaHref,
+    ]
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (ctaHrefs.some((href) => !isSafeHref(href))) {
+      setFormError('نشانی یکی از دکمه‌های فراخوان (CTA) نامعتبر است.');
+      return;
+    }
+
+    const structuredSections: Json[] = [];
+    if (
+      form.firmIntroTitle.trim() ||
+      form.firmIntroBody.trim() ||
+      form.firmIntroHighlightsText.trim()
+    ) {
+      structuredSections.push({
+        type: 'firm_intro',
+        key: 'firm_intro',
+        title: form.firmIntroTitle.trim(),
+        body: form.firmIntroBody.trim(),
+        items: form.firmIntroHighlightsText
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean),
+      });
+    }
+
+    const principleItems = parsePipeLines2(form.principlesLinesText, 'title', 'summary');
+    if (form.principlesTitle.trim() || principleItems.length > 0) {
+      structuredSections.push({
+        type: 'trust_principles',
+        key: 'trust_principles',
+        title: form.principlesTitle.trim(),
+        items: principleItems,
+      });
+    }
+
+    const processItems = parsePipeLines2(form.processLinesText, 'title', 'detail');
+    if (form.processTitle.trim() || processItems.length > 0) {
+      structuredSections.push({
+        type: 'process_steps',
+        key: 'process_steps',
+        title: form.processTitle.trim(),
+        items: processItems,
+      });
+    }
+
+    if (form.spotlightTitle.trim() || form.spotlightBody.trim()) {
+      structuredSections.push({
+        type: 'practice_spotlight',
+        key: 'practice_spotlight',
+        kicker: form.spotlightKicker.trim(),
+        title: form.spotlightTitle.trim(),
+        body: form.spotlightBody.trim(),
+        ...(form.spotlightCtaLabel.trim() && form.spotlightCtaHref.trim()
+          ? {
+              primaryCta: {
+                label: form.spotlightCtaLabel.trim(),
+                href: form.spotlightCtaHref.trim(),
+              },
+            }
+          : {}),
+      });
+    }
+
+    const timelineItems = parsePipeLines3(
+      form.aboutTimelineLinesText,
+      'period',
+      'title',
+      'detail',
+    );
+    if (timelineItems.length > 0) {
+      structuredSections.push({
+        type: 'about_timeline',
+        key: 'about_timeline',
+        items: timelineItems,
+      });
+    }
+
+    structuredSections.push({
+      type: 'rich_text',
+      body_json: tiptapDocToJson(form.bodyDoc),
+    });
+
+    const heroPayload: Record<string, Json> = {
+      eyebrow: form.heroEyebrow.trim(),
+      summary: form.heroSummary.trim(),
+      ...(form.heroStatement.trim() ? { statement: form.heroStatement.trim() } : {}),
+      ...(form.heroPrimaryCtaLabel.trim() && form.heroPrimaryCtaHref.trim()
+        ? {
+            primaryCta: {
+              label: form.heroPrimaryCtaLabel.trim(),
+              href: form.heroPrimaryCtaHref.trim(),
+            },
+          }
+        : {}),
+      ...(form.heroSecondaryCtaLabel.trim() && form.heroSecondaryCtaHref.trim()
+        ? {
+            secondaryCta: {
+              label: form.heroSecondaryCtaLabel.trim(),
+              href: form.heroSecondaryCtaHref.trim(),
+            },
+          }
+        : {}),
+    };
+
     const nowIso = new Date().toISOString();
     setSaving(true);
     try {
@@ -284,16 +531,8 @@ function StaticPagesTab({
         title,
         slug,
         subtitle: form.subtitle.trim(),
-        hero_section: {
-          eyebrow: form.heroEyebrow.trim(),
-          summary: form.heroSummary.trim(),
-        },
-        sections: [
-          {
-            type: 'rich_text',
-            body_json: tiptapDocToJson(form.bodyDoc),
-          },
-        ],
+        hero_section: heroPayload,
+        sections: structuredSections,
         status: targetStatus,
         seo_title: form.seoTitle.trim(),
         seo_description: form.seoDescription.trim(),
@@ -576,8 +815,334 @@ function StaticPagesTab({
                     className={`mt-1.5 ${INPUT_CLASS}`}
                   />
                 </div>
+
+                {(form.slug === 'home' || form.slug === 'about') && (
+                  <>
+                    <div>
+                      <label htmlFor="pg-hero-statement" className={LABEL_CLASS}>
+                        بیانیه یا نقل‌قول شاخص بخش آغازین
+                      </label>
+                      <textarea
+                        id="pg-hero-statement"
+                        rows={2}
+                        disabled={isFormReadOnly}
+                        value={form.heroStatement}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, heroStatement: e.target.value }))
+                        }
+                        className={`mt-1.5 ${INPUT_CLASS}`}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="pg-cta1-label" className={LABEL_CLASS}>
+                          عنوان دکمه اول (CTA)
+                        </label>
+                        <input
+                          id="pg-cta1-label"
+                          type="text"
+                          disabled={isFormReadOnly}
+                          value={form.heroPrimaryCtaLabel}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              heroPrimaryCtaLabel: e.target.value,
+                            }))
+                          }
+                          placeholder="درخواست مشاوره"
+                          className={`mt-1.5 ${INPUT_CLASS}`}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="pg-cta1-href" className={LABEL_CLASS}>
+                          مسیر دکمه اول
+                        </label>
+                        <input
+                          id="pg-cta1-href"
+                          type="text"
+                          dir="ltr"
+                          disabled={isFormReadOnly}
+                          value={form.heroPrimaryCtaHref}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              heroPrimaryCtaHref: e.target.value,
+                            }))
+                          }
+                          placeholder="/consultation"
+                          className={`mt-1.5 text-left ${INPUT_CLASS}`}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="pg-cta2-label" className={LABEL_CLASS}>
+                          عنوان دکمه دوم (اختیاری)
+                        </label>
+                        <input
+                          id="pg-cta2-label"
+                          type="text"
+                          disabled={isFormReadOnly}
+                          value={form.heroSecondaryCtaLabel}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              heroSecondaryCtaLabel: e.target.value,
+                            }))
+                          }
+                          placeholder="مشاهده حوزه‌های تخصصی"
+                          className={`mt-1.5 ${INPUT_CLASS}`}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="pg-cta2-href" className={LABEL_CLASS}>
+                          مسیر دکمه دوم
+                        </label>
+                        <input
+                          id="pg-cta2-href"
+                          type="text"
+                          dir="ltr"
+                          disabled={isFormReadOnly}
+                          value={form.heroSecondaryCtaHref}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              heroSecondaryCtaHref: e.target.value,
+                            }))
+                          }
+                          placeholder="/practice-areas"
+                          className={`mt-1.5 text-left ${INPUT_CLASS}`}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </CmsFormSection>
+
+            {(form.slug === 'home' || form.slug === 'about') && (
+              <CmsFormSection
+                title="بلوک‌های ساختاریافته معرفی، اصول و فرآیند"
+                description="در صفحه اصلی (home) و درباره ما (about)، این بلوک‌ها به‌صورت چیدمان تحریریه و کارت‌های ساختاریافته نمایش داده می‌شوند."
+              >
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="pg-intro-title" className={LABEL_CLASS}>
+                        عنوان بخش معرفی ساختاریافته
+                      </label>
+                      <input
+                        id="pg-intro-title"
+                        type="text"
+                        disabled={isFormReadOnly}
+                        value={form.firmIntroTitle}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, firmIntroTitle: e.target.value }))
+                        }
+                        className={`mt-1.5 ${INPUT_CLASS}`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="pg-principles-title" className={LABEL_CLASS}>
+                        عنوان بخش اصول و مزیت‌های اعتماد
+                      </label>
+                      <input
+                        id="pg-principles-title"
+                        type="text"
+                        disabled={isFormReadOnly}
+                        value={form.principlesTitle}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, principlesTitle: e.target.value }))
+                        }
+                        className={`mt-1.5 ${INPUT_CLASS}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="pg-intro-body" className={LABEL_CLASS}>
+                      متن بخش معرفی ساختاریافته
+                    </label>
+                    <textarea
+                      id="pg-intro-body"
+                      rows={3}
+                      disabled={isFormReadOnly}
+                      value={form.firmIntroBody}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, firmIntroBody: e.target.value }))
+                      }
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pg-intro-highlights" className={LABEL_CLASS}>
+                      نکات شاخص معرفی (هر خط یک مورد)
+                    </label>
+                    <textarea
+                      id="pg-intro-highlights"
+                      rows={3}
+                      disabled={isFormReadOnly}
+                      value={form.firmIntroHighlightsText}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          firmIntroHighlightsText: e.target.value,
+                        }))
+                      }
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pg-principles-lines" className={LABEL_CLASS}>
+                      ستون‌های اصول و استانداردها (هر خط: عنوان | توضیح)
+                    </label>
+                    <textarea
+                      id="pg-principles-lines"
+                      rows={4}
+                      disabled={isFormReadOnly}
+                      value={form.principlesLinesText}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          principlesLinesText: e.target.value,
+                        }))
+                      }
+                      placeholder="عنوان اصل | شرح مختصر استاندارد کاری"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+
+                  {form.slug === 'home' && (
+                    <>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="pg-process-title" className={LABEL_CLASS}>
+                            عنوان بخش مراحل پیگیری پرونده
+                          </label>
+                          <input
+                            id="pg-process-title"
+                            type="text"
+                            disabled={isFormReadOnly}
+                            value={form.processTitle}
+                            onChange={(e) =>
+                              setForm((prev) => ({ ...prev, processTitle: e.target.value }))
+                            }
+                            className={`mt-1.5 ${INPUT_CLASS}`}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="pg-spotlight-kicker" className={LABEL_CLASS}>
+                            روتیتر بخش تمرکز ویژه (Spotlight)
+                          </label>
+                          <input
+                            id="pg-spotlight-kicker"
+                            type="text"
+                            disabled={isFormReadOnly}
+                            value={form.spotlightKicker}
+                            onChange={(e) =>
+                              setForm((prev) => ({ ...prev, spotlightKicker: e.target.value }))
+                            }
+                            className={`mt-1.5 ${INPUT_CLASS}`}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="pg-process-lines" className={LABEL_CLASS}>
+                          مراحل فرآیند مشاوره و وکالت (هر خط: عنوان مرحله | شرح مرحله)
+                        </label>
+                        <textarea
+                          id="pg-process-lines"
+                          rows={4}
+                          disabled={isFormReadOnly}
+                          value={form.processLinesText}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, processLinesText: e.target.value }))
+                          }
+                          placeholder="عنوان مرحله | توضیح گام اجرایی"
+                          className={`mt-1.5 ${INPUT_CLASS}`}
+                        />
+                      </div>
+
+                      <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-canvas/40 p-3.5">
+                        <p className={LABEL_CLASS}>بخش معرفی حوزه تمرکز ویژه (Spotlight)</p>
+                        <input
+                          type="text"
+                          disabled={isFormReadOnly}
+                          value={form.spotlightTitle}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, spotlightTitle: e.target.value }))
+                          }
+                          placeholder="عنوان بخش تمرکز ویژه"
+                          className={INPUT_CLASS}
+                        />
+                        <textarea
+                          rows={2}
+                          disabled={isFormReadOnly}
+                          value={form.spotlightBody}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, spotlightBody: e.target.value }))
+                          }
+                          placeholder="توضیح بخش تمرکز ویژه"
+                          className={INPUT_CLASS}
+                        />
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            disabled={isFormReadOnly}
+                            value={form.spotlightCtaLabel}
+                            onChange={(e) =>
+                              setForm((prev) => ({
+                                ...prev,
+                                spotlightCtaLabel: e.target.value,
+                              }))
+                            }
+                            placeholder="عنوان دکمه"
+                            className={INPUT_CLASS}
+                          />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            disabled={isFormReadOnly}
+                            value={form.spotlightCtaHref}
+                            onChange={(e) =>
+                              setForm((prev) => ({
+                                ...prev,
+                                spotlightCtaHref: e.target.value,
+                              }))
+                            }
+                            placeholder="/practice-areas"
+                            className={`text-left ${INPUT_CLASS}`}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {form.slug === 'about' && (
+                    <div>
+                      <label htmlFor="pg-about-timeline" className={LABEL_CLASS}>
+                        گاه‌شمار یا مسیر شکل‌گیری موسسه (هر خط: دوره/سال | عنوان | توضیح)
+                      </label>
+                      <textarea
+                        id="pg-about-timeline"
+                        rows={4}
+                        disabled={isFormReadOnly}
+                        value={form.aboutTimelineLinesText}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            aboutTimelineLinesText: e.target.value,
+                          }))
+                        }
+                        placeholder="۱۴۰۰ | عنوان مرحله | شرح کوتاه"
+                        className={`mt-1.5 ${INPUT_CLASS}`}
+                      />
+                    </div>
+                  )}
+                </div>
+              </CmsFormSection>
+            )}
 
             <CmsFormSection title="محتوای اصلی صفحه">
               <PersianRichTextEditor
@@ -703,6 +1268,46 @@ function StaticPagesTab({
         </div>
       )}
 
+      {canCreate && (
+        <div className="rounded-[var(--radius-md)] border border-border bg-surface p-4 shadow-subtle">
+          <p className="text-xs font-bold text-ink">صفحات ساختاری اصلی وب‌سایت</p>
+          <p className="mt-0.5 text-[11px] text-ink-muted">
+            برای پیکربندی سریع صفحات اصلی و حقوقی سایت، صفحه موجود را ویرایش یا صفحه جدید با شناسه استاندارد ایجاد کنید.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CORE_CMS_PAGE_TEMPLATES.map((tpl) => {
+              const existing = rows.find((r) => r.slug === tpl.slug);
+              return (
+                <button
+                  key={tpl.slug}
+                  type="button"
+                  onClick={() => {
+                    if (existing) {
+                      void openEditForm(existing.id);
+                    } else {
+                      openCreateForm({ slug: tpl.slug, title: tpl.defaultTitle });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    existing
+                      ? 'border-border-strong bg-canvas/60 text-ink hover:border-primary/40 hover:text-primary'
+                      : 'border-dashed border-accent/60 bg-accent-soft/25 text-ink hover:border-primary'
+                  }`}
+                >
+                  <span>{tpl.defaultTitle}</span>
+                  <span dir="ltr" className="text-[10px] text-ink-soft">
+                    /{tpl.slug}
+                  </span>
+                  <span className="text-[10px] font-semibold text-primary">
+                    {existing ? 'ویرایش' : 'ایجاد'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <CmsToolbar
         searchValue={search}
         onSearchChange={setSearch}
@@ -728,7 +1333,7 @@ function StaticPagesTab({
         onRefresh={() => void loadPages()}
         loading={loading}
         primaryAction={
-          canCreate ? { label: 'صفحه ثابت جدید', onClick: openCreateForm } : undefined
+          canCreate ? { label: 'صفحه ثابت جدید', onClick: () => openCreateForm() } : undefined
         }
       />
 
@@ -741,7 +1346,7 @@ function StaticPagesTab({
         onRetry={() => void loadPages()}
         emptyTitle="صفحه ثابتی ثبت نشده است"
         emptyDescription="صفحات درباره ما، تماس با ما و صفحات معرفی موسسه در این بخش مدیریت می‌شوند."
-        emptyAction={canCreate ? { label: 'ایجاد صفحه ثابت', onClick: openCreateForm } : undefined}
+        emptyAction={canCreate ? { label: 'ایجاد صفحه ثابت', onClick: () => openCreateForm() } : undefined}
         renderMobileCard={(row) => {
           const editable = canProfileEditEntity(profile, 'page', { status: row.status });
           return (

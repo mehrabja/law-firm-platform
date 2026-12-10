@@ -1,26 +1,38 @@
 ---
-import type { BlogPost } from '@/types/content';
-import { getCategoryById, getLawyerById, getTagById } from '@/lib/content';
+import type { BlogPost, Category, Lawyer } from '@/types/content';
+import { getCategoryById, getLawyerById, getTagById } from '@/lib/repositories/publicContent';
 import { formatReadingTimeFa } from '@/lib/formatters';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 
 export interface Props {
   post: BlogPost;
   variant?: 'list' | 'magazine';
+  category?: Category;
+  author?: Lawyer;
+  tagSlugs?: string;
 }
 
 const { post, variant = 'list' } = Astro.props;
 const href = `/blog/${post.slug}`;
-const category = getCategoryById(post.categoryId);
-const author = getLawyerById(post.authorId);
-const tagSlugs = post.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).join(',');
+const [category, author, resolvedTagSlugs] = await Promise.all([
+  Astro.props.category ? Promise.resolve(Astro.props.category) : getCategoryById(post.categoryId),
+  Astro.props.author ? Promise.resolve(Astro.props.author) : getLawyerById(post.authorId),
+  Astro.props.tagSlugs !== undefined
+    ? Promise.resolve(Astro.props.tagSlugs)
+    : Promise.all(post.tagIds.map((id) => getTagById(id))).then((tags) =>
+        tags
+          .map((tag) => tag?.slug)
+          .filter(Boolean)
+          .join(','),
+      ),
+]);
 ---
 
 {variant === 'magazine' ? (
   <article
     data-filter-item
     data-category={category?.slug ?? ''}
-    data-tags={tagSlugs}
+    data-tags={resolvedTagSlugs}
     data-search-text={`${post.title} ${post.excerpt}`.toLocaleLowerCase('fa')}
     data-spotlight-card
     class="spotlight-card group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface transition-colors hover:border-accent/55"
@@ -40,8 +52,12 @@ const tagSlugs = post.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).j
       <div class="space-y-3">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
           <span class="font-semibold text-accent">{category?.name ?? 'وبلاگ'}</span>
-          <span aria-hidden="true">·</span>
-          <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+          {post.publishedAt && (
+            <>
+              <span aria-hidden="true">·</span>
+              <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+            </>
+          )}
           <span aria-hidden="true">·</span>
           <span>{formatReadingTimeFa(post.readingMinutes)}</span>
         </div>
@@ -54,7 +70,7 @@ const tagSlugs = post.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).j
       </div>
 
       <div class="flex items-center justify-between gap-4 border-t border-border/70 pt-4 text-xs">
-        <span class="text-ink-muted">{author?.fullName ?? 'تحریریه میزان (نمونه)'}</span>
+        <span class="text-ink-muted">{author?.fullName ?? 'تحریریه حقوقی'}</span>
         <a href={href} class="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-accent whitespace-nowrap">
           <span>ادامه یادداشت</span>
           <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
@@ -66,7 +82,7 @@ const tagSlugs = post.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).j
   <article
     data-filter-item
     data-category={category?.slug ?? ''}
-    data-tags={tagSlugs}
+    data-tags={resolvedTagSlugs}
     data-search-text={`${post.title} ${post.excerpt}`.toLocaleLowerCase('fa')}
     class="group flex h-full flex-col justify-between border-b border-border/80 py-6 last:border-b-0"
     data-reveal
@@ -74,8 +90,12 @@ const tagSlugs = post.tagIds.map((id) => getTagById(id)?.slug).filter(Boolean).j
     <div class="space-y-2.5">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
         <span class="font-semibold text-accent">{category?.name ?? 'وبلاگ'}</span>
-        <span aria-hidden="true">·</span>
-        <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+        {post.publishedAt && (
+          <>
+            <span aria-hidden="true">·</span>
+            <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+          </>
+        )}
         <span aria-hidden="true">·</span>
         <span>{formatReadingTimeFa(post.readingMinutes)}</span>
       </div>

@@ -1,16 +1,20 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { SITE_CONFIG } from '@/data/site';
+import { getSiteSettings } from '@/lib/repositories/publicContent';
 import { AdminApp } from '@/admin/AdminApp';
+
+const siteSettings = await getSiteSettings();
+const pageBrand = siteSettings.brandName || 'سامانه مدیریت محتوا';
 ---
 
 <BaseLayout
-  title={`پنل مدیریت | ${SITE_CONFIG.brandName}`}
-  description={`سامانه داخلی مدیریت محتوا و پرونده‌های مشاوره ${SITE_CONFIG.brandName}`}
+  title={`پنل مدیریت | ${pageBrand}`}
+  description={`سامانه داخلی مدیریت محتوا و پرونده‌های مشاوره ${pageBrand}`}
   noIndex={true}
   canonicalPath="/admin"
+  siteSettings={siteSettings}
 >
   <main id="main-content" class="min-h-screen">
-    <AdminApp client:only="react" />
+    <AdminApp client:only="react" brandName={siteSettings.brandName} />
   </main>
 </BaseLayout>

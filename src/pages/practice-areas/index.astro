@@ -8,24 +8,31 @@ import MediaFrame from '@/components/media/MediaFrame.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import ProcessTimeline from '@/components/sections/ProcessTimeline.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { CONSULTATION_CTA } from '@/data/homepage';
-import { SITE_CONFIG } from '@/data/site';
-import { getPublishedPracticeAreas } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 
-const practiceAreas = getPublishedPracticeAreas();
+const snapshot = await getPublicSnapshot();
+const { siteSettings, practiceAreas, pages } = snapshot;
+const practicePage = pages.find((p) => p.slug === 'practice-areas');
+const homePage = pages.find((p) => p.slug === 'home');
+
 const [marqueeArea, ...otherAreas] = practiceAreas;
+const pageTitle = siteSettings.brandName
+  ? `حوزه‌های تخصصی | ${siteSettings.brandName}`
+  : 'حوزه‌های تخصصی';
 ---
 
 <PublicLayout
-  title={`حوزه‌های تخصصی | ${SITE_CONFIG.brandName}`}
-  description="فهرست حوزه‌های تخصصی مشاوره حقوقی، تنظیم قراردادها، داوری تجاری، دعاوی مدنی، املاک و مالکیت فکری در موسسه حقوقی میزان."
+  title={pageTitle}
+  description={practicePage?.seoDescription || 'فهرست حوزه‌های تخصصی مشاوره حقوقی، تنظیم قراردادها، داوری تجاری، دعاوی مدنی، املاک و مالکیت فکری.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <PageHero
     tone="navy"
-    kicker="دپارتمان‌های تخصصی"
-    title="خدمات حقوقی ساختاریافته برای بنگاه‌ها، معاملات و دعاوی تخصصی"
-    description="هر حوزه تخصصی توسط تیم متمرکز بر همان شاخه از حقوق بررسی می‌شود؛ از طراحی قراردادهای کلان و حاکمیت شرکتی تا داوری، دعاوی ملکی و مالکیت فکری."
+    kicker={practicePage?.heroEyebrow || 'دپارتمان‌های تخصصی'}
+    title={practicePage?.title || 'خدمات حقوقی ساختاریافته برای بنگاه‌ها، معاملات و دعاوی تخصصی'}
+    description={practicePage?.heroSummary || 'هر حوزه تخصصی توسط تیم متمرکز بر همان شاخه از حقوق بررسی می‌شود؛ از طراحی قراردادهای کلان و حاکمیت شرکتی تا داوری، دعاوی ملکی و مالکیت فکری.'}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'حوزه‌های تخصصی' },
@@ -64,20 +71,24 @@ const [marqueeArea, ...otherAreas] = practiceAreas;
                 <span class="tabular-nums text-xs font-bold text-accent">
                   {formatEditorialIndexFa(marqueeArea.index)} · حوزه محوری
                 </span>
-                <span class="font-latin text-xs text-ink-muted bidi-ltr">
-                  {marqueeArea.englishSubtitle}
-                </span>
+                {marqueeArea.englishSubtitle && (
+                  <span class="font-latin text-xs text-ink-muted bidi-ltr">
+                    {marqueeArea.englishSubtitle}
+                  </span>
+                )}
               </div>
               <h2 class="text-ink">{marqueeArea.title}</h2>
               <p class="text-sm leading-8 text-ink-secondary sm:text-base">{marqueeArea.intro}</p>
-              <ul class="space-y-2 pt-2 text-sm leading-7 text-ink">
-                {marqueeArea.scopeOfServices.slice(0, 3).map((item) => (
-                  <li class="flex items-start gap-2.5">
-                    <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"></span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {marqueeArea.scopeOfServices.length > 0 && (
+                <ul class="space-y-2 pt-2 text-sm leading-7 text-ink">
+                  {marqueeArea.scopeOfServices.slice(0, 3).map((item) => (
+                    <li class="flex items-start gap-2.5">
+                      <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"></span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div>
               <PrimaryButton href={`/practice-areas/${marqueeArea.slug}`}>
@@ -93,31 +104,46 @@ const [marqueeArea, ...otherAreas] = practiceAreas;
   <!-- Remaining Practice Areas Directory -->
   <section class="section-band bg-canvas" data-reveal>
     <Container>
-      <div class="mb-12 max-w-3xl">
-        <SectionHeading
-          kicker="سایر دپارتمان‌های تخصصی"
-          title="فهرست کامل حوزه‌های خدمات حقوقی"
-          description="با انتخاب هر حوزه می‌توانید دامنه خدمات، مصادیق پرونده‌ها، رویکرد موسسه و مقالات مرتبط با آن را مطالعه کنید."
-        />
-      </div>
+      {practiceAreas.length > 0 ? (
+        <>
+          {otherAreas.length > 0 && (
+            <>
+              <div class="mb-12 max-w-3xl">
+                <SectionHeading
+                  kicker="سایر دپارتمان‌های تخصصی"
+                  title="فهرست کامل حوزه‌های خدمات حقوقی"
+                  description="با انتخاب هر حوزه می‌توانید دامنه خدمات، مصادیق پرونده‌ها، رویکرد موسسه و مقالات مرتبط با آن را مطالعه کنید."
+                />
+              </div>
 
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-stagger>
-        {otherAreas.map((area) => (
-          <PracticeAreaCard area={area} />
-        ))}
-      </div>
+              <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" data-stagger>
+                {otherAreas.map((area) => (
+                  <PracticeAreaCard area={area} />
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-base font-bold text-ink">هنوز حوزه تخصصی منتشر نشده است</p>
+          <p class="mt-2 text-sm text-ink-secondary">
+            دپارتمان‌ها و حوزه‌های تخصصی خدمات حقوقی پس از انتشار در پنل مدیریت، در این بخش نمایش داده می‌شوند.
+          </p>
+        </div>
+      )}
     </Container>
   </section>
 
-  <ProcessTimeline />
+  <ProcessTimeline homePage={homePage} />
 
   <CTASection
-    kicker={CONSULTATION_CTA.kicker}
-    title={CONSULTATION_CTA.title}
-    description={CONSULTATION_CTA.description}
-    primaryLabel={CONSULTATION_CTA.primaryLabel}
-    primaryHref={CONSULTATION_CTA.primaryHref}
-    secondaryLabel={CONSULTATION_CTA.secondaryLabel}
-    secondaryHref={CONSULTATION_CTA.secondaryHref}
+    kicker="مشاوره تخصصی"
+    title="آماده بررسی دقیق پرونده یا قرارداد شما هستیم"
+    description="برای هماهنگی جلسه مشاوره تخصصی با وکیل مرتبط با موضوع خود، درخواست اولیه را ثبت کنید یا با دفتر موسسه در تماس باشید."
+    primaryLabel={siteSettings.consultationCta.label || 'ثبت درخواست مشاوره'}
+    primaryHref={siteSettings.consultationCta.href || '/consultation'}
+    secondaryLabel="تماس با ما"
+    secondaryHref="/contact"
   />
 </PublicLayout>

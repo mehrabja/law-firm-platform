@@ -6,26 +6,22 @@ import Container from '@/components/common/Container.astro';
 import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 import RichTextBody from '@/components/content/RichTextBody.astro';
+import TiptapJsonRenderer from '@/components/content/TiptapJsonRenderer.astro';
 import AuthorProfileBox from '@/components/content/AuthorProfileBox.astro';
 import BlogCard from '@/components/cards/BlogCard.astro';
 import { buildCanonicalUrl } from '@/lib/config';
-import {
-  getCategoryById,
-  getLawyerById,
-  getPublishedBlogPosts,
-  getRelatedBlogPosts,
-} from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
+import { tiptapDocHasContent } from '@/lib/richText';
 import { formatReadingTimeFa } from '@/lib/formatters';
-import { SITE_CONFIG } from '@/data/site';
 import {
   buildArticleSchema,
   buildBreadcrumbListSchema,
   resolveMediaAbsoluteUrl,
 } from '@/lib/seo/structuredData';
 
-export const getStaticPaths: GetStaticPaths = () => {
-  const posts = getPublishedBlogPosts();
-  return posts.map((post) => ({
+export const getStaticPaths: GetStaticPaths = async () => {
+  const snapshot = await getPublicSnapshot();
+  return snapshot.blogPosts.map((post) => ({
     params: { slug: post.slug },
     props: { post },
   }));
@@ -36,9 +32,27 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const category = getCategoryById(post.categoryId);
-const author = getLawyerById(post.authorId);
-const relatedPosts = getRelatedBlogPosts(post, 3);
+const snapshot = await getPublicSnapshot();
+const { siteSettings, categories, tags, lawyers, practiceAreas, blogPosts, comments } = snapshot;
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
+
+const category = categoryMap.get(post.categoryId);
+const author = lawyerMap.get(post.authorId);
+
+const otherPosts = blogPosts.filter((p) => p.id !== post.id);
+const relatedPosts = [
+  ...otherPosts.filter((p) => p.categoryId === post.categoryId),
+  ...otherPosts.filter((p) => p.categoryId !== post.categoryId),
+].slice(0, 3);
+
+const hasTiptapBody = Boolean(post.bodyDoc && tiptapDocHasContent(post.bodyDoc));
+const approvedComments = siteSettings.commentsEnabled
+  ? comments.filter((c) => c.targetType === 'blog' && c.targetId === post.id)
+  : [];
+
 const blogPath = `/blog/${post.slug}`;
 const shareUrl = encodeURIComponent(buildCanonicalUrl(blogPath));
 const shareTitle = encodeURIComponent(post.title);
@@ -48,7 +62,7 @@ const blogSchemas = [
     article: post,
     pathname: blogPath,
     author,
-    brandName: SITE_CONFIG.brandName,
+    brandName: siteSettings.brandName,
   }),
   buildBreadcrumbListSchema(
     [
@@ -70,6 +84,8 @@ const blogSchemas = [
   publishedTime={post.publishedIso}
   authorName={author?.fullName}
   structuredData={blogSchemas}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <article>
     <header class="bg-arch-grid border-b border-border bg-canvas">
@@ -85,8 +101,12 @@ const blogSchemas = [
 
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted sm:text-sm">
             <span class="font-semibold text-accent">{category?.name ?? 'وبلاگ'}</span>
-            <span aria-hidden="true">·</span>
-            <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+            {post.publishedAt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time datetime={post.publishedIso} class="tabular-nums">{post.publishedAt}</time>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span>{formatReadingTimeFa(post.readingMinutes)}</span>
           </div>
@@ -117,7 +137,11 @@ const blogSchemas = [
     <section class="section-band bg-canvas">
       <Container>
         <div class="mx-auto max-w-3xl space-y-10">
-          <RichTextBody blocks={post.body} />
+          {hasTiptapBody ? (
+            <TiptapJsonRenderer doc={post.bodyDoc} />
+          ) : (
+            <RichTextBody blocks={post.body} />
+          )}
 
           <!-- Ordinary Share Links (No third-party trackers) -->
           <div class="flex flex-wrap items-center justify-between gap-4 border-y border-border py-5 text-xs">
@@ -144,7 +168,24 @@ const blogSchemas = [
             </div>
           </div>
 
-          {author && <AuthorProfileBox lawyer={author} heading="تحریر و بررسی (پروفایل نمونه)" />}
+          {author && <AuthorProfileBox lawyer={author} heading="درباره نویسنده" />}
+
+          {siteSettings.commentsEnabled && approvedComments.length > 0 && (
+            <section class="space-y-4 border-t border-border pt-8">
+              <h2 class="text-lg font-bold text-ink">دیدگاه‌های تاییدشده</h2>
+              <div class="space-y-4">
+                {approvedComments.map((comment) => (
+                  <div class="rounded-[var(--radius-md)] border border-border bg-surface p-5">
+                    <div class="flex items-center justify-between gap-3 text-xs text-ink-muted">
+                      <span class="font-semibold text-ink">{comment.authorName}</span>
+                      <time datetime={comment.createdIso} class="tabular-nums">{comment.createdAt}</time>
+                    </div>
+                    <p class="mt-2.5 text-sm leading-7 text-ink-secondary">{comment.body}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </Container>
     </section>
@@ -164,7 +205,13 @@ const blogSchemas = [
         </div>
         <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
           {relatedPosts.map((item) => (
-            <BlogCard post={item} variant="magazine" />
+            <BlogCard
+              post={item}
+              variant="magazine"
+              category={categoryMap.get(item.categoryId)}
+              author={lawyerMap.get(item.authorId)}
+              tagSlugs={item.tagIds.map((id) => tagMap.get(id)?.slug).filter(Boolean).join(',')}
+            />
           ))}
         </div>
       </Container>

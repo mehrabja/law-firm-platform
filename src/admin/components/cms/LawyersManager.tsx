@@ -738,7 +738,7 @@ export function LawyersManager({
                       disabled={isFormReadOnly}
                       value={form.slug}
                       onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
-                      placeholder="arash-tehrani"
+                      placeholder="lawyer-slug"
                       className={`mt-1.5 text-left ${INPUT_CLASS}`}
                     />
                   </div>
@@ -905,7 +905,7 @@ export function LawyersManager({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, publicEmail: e.target.value }))
                     }
-                    placeholder="tehrani@mizanlaw.ir"
+                    placeholder="name@domain.ir"
                     className={`mt-1.5 text-left ${INPUT_CLASS}`}
                   />
                 </div>
@@ -922,7 +922,7 @@ export function LawyersManager({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, publicPhone: e.target.value }))
                     }
-                    placeholder="021-88776655 (داخلی ۱۰۲)"
+                    placeholder="021-........"
                     className={`mt-1.5 text-left ${INPUT_CLASS}`}
                   />
                 </div>

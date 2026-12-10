@@ -6,22 +6,66 @@ import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
 import LawyerCard from '@/components/cards/LawyerCard.astro';
 import ProcessTimeline from '@/components/sections/ProcessTimeline.astro';
+import TiptapJsonRenderer from '@/components/content/TiptapJsonRenderer.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import {
-  ABOUT_TIMELINE_DEMO,
-  CONSULTATION_CTA,
-  FIRM_INTRO,
-  FIRM_STATEMENT,
-  WHY_CHOOSE_PILLARS,
-} from '@/data/homepage';
-import { SITE_CONFIG } from '@/data/site';
-import { getPublishedLawyers, getPublishedOffices } from '@/lib/content';
+import atriumAdvisoryHall from '@/assets/images/atrium_modern_advisory_hall_1796852548982.jpg';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
+import { tiptapDocHasContent } from '@/lib/richText';
 import { formatEditorialIndexFa } from '@/lib/formatters';
 import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
-const lawyers = getPublishedLawyers().slice(0, 4);
+const snapshot = await getPublicSnapshot();
+const { siteSettings, pages, practiceAreas, lawyers, offices } = snapshot;
+
+const aboutPage = pages.find((page) => page.slug === 'about');
+const homePage = pages.find((page) => page.slug === 'home');
+
+const statementRaw =
+  aboutPage?.heroData?.statement ?? homePage?.heroData?.statement;
+const statementQuote = typeof statementRaw === 'string' ? statementRaw.trim() : '';
+
+const principlesSec =
+  aboutPage?.sections.find(
+    (s) => s.key === 'trust_principles' || s.type === 'trust_principles',
+  ) ??
+  homePage?.sections.find(
+    (s) => s.key === 'trust_principles' || s.type === 'trust_principles',
+  );
+const principleItems = (principlesSec?.items ?? [])
+  .map((entry, idx) => ({
+    index: idx + 1,
+    title: typeof entry.title === 'string' ? entry.title.trim() : '',
+    description:
+      typeof entry.summary === 'string'
+        ? entry.summary.trim()
+        : typeof entry.description === 'string'
+          ? entry.description.trim()
+          : '',
+  }))
+  .filter((entry) => entry.title.length > 0);
+
+const timelineSec = aboutPage?.sections.find(
+  (s) => s.key === 'about_timeline' || s.type === 'about_timeline',
+);
+const timelineItems = (timelineSec?.items ?? [])
+  .map((entry) => ({
+    period: typeof entry.period === 'string' ? entry.period.trim() : '',
+    title: typeof entry.title === 'string' ? entry.title.trim() : '',
+    description:
+      typeof entry.detail === 'string'
+        ? entry.detail.trim()
+        : typeof entry.description === 'string'
+          ? entry.description.trim()
+          : '',
+  }))
+  .filter((entry) => entry.title.length > 0 || entry.period.length > 0);
+
+const hasBodyDoc = Boolean(aboutPage?.bodyDoc && tiptapDocHasContent(aboutPage.bodyDoc));
+const previewLawyers = lawyers.slice(0, 4);
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
+
 const aboutSchemas = [
-  buildLegalServiceSchema(SITE_CONFIG, getPublishedOffices()),
+  buildLegalServiceSchema(siteSettings, offices),
   buildBreadcrumbListSchema(
     [
       { label: 'صفحه اصلی', href: '/' },
@@ -33,16 +77,24 @@ const aboutSchemas = [
 ---
 
 <PublicLayout
-  title={`درباره ما | ${SITE_CONFIG.brandName}`}
-  description="آشنایی با ساختار حرفه‌ای، ارزش‌ها، رویکرد مشاوره و تیم تخصصی موسسه حقوقی میزان."
+  title={aboutPage?.seoTitle || `درباره ما${titleSuffix}`}
+  description={
+    aboutPage?.seoDescription ||
+    siteSettings.tagline ||
+    'آشنایی با ساختار، ارزش‌ها و تیم تخصصی حقوقی.'
+  }
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
   structuredData={aboutSchemas}
 >
   <PageHero
     tone="dark"
-    kicker="معرفی موسسه"
-    title="معماری خدمات حقوقی مبتنی بر انضباط تحلیلی، صداقت و امانت‌داری"
-    description="موسسه حقوقی میزان با تمرکز بر حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری، رویکردی ساختاریافته و پیشگیرانه در حل مسائل حقوقی ارائه می‌کند."
-    demoBadgeText={SITE_CONFIG.demoNotice}
+    kicker={aboutPage?.heroEyebrow || 'معرفی مجموعه'}
+    title={
+      aboutPage?.title ||
+      (siteSettings.brandName ? `درباره ${siteSettings.brandName}` : 'درباره ما')
+    }
+    description={aboutPage?.heroSummary || aboutPage?.subtitle || siteSettings.tagline || undefined}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'درباره ما' },
@@ -54,17 +106,28 @@ const aboutSchemas = [
     <Container>
       <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
         <div class="space-y-6 lg:col-span-5">
-          <p class="text-xs font-semibold tracking-wide text-accent">{FIRM_STATEMENT.kicker}</p>
-          <h2 class="text-balance text-primary">«{FIRM_STATEMENT.quote}»</h2>
-          <p class="text-sm leading-8 text-ink-secondary sm:text-base">{FIRM_STATEMENT.body}</p>
+          {statementQuote ? (
+            <>
+              <p class="text-xs font-semibold tracking-wide text-accent">بیانیه رویکرد</p>
+              <h2 class="text-balance text-primary">«{statementQuote}»</h2>
+            </>
+          ) : (
+            <SectionHeading
+              kicker="هویت حرفه‌ای"
+              title={siteSettings.brandName || 'ساختار مشاوره و وکالت'}
+            />
+          )}
+          {aboutPage?.subtitle && (
+            <p class="text-sm leading-8 text-ink-secondary sm:text-base">{aboutPage.subtitle}</p>
+          )}
         </div>
 
         <div class="space-y-6 lg:col-span-7">
           <div class="spotlight-card overflow-hidden rounded-[var(--radius-lg)] border border-border-strong/50 bg-surface p-2.5" data-spotlight-card data-tilt="off" data-image-reveal>
             <div class="aspect-[16/10] overflow-hidden rounded-[var(--radius-md)]">
               <Image
-                src={FIRM_INTRO.image}
-                alt={FIRM_INTRO.imageAlt}
+                src={atriumAdvisoryHall}
+                alt="تالار جلسات و فضای مشاوره حقوقی"
                 widths={[600, 1100]}
                 sizes="(max-width: 1024px) 100vw, 58vw"
                 loading="eager"
@@ -72,89 +135,97 @@ const aboutSchemas = [
               />
             </div>
           </div>
-          <div class="space-y-4 text-base leading-9 text-ink-secondary">
-            {FIRM_INTRO.paragraphs.map((p) => (
-              <p>{p}</p>
-            ))}
-          </div>
+
+          {hasBodyDoc ? (
+            <TiptapJsonRenderer doc={aboutPage?.bodyDoc} />
+          ) : (
+            <div class="rounded-[var(--radius-md)] border border-border bg-surface-subtle p-6 text-sm leading-8 text-ink-secondary">
+              متن کامل صفحه «درباره ما» هنوز از طریق بخش مدیریت صفحات (slug: about) منتشر نشده است.
+            </div>
+          )}
         </div>
       </div>
     </Container>
   </section>
 
   <!-- Mission, Values & Philosophy -->
-  <section class="section-band bg-arch-grid border-b border-border bg-surface-subtle" data-reveal>
-    <Container>
-      <div class="mb-12 max-w-3xl">
-        <SectionHeading
-          kicker="ماموریت، ارزش‌ها و فلسفه کاری"
-          title="اصولی که هر پرونده و قرارداد بر مبنای آن راهبری می‌شود"
-          description="به‌جای رویکردهای عمومی و شتاب‌زده، چارچوب کاری موسسه بر چهار ستون اخلاقی و فنی استوار است."
-        />
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2" data-stagger>
-        {WHY_CHOOSE_PILLARS.map((pillar) => (
-          <div
-            data-spotlight-card
-            class="spotlight-card group rounded-[var(--radius-md)] border border-border bg-surface p-7 transition-colors hover:border-accent/55 sm:p-8"
-          >
-            <div class="flex items-center justify-between border-b border-border/70 pb-3">
-              <span class="tabular-nums text-xs font-bold text-accent">
-                {formatEditorialIndexFa(pillar.index)}
-              </span>
-              <span aria-hidden="true" class="h-px w-8 bg-border transition-all duration-300 group-hover:w-14 group-hover:bg-accent"></span>
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink group-hover:text-primary">{pillar.title}</h3>
-            <p class="mt-3 text-sm leading-8 text-ink-secondary">{pillar.description}</p>
-          </div>
-        ))}
-      </div>
-    </Container>
-  </section>
-
-  <!-- Clearly Labeled Demo Timeline Milestones -->
-  <section class="section-band border-b border-border bg-canvas" data-reveal>
-    <Container>
-      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div class="space-y-4 lg:col-span-4">
+  {principleItems.length > 0 && (
+    <section class="section-band bg-arch-grid border-b border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="mb-12 max-w-3xl">
           <SectionHeading
-            kicker="مسیر ساختاری (نمونه نمایشی)"
-            title="سیر شکل‌گیری ساختار تخصصی"
-            description="نقاط زمانی زیر صرفاً ساختار نمونه برای درج تاریخچه واقعی موسسه پس از تایید رسمی هستند."
+            kicker="ماموریت، ارزش‌ها و اصول حرفه‌ای"
+            title={principlesSec?.title || 'اصول راهنما در ارائه خدمات حقوقی'}
           />
         </div>
 
-        <ol class="divide-y divide-border rounded-[var(--radius-md)] border border-border bg-surface px-6 shadow-[var(--shadow-card)] lg:col-span-8 sm:px-8">
-          {ABOUT_TIMELINE_DEMO.map((milestone, idx) => (
-            <li class="grid grid-cols-1 gap-4 py-7 sm:grid-cols-12 sm:gap-6">
-              <div class="sm:col-span-4">
-                <p class="tabular-nums text-xs font-semibold text-accent">
-                  {formatEditorialIndexFa(idx + 1)} · {milestone.period}
-                </p>
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2" data-stagger>
+          {principleItems.map((pillar) => (
+            <div
+              data-spotlight-card
+              class="spotlight-card group rounded-[var(--radius-md)] border border-border bg-surface p-7 transition-colors hover:border-accent/55 sm:p-8"
+            >
+              <div class="flex items-center justify-between border-b border-border/70 pb-3">
+                <span class="tabular-nums text-xs font-bold text-accent">
+                  {formatEditorialIndexFa(pillar.index)}
+                </span>
+                <span aria-hidden="true" class="h-px w-8 bg-border transition-all duration-300 group-hover:w-14 group-hover:bg-accent"></span>
               </div>
-              <div class="space-y-2 sm:col-span-8">
-                <h3 class="text-base font-bold text-ink sm:text-lg">{milestone.title}</h3>
-                <p class="text-sm leading-8 text-ink-secondary">{milestone.description}</p>
-              </div>
-            </li>
+              <h3 class="mt-4 text-lg font-bold text-ink group-hover:text-primary">{pillar.title}</h3>
+              {pillar.description && (
+                <p class="mt-3 text-sm leading-8 text-ink-secondary">{pillar.description}</p>
+              )}
+            </div>
           ))}
-        </ol>
-      </div>
-    </Container>
-  </section>
+        </div>
+      </Container>
+    </section>
+  )}
+
+  <!-- Timeline Milestones -->
+  {timelineItems.length > 0 && (
+    <section class="section-band border-b border-border bg-canvas" data-reveal>
+      <Container>
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-4">
+            <SectionHeading
+              kicker="تاریخچه و نقاط عطف"
+              title="سیر شکل‌گیری و توسعه"
+            />
+          </div>
+
+          <ol class="divide-y divide-border rounded-[var(--radius-md)] border border-border bg-surface px-6 shadow-[var(--shadow-card)] lg:col-span-8 sm:px-8">
+            {timelineItems.map((milestone, idx) => (
+              <li class="grid grid-cols-1 gap-4 py-7 sm:grid-cols-12 sm:gap-6">
+                <div class="sm:col-span-4">
+                  <p class="tabular-nums text-xs font-semibold text-accent">
+                    {formatEditorialIndexFa(idx + 1)}{milestone.period ? ` · ${milestone.period}` : ''}
+                  </p>
+                </div>
+                <div class="space-y-2 sm:col-span-8">
+                  <h3 class="text-base font-bold text-ink sm:text-lg">{milestone.title}</h3>
+                  {milestone.description && (
+                    <p class="text-sm leading-8 text-ink-secondary">{milestone.description}</p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </Container>
+    </section>
+  )}
 
   <!-- Legal Service Approach Timeline -->
-  <ProcessTimeline />
+  <ProcessTimeline homePage={homePage} />
 
   <!-- Team Preview -->
   <section class="section-band bg-canvas" data-reveal>
     <Container>
       <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <SectionHeading
-          kicker="تیم حقوقی (پروفایل‌های نمونه)"
+          kicker="تیم حقوقی"
           title="وکلا و مشاوران دپارتمان‌های تخصصی"
-          description="تمامی پروفایل‌ها نمونه ساختاری هستند و در زمان راه‌اندازی رسمی با اعضای واقعی جایگزین خواهند شد."
         />
         <a
           href="/lawyers"
@@ -165,21 +236,27 @@ const aboutSchemas = [
         </a>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
-        {lawyers.map((lawyer) => (
-          <LawyerCard lawyer={lawyer} layout="portrait" />
-        ))}
-      </div>
+      {previewLawyers.length === 0 ? (
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-8 text-sm leading-8 text-ink-secondary">
+          در حال حاضر پروفایل وکیل منتشرشده‌ای در پایگاه داده ثبت نشده است.
+        </div>
+      ) : (
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+          {previewLawyers.map((lawyer) => (
+            <LawyerCard lawyer={lawyer} layout="portrait" />
+          ))}
+        </div>
+      )}
     </Container>
   </section>
 
   <CTASection
-    kicker={CONSULTATION_CTA.kicker}
-    title={CONSULTATION_CTA.title}
-    description={CONSULTATION_CTA.description}
-    primaryLabel={CONSULTATION_CTA.primaryLabel}
-    primaryHref={CONSULTATION_CTA.primaryHref}
-    secondaryLabel={CONSULTATION_CTA.secondaryLabel}
-    secondaryHref={CONSULTATION_CTA.secondaryHref}
+    kicker="گام نخست برای تصمیم‌گیری مطمئن"
+    title="پیش از امضای قرارداد یا اقدام حقوقی، با دیدی شفاف مشورت کنید"
+    description="برای هماهنگی جلسه مشاوره تخصصی، می‌توانید درخواست اولیه خود را ثبت کرده یا از طریق صفحه تماس با دبیرخانه در ارتباط باشید."
+    primaryLabel={siteSettings.consultationCta.label}
+    primaryHref={siteSettings.consultationCta.href}
+    secondaryLabel="راه‌های ارتباطی"
+    secondaryHref="/contact"
   />
 </PublicLayout>

@@ -1,19 +1,25 @@
 ---
+import type { Lawyer } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
 import LawyerCard from '@/components/cards/LawyerCard.astro';
-import { getPublishedLawyers } from '@/lib/content';
+import { getLawyers } from '@/lib/repositories/publicContent';
 
-const lawyers = getPublishedLawyers().slice(0, 2);
+export interface Props {
+  lawyers?: readonly Lawyer[];
+}
+
+const allLawyers = Astro.props.lawyers ?? (await getLawyers());
+const lawyers = allLawyers.slice(0, 2);
 ---
 
 <section class="section-band bg-canvas" data-reveal>
   <Container>
     <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
-        kicker="تیم حقوقی (پروفایل‌های نمونه)"
-        title="آشنایی با ساختار وکلا و مشاوران تخصصی"
-        description="پروفایل‌های نمایش‌داده‌شده در نسخه پیش‌نمایش صرفاً نمونه ساختاری هستند و پیش از انتشار رسمی با اطلاعات واقعی اعضای موسسه جایگزین می‌شوند."
+        kicker="تیم حقوقی"
+        title="وکلا و مشاوران تخصصی"
+        description="آشنایی با تخصص‌ها، سوابق و حوزه‌های تمرکز اعضای تیم حقوقی."
       />
       <a
         href="/lawyers"
@@ -24,10 +30,16 @@ const lawyers = getPublishedLawyers().slice(0, 2);
       </a>
     </div>
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
-      {lawyers.map((lawyer) => (
-        <LawyerCard lawyer={lawyer} layout="horizontal" />
-      ))}
-    </div>
+    {lawyers.length === 0 ? (
+      <div class="rounded-[var(--radius-lg)] border border-border bg-surface p-8 text-sm leading-8 text-ink-secondary">
+        در حال حاضر پروفایل وکیل منتشرشده‌ای برای نمایش عمومی ثبت نشده است.
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-2" data-stagger>
+        {lawyers.map((lawyer) => (
+          <LawyerCard lawyer={lawyer} layout="horizontal" />
+        ))}
+      </div>
+    )}
   </Container>
 </section>

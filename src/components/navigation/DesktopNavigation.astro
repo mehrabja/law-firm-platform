@@ -1,16 +1,18 @@
 ---
-import { MAIN_NAVIGATION } from '@/data/site';
+import type { NavItem } from '@/types/content';
+import { DEFAULT_HEADER_NAVIGATION } from '@/lib/navigation';
 import { isActiveRoute } from '@/lib/formatters';
 
 export interface Props {
   currentPath: string;
+  headerLinks?: readonly NavItem[];
 }
 
-const { currentPath } = Astro.props;
+const { currentPath, headerLinks = DEFAULT_HEADER_NAVIGATION } = Astro.props;
 ---
 
 <nav aria-label="ناوبری اصلی" class="hidden xl:flex xl:items-center xl:gap-5">
-  {MAIN_NAVIGATION.map((item) => {
+  {headerLinks.map((item) => {
     const active = isActiveRoute(currentPath, item.href);
 
     if (item.hasMegaMenu) {

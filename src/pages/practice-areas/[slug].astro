@@ -15,14 +15,8 @@ import ArticleCard from '@/components/cards/ArticleCard.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
 import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
 import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
-import {
-  getArticleById,
-  getLawyerById,
-  getPublishedPracticeAreas,
-  getVideoById,
-} from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { formatEditorialIndexFa } from '@/lib/formatters';
-import { SITE_CONFIG } from '@/data/site';
 import {
   buildBreadcrumbListSchema,
   buildFaqPageSchema,
@@ -31,9 +25,9 @@ import {
   type JsonLdNode,
 } from '@/lib/seo/structuredData';
 
-export const getStaticPaths: GetStaticPaths = () => {
-  const areas = getPublishedPracticeAreas();
-  return areas.map((area) => ({
+export const getStaticPaths: GetStaticPaths = async () => {
+  const snapshot = await getPublicSnapshot();
+  return snapshot.practiceAreas.map((area) => ({
     params: { slug: area.slug },
     props: { area },
   }));
@@ -44,14 +38,30 @@ interface Props {
 }
 
 const { area } = Astro.props;
-const relatedLawyers = area.lawyerIds.map((id) => getLawyerById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-const relatedArticles = area.relatedArticleIds.map((id) => getArticleById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-const relatedVideos = area.relatedVideoIds.map((id) => getVideoById(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-const siblingAreas = getPublishedPracticeAreas().filter((item) => item.id !== area.id).slice(0, 3);
+const snapshot = await getPublicSnapshot();
+const { siteSettings, practiceAreas, lawyers, articles, videos, categories, tags } = snapshot;
+
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const articleMap = new Map(articles.map((a) => [a.id, a]));
+const videoMap = new Map(videos.map((v) => [v.id, v]));
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
+
+const relatedLawyers = area.lawyerIds
+  .map((id) => lawyerMap.get(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const relatedArticles = area.relatedArticleIds
+  .map((id) => articleMap.get(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const relatedVideos = area.relatedVideoIds
+  .map((id) => videoMap.get(id))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const siblingAreas = practiceAreas.filter((item) => item.id !== area.id).slice(0, 3);
+
 const isDarkHero = area.editorialLayout === 'band';
 const areaPath = `/practice-areas/${area.slug}`;
 const practiceSchemas: JsonLdNode[] = [
-  buildPracticeAreaSchema(area, SITE_CONFIG.brandName),
+  buildPracticeAreaSchema(area, siteSettings.brandName),
   buildBreadcrumbListSchema(
     [
       { label: 'صفحه اصلی', href: '/' },
@@ -70,6 +80,8 @@ const practiceSchemas: JsonLdNode[] = [
   ogImage={resolveMediaAbsoluteUrl(area.cover)}
   ogImageAlt={area.cover.alt}
   structuredData={practiceSchemas}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <!-- Service Hero with Intentional Layout Variation & Architectural Backdrop -->
   <section
@@ -106,10 +118,14 @@ const practiceSchemas: JsonLdNode[] = [
             <span class:list={['tabular-nums font-bold', isDarkHero ? 'text-accent-gold' : 'text-accent']}>
               دپارتمان {formatEditorialIndexFa(area.index)}
             </span>
-            <span aria-hidden="true" class={isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted'}>·</span>
-            <span class:list={['font-latin bidi-ltr', isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
-              {area.englishSubtitle}
-            </span>
+            {area.englishSubtitle && (
+              <>
+                <span aria-hidden="true" class={isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted'}>·</span>
+                <span class:list={['font-latin bidi-ltr', isDarkHero ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
+                  {area.englishSubtitle}
+                </span>
+              </>
+            )}
           </div>
 
           <h1 class:list={['text-balance font-bold', isDarkHero ? 'text-ink-inverse' : 'text-ink']} data-hero-title>
@@ -117,11 +133,11 @@ const practiceSchemas: JsonLdNode[] = [
           </h1>
 
           <p class:list={['text-base leading-8 sm:text-lg', isDarkHero ? 'text-ink-inverse-secondary' : 'text-ink-secondary']}>
-            {area.intro}
+            {area.intro || area.summary}
           </p>
 
           <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-stagger>
-            <PrimaryButton href="/consultation" variant={isDarkHero ? 'gold' : 'forest'} class="w-full sm:w-auto">
+            <PrimaryButton href={siteSettings.consultationCta.href || '/consultation'} variant={isDarkHero ? 'gold' : 'forest'} class="w-full sm:w-auto">
               درخواست مشاوره در این حوزه
             </PrimaryButton>
             <SecondaryButton href="/practice-areas" tone={isDarkHero ? 'dark' : 'light'} class="w-full sm:w-auto">
@@ -159,93 +175,102 @@ const practiceSchemas: JsonLdNode[] = [
   </section>
 
   <!-- Scope of Services + Key Deliverables -->
-  <section class="section-band border-b border-border bg-canvas" data-reveal>
-    <Container>
-      <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
-        <div class="space-y-6 lg:col-span-7">
-          <SectionHeading
-            kicker="دامنه خدمات تخصصی"
-            title="چه اموری در این دپارتمان پوشش داده می‌شود؟"
-          />
-          <ul class="divide-y divide-border border-y border-border">
-            {area.scopeOfServices.map((service, idx) => (
-              <li class="flex items-start gap-4 py-4 text-sm leading-8 text-ink sm:text-base">
-                <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
-                  {formatEditorialIndexFa(idx + 1)}
-                </span>
-                <span>{service}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+  {(area.scopeOfServices.length > 0 || area.keyDeliverables.length > 0) && (
+    <section class="section-band border-b border-border bg-canvas" data-reveal>
+      <Container>
+        <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+          {area.scopeOfServices.length > 0 && (
+            <div class:list={['space-y-6', area.keyDeliverables.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12']}>
+              <SectionHeading
+                kicker="دامنه خدمات تخصصی"
+                title="چه اموری در این دپارتمان پوشش داده می‌شود؟"
+              />
+              <ul class="divide-y divide-border border-y border-border">
+                {area.scopeOfServices.map((service, idx) => (
+                  <li class="flex items-start gap-4 py-4 text-sm leading-8 text-ink sm:text-base">
+                    <span class="tabular-nums pt-0.5 text-xs font-bold text-accent">
+                      {formatEditorialIndexFa(idx + 1)}
+                    </span>
+                    <span>{service}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-        <div class="lg:col-span-5">
-          <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-7 sm:p-8">
-            <p class="text-xs font-semibold tracking-wide text-accent">خروجی‌های ملموس همکاری</p>
-            <h3 class="mt-2 text-lg font-bold text-ink">اسناد و گزارش‌های قابل ارائه</h3>
-            <ul class="mt-5 space-y-3 border-t border-border pt-5">
-              {area.keyDeliverables.map((item) => (
-                <li class="flex items-start gap-3 text-sm leading-7 text-ink-secondary">
-                  <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-primary"></span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <p class="mt-6 border-t border-border pt-4 text-xs leading-7 text-ink-muted">
-              توضیح: شرح خدمات این صفحه بخشی از ساختار نمونه پیش‌نمایش است و حدود دقیق خدمات در قرارداد مشاوره مشخص می‌شود.
-            </p>
-          </div>
+          {area.keyDeliverables.length > 0 && (
+            <div class:list={[area.scopeOfServices.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12']}>
+              <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-7 sm:p-8">
+                <p class="text-xs font-semibold tracking-wide text-accent">خروجی‌های ملموس همکاری</p>
+                <h3 class="mt-2 text-lg font-bold text-ink">اسناد و گزارش‌های قابل ارائه</h3>
+                <ul class="mt-5 space-y-3 border-t border-border pt-5">
+                  {area.keyDeliverables.map((item) => (
+                    <li class="flex items-start gap-3 text-sm leading-7 text-ink-secondary">
+                      <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-primary"></span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-    </Container>
-  </section>
+      </Container>
+    </section>
+  )}
 
   <!-- Matters Handled -->
-  <section class="section-band border-b border-border bg-surface-subtle" data-reveal>
-    <Container>
-      <div class="mb-10 max-w-3xl">
-        <SectionHeading
-          kicker="مصادیق و پرونده‌های مرتبط"
-          title="محورهای کلیدی مشاوره و پیگیری در این حوزه"
-        />
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-stagger>
-        {area.mattersHandled.map((matter, idx) => (
-          <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-7">
-            <span class="tabular-nums text-xs font-bold text-accent">
-              {formatEditorialIndexFa(idx + 1)}
-            </span>
-            <h3 class="mt-3 text-base font-bold text-ink sm:text-lg">{matter.title}</h3>
-            <p class="mt-2.5 text-sm leading-8 text-ink-secondary">{matter.description}</p>
-          </div>
-        ))}
-      </div>
-    </Container>
-  </section>
-
-  <!-- Firm Approach in this Practice Area -->
-  <section class="section-band border-b border-border bg-canvas" data-reveal>
-    <Container>
-      <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div class="lg:col-span-4">
+  {area.mattersHandled.length > 0 && (
+    <section class="section-band border-b border-border bg-surface-subtle" data-reveal>
+      <Container>
+        <div class="mb-10 max-w-3xl">
           <SectionHeading
-            kicker="روش کار موسسه"
-            title="سه گام اجرایی در راهبری امور این حوزه"
+            kicker="مصادیق و پرونده‌های مرتبط"
+            title="محورهای کلیدی مشاوره و پیگیری در این حوزه"
           />
         </div>
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-3 lg:col-span-8" data-stagger>
-          {area.firmApproach.map((item) => (
-            <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border border-t-2 border-t-primary bg-surface p-6">
-              <span class="tabular-nums text-lg font-bold text-accent">{item.step}</span>
-              <h3 class="mt-3 text-base font-bold text-ink">{item.title}</h3>
-              <p class="mt-2 text-sm leading-7 text-ink-secondary">{item.detail}</p>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3" data-stagger>
+          {area.mattersHandled.map((matter, idx) => (
+            <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-7">
+              <span class="tabular-nums text-xs font-bold text-accent">
+                {formatEditorialIndexFa(idx + 1)}
+              </span>
+              <h3 class="mt-3 text-base font-bold text-ink sm:text-lg">{matter.title}</h3>
+              {matter.description && (
+                <p class="mt-2.5 text-sm leading-8 text-ink-secondary">{matter.description}</p>
+              )}
             </div>
           ))}
         </div>
-      </div>
-    </Container>
-  </section>
+      </Container>
+    </section>
+  )}
+
+  <!-- Firm Approach in this Practice Area -->
+  {area.firmApproach.length > 0 && (
+    <section class="section-band border-b border-border bg-canvas" data-reveal>
+      <Container>
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div class="lg:col-span-4">
+            <SectionHeading
+              kicker="روش کار موسسه"
+              title="گام‌های اجرایی در راهبری امور این حوزه"
+            />
+          </div>
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-3 lg:col-span-8" data-stagger>
+            {area.firmApproach.map((item) => (
+              <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border border-t-2 border-t-primary bg-surface p-6">
+                <span class="tabular-nums text-lg font-bold text-accent">{item.step}</span>
+                <h3 class="mt-3 text-base font-bold text-ink">{item.title}</h3>
+                {item.detail && <p class="mt-2 text-sm leading-7 text-ink-secondary">{item.detail}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </Container>
+    </section>
+  )}
 
   <!-- Related Lawyers -->
   {relatedLawyers.length > 0 && (
@@ -253,7 +278,7 @@ const practiceSchemas: JsonLdNode[] = [
       <Container>
         <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <SectionHeading
-            kicker="وکلای مرتبط (پروفایل نمونه)"
+            kicker="وکلای مرتبط"
             title="اعضای متمرکز بر این حوزه تخصصی"
           />
           <a href="/lawyers" class="text-sm font-semibold text-primary hover:text-accent">
@@ -283,7 +308,12 @@ const practiceSchemas: JsonLdNode[] = [
             </div>
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
               {relatedArticles.map((article) => (
-                <ArticleCard article={article} />
+                <ArticleCard
+                  article={article}
+                  category={categoryMap.get(article.categoryId)}
+                  author={lawyerMap.get(article.authorId)}
+                  tagSlugs={article.tagIds.map((id) => tagMap.get(id)?.slug).filter(Boolean).join(',')}
+                />
               ))}
             </div>
           </div>
@@ -328,30 +358,32 @@ const practiceSchemas: JsonLdNode[] = [
   )}
 
   <!-- Other Practice Areas Navigation -->
-  <section class="border-b border-border bg-canvas py-12" data-reveal>
-    <Container>
-      <p class="mb-5 text-xs font-semibold tracking-wide text-accent">سایر حوزه‌های تخصصی مرتبط</p>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {siblingAreas.map((item) => (
-          <a
-            href={`/practice-areas/${item.slug}`}
-            data-spotlight-card
-            class="spotlight-card group flex items-center justify-between rounded-[var(--radius-md)] border border-border bg-surface px-5 py-4 hover:border-accent/55"
-          >
-            <span class="text-sm font-bold text-ink group-hover:text-primary">{item.title}</span>
-            <span aria-hidden="true" class="text-primary transition-transform group-hover:-translate-x-1">←</span>
-          </a>
-        ))}
-      </div>
-    </Container>
-  </section>
+  {siblingAreas.length > 0 && (
+    <section class="border-b border-border bg-canvas py-12" data-reveal>
+      <Container>
+        <p class="mb-5 text-xs font-semibold tracking-wide text-accent">سایر حوزه‌های تخصصی مرتبط</p>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {siblingAreas.map((item) => (
+            <a
+              href={`/practice-areas/${item.slug}`}
+              data-spotlight-card
+              class="spotlight-card group flex items-center justify-between rounded-[var(--radius-md)] border border-border bg-surface px-5 py-4 hover:border-accent/55"
+            >
+              <span class="text-sm font-bold text-ink group-hover:text-primary">{item.title}</span>
+              <span aria-hidden="true" class="text-primary transition-transform group-hover:-translate-x-1">←</span>
+            </a>
+          ))}
+        </div>
+      </Container>
+    </section>
+  )}
 
   <CTASection
     kicker={`مشاوره تخصصی در حوزه ${area.title}`}
     title="آماده بررسی دقیق اسناد و راهکارهای حقوقی شما هستیم"
     description="برای هماهنگی جلسه مشاوره تخصصی با وکیل مرتبط در این حوزه، درخواست اولیه خود را ثبت کنید یا با دفتر موسسه در تماس باشید."
-    primaryLabel="ثبت درخواست مشاوره"
-    primaryHref="/consultation"
+    primaryLabel={siteSettings.consultationCta.label || 'ثبت درخواست مشاوره'}
+    primaryHref={siteSettings.consultationCta.href || '/consultation'}
     secondaryLabel="تماس با ما"
     secondaryHref="/contact"
   />

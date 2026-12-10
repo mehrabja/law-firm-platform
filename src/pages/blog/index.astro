@@ -6,29 +6,40 @@ import BlogCard from '@/components/cards/BlogCard.astro';
 import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
 import MediaFrame from '@/components/media/MediaFrame.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { CATEGORIES } from '@/data/taxonomies';
-import { SITE_CONFIG } from '@/data/site';
-import { getCategoryById, getLawyerById, getPublishedBlogPosts } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { formatReadingTimeFa } from '@/lib/formatters';
 
-const posts = getPublishedBlogPosts();
+const snapshot = await getPublicSnapshot();
+const { siteSettings, blogPosts: posts, categories, tags, lawyers, practiceAreas, pages } = snapshot;
+const blogPage = pages.find((p) => p.slug === 'blog');
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
+
 const [featuredPost] = posts;
-const featuredCategory = featuredPost ? getCategoryById(featuredPost.categoryId) : undefined;
-const featuredAuthor = featuredPost ? getLawyerById(featuredPost.authorId) : undefined;
+const featuredCategory = featuredPost ? categoryMap.get(featuredPost.categoryId) : undefined;
+const featuredAuthor = featuredPost ? lawyerMap.get(featuredPost.authorId) : undefined;
 
 const usedCategoryIds = new Set(posts.map((p) => p.categoryId));
-const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
+const blogCategories = categories.filter((cat) => usedCategoryIds.has(cat.id));
+
+const pageTitle = siteSettings.brandName
+  ? `وبلاگ و تازه‌های کاربردی حقوقی | ${siteSettings.brandName}`
+  : 'وبلاگ و تازه‌های کاربردی حقوقی';
 ---
 
 <PublicLayout
-  title={`وبلاگ و تازه‌های کاربردی حقوقی | ${SITE_CONFIG.brandName}`}
-  description="یادداشت‌های کوتاه کاربردی، چک‌لیست‌های اجرایی و تازه‌های مقرراتی برای مدیران و صاحبان کسب‌وکار (محتوای نمونه)."
+  title={pageTitle}
+  description={blogPage?.seoDescription || 'یادداشت‌های کوتاه کاربردی، چک‌لیست‌های اجرایی و تازه‌های مقرراتی برای مدیران و صاحبان کسب‌وکار.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <PageHero
     tone="light"
-    kicker="وبلاگ حقوقی"
-    title="تازه‌های مقرراتی و چک‌لیست‌های کاربردی"
-    description="یادداشت‌های کوتاه و خواندنی درباره چالش‌های روزمره قراردادی، مکاتبات تجاری، مجامع شرکت‌ها و پیشگیری از خطاهای رایج."
+    kicker={blogPage?.heroEyebrow || 'وبلاگ حقوقی'}
+    title={blogPage?.title || 'تازه‌های مقرراتی و چک‌لیست‌های کاربردی'}
+    description={blogPage?.heroSummary || 'یادداشت‌های کوتاه و خواندنی درباره چالش‌های روزمره قراردادی، مکاتبات تجاری، مجامع شرکت‌ها و پیشگیری از خطاهای رایج.'}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'وبلاگ' },
@@ -59,8 +70,12 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
           <div class="space-y-4 lg:col-span-5">
             <div class="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
               <span class="font-semibold text-accent">{featuredCategory?.name ?? 'وبلاگ'}</span>
-              <span aria-hidden="true">·</span>
-              <time datetime={featuredPost.publishedIso} class="tabular-nums">{featuredPost.publishedAt}</time>
+              {featuredPost.publishedAt && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <time datetime={featuredPost.publishedIso} class="tabular-nums">{featuredPost.publishedAt}</time>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>{formatReadingTimeFa(featuredPost.readingMinutes)}</span>
             </div>
@@ -69,7 +84,7 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
             </h2>
             <p class="text-sm leading-8 text-ink-secondary sm:text-base">{featuredPost.excerpt}</p>
             <div class="flex items-center justify-between border-t border-border pt-4 text-xs">
-              <span class="text-ink-muted">{featuredAuthor?.fullName}</span>
+              <span class="text-ink-muted">{featuredAuthor?.fullName ?? 'تحریریه حقوقی'}</span>
               <a href={`/blog/${featuredPost.slug}`} class="font-semibold text-primary hover:text-accent">
                 مطالعه یادداشت ←
               </a>
@@ -83,39 +98,56 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
   <!-- Filterable Magazine Grid -->
   <section class="section-band bg-canvas" data-reveal>
     <Container class="space-y-8">
-      <ArchiveFilterBar
-        targetGridId="blog-archive-grid"
-        categories={blogCategories}
-        searchPlaceholder="جستجو در مطالب وبلاگ..."
-        initialVisibleCount={4}
-        totalCount={posts.length}
-      />
+      {posts.length > 0 ? (
+        <>
+          <ArchiveFilterBar
+            targetGridId="blog-archive-grid"
+            categories={blogCategories}
+            searchPlaceholder="جستجو در مطالب وبلاگ..."
+            initialVisibleCount={4}
+            totalCount={posts.length}
+          />
 
-      <div id="blog-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {posts.map((post) => (
-          <BlogCard post={post} variant="magazine" />
-        ))}
-      </div>
+          <div id="blog-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <BlogCard
+                post={post}
+                variant="magazine"
+                category={categoryMap.get(post.categoryId)}
+                author={lawyerMap.get(post.authorId)}
+                tagSlugs={post.tagIds.map((id) => tagMap.get(id)?.slug).filter(Boolean).join(',')}
+              />
+            ))}
+          </div>
 
-      <div
-        data-empty-for="blog-archive-grid"
-        hidden
-        class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
-      >
-        <p class="text-base font-bold text-ink">یادداشتی با معیار انتخاب‌شده یافت نشد</p>
-        <p class="mt-2 text-sm text-ink-secondary">فیلترها را بازنشانی کنید یا کلیدواژه دیگری جستجو نمایید.</p>
-      </div>
+          <div
+            data-empty-for="blog-archive-grid"
+            hidden
+            class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
+          >
+            <p class="text-base font-bold text-ink">یادداشتی با معیار انتخاب‌شده یافت نشد</p>
+            <p class="mt-2 text-sm text-ink-secondary">فیلترها را بازنشانی کنید یا کلیدواژه دیگری جستجو نمایید.</p>
+          </div>
 
-      <div data-load-more-wrap="blog-archive-grid" hidden class="pt-4 text-center">
-        <button
-          type="button"
-          data-load-more-btn
-          data-magnetic
-          class="btn-luxe inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
-        >
-          مشاهده یادداشت‌های بیشتر
-        </button>
-      </div>
+          <div data-load-more-wrap="blog-archive-grid" hidden class="pt-4 text-center">
+            <button
+              type="button"
+              data-load-more-btn
+              data-magnetic
+              class="btn-luxe inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-primary px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-ink-inverse"
+            >
+              مشاهده یادداشت‌های بیشتر
+            </button>
+          </div>
+        </>
+      ) : (
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-base font-bold text-ink">هنوز یادداشتی در وبلاگ منتشر نشده است</p>
+          <p class="mt-2 text-sm text-ink-secondary">
+            یادداشت‌ها و تازه‌های مقرراتی پس از تایید و انتشار در پنل مدیریت، در این بخش قرار می‌گیرند.
+          </p>
+        </div>
+      )}
     </Container>
   </section>
 
@@ -125,7 +157,7 @@ const blogCategories = CATEGORIES.filter((cat) => usedCategoryIds.has(cat.id));
     description="در بخش مقالات حقوقی می‌توانید پژوهش‌های جامع‌تر به همراه فهرست مطالب و بررسی رویه قضایی را مطالعه کنید."
     primaryLabel="مشاهده مقالات حقوقی"
     primaryHref="/articles"
-    secondaryLabel="درخواست مشاوره"
-    secondaryHref="/consultation"
+    secondaryLabel={siteSettings.consultationCta.label || 'درخواست مشاوره'}
+    secondaryHref={siteSettings.consultationCta.href || '/consultation'}
   />
 </PublicLayout>

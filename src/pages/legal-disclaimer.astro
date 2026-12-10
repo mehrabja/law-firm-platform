@@ -2,19 +2,28 @@
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
-import { SITE_CONFIG } from '@/data/site';
+import TiptapJsonRenderer from '@/components/content/TiptapJsonRenderer.astro';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
+import { tiptapDocHasContent } from '@/lib/richText';
+
+const { siteSettings, pages, practiceAreas } = await getPublicSnapshot();
+const page = pages.find((entry) => entry.slug === 'legal-disclaimer');
+const hasBody = Boolean(page?.bodyDoc && tiptapDocHasContent(page.bodyDoc));
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
 ---
 
 <PublicLayout
-  title={`سلب مسئولیت حقوقی (پیش‌نویس نمونه) | ${SITE_CONFIG.brandName}`}
-  description="حدود مسئولیت مطالب آموزشی، مقالات و ویدئوهای منتشرشده در وب‌سایت موسسه حقوقی میزان — نیازمند تایید نهایی پیش از انتشار."
+  title={page?.seoTitle || `سلب مسئولیت حقوقی${titleSuffix}`}
+  description={page?.seoDescription || 'حدود مسئولیت مطالب آموزشی، مقالات و محتوای منتشرشده در وب‌سایت.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <PageHero
     tone="subtle"
     compact
-    kicker="اسناد حقوقی وب‌سایت (پیش‌نویس پیش از انتشار)"
-    title="سلب مسئولیت حقوقی"
-    description="توضیح روشن درباره ماهیت اطلاع‌رسانی عمومی محتوای این وب‌سایت و عدم ایجاد رابطه وکیل و موکل از طریق مطالعه مطالب."
+    kicker={page?.heroEyebrow || 'اسناد حقوقی وب‌سایت'}
+    title={page?.title || 'سلب مسئولیت حقوقی'}
+    description={page?.heroSummary || page?.subtitle || undefined}
     breadcrumbs={[
       { label: 'صفحه اصلی', href: '/' },
       { label: 'سلب مسئولیت حقوقی' },
@@ -24,38 +33,20 @@ import { SITE_CONFIG } from '@/data/site';
   <section class="section-band bg-canvas">
     <Container>
       <div class="mx-auto max-w-3xl space-y-8 text-sm leading-9 text-ink-secondary sm:text-base">
-        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-5 text-xs leading-7 text-ink shadow-[var(--shadow-card)] sm:p-6">
-          <span class="font-bold text-primary">یادآوری پیش از انتشار: </span>
-          این صفحه متن پیش‌نویس نمونه است و پیش از انتشار رسمی سایت باید توسط وکلای موسسه بررسی و تایید نهایی شود.
-        </div>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۱. ماهیت صرفاً آموزشی و اطلاع‌رسانی محتوا</h2>
-          <p>
-            تمامی مقالات، یادداشت‌های وبلاگ، پاسخ‌های بخش پرسش‌های متداول و ویدئوهای آموزشی منتشرشده در این وب‌سایت صرفاً جهت آگاهی‌بخشی عمومی تهیه شده‌اند و به‌هیچ‌وجه مشاوره حقوقی اختصاصی، نظر کارشناسی قابل استناد در دادگاه یا جایگزین مراجعه به وکیل محسوب نمی‌شوند.
-          </p>
-        </section>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۲. عدم ایجاد رابطه وکیل و موکل</h2>
-          <p>
-            بازدید از این وب‌سایت، مطالعه مقالات یا تکمیل فرم درخواست مشاوره به‌تنهایی موجب ایجاد رابطه وکیل و موکل نمی‌شود. رابطه رسمی وکالت یا مشاوره صرفاً پس از بررسی عدم تعارض منافع و امضای قرارداد کتبی میان طرفین شکل می‌گیرد.
-          </p>
-        </section>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۳. عدم تضمین نتیجه و تغییرات قوانین</h2>
-          <p>
-            قوانین، آیین‌نامه‌ها و رویه‌های قضایی در گذر زمان دستخوش تغییر می‌شوند. همچنین نتیجه هر پرونده یا اختلاف حقوقی وابسته به ادله، اسناد و شرایط اختصاصی آن است؛ بنابراین هیچ‌یک از مطالب این وب‌سایت به‌معنای تضمین نتیجه در پرونده‌های مشابه نیست.
-          </p>
-        </section>
-
-        <section class="space-y-3">
-          <h2 class="text-xl font-bold text-ink">۴. وضعیت داده‌های نمونه در نسخه پیش‌نمایش</h2>
-          <p>
-            تمامی نام‌های وکلا، سوابق تحصیلی، شماره‌های تماس و نشانی‌های نمایش‌داده‌شده در نسخه پیش‌نمایش صرفاً نمونه ساختاری (Demo) هستند و فاقد اعتبار رسمی می‌باشند.
-          </p>
-        </section>
+        {hasBody ? (
+          <TiptapJsonRenderer doc={page?.bodyDoc} />
+        ) : siteSettings.disclaimer ? (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface p-6 text-sm leading-8 text-ink-secondary shadow-[var(--shadow-card)] sm:p-8">
+            <p>{siteSettings.disclaimer}</p>
+          </div>
+        ) : (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface p-6 text-sm leading-8 text-ink-secondary shadow-[var(--shadow-card)] sm:p-8">
+            <p class="font-bold text-primary">سند سلب مسئولیت حقوقی هنوز منتشر نشده است</p>
+            <p class="mt-2">
+              متن رسمی این سند پس از تایید و انتشار صفحه با نشانی <span class="font-latin bidi-ltr">legal-disclaimer</span> در بخش مدیریت صفحات یا ثبت در تنظیمات سایت نمایش داده خواهد شد.
+            </p>
+          </div>
+        )}
       </div>
     </Container>
   </section>

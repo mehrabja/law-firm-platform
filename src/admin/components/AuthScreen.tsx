@@ -25,6 +25,7 @@ interface AuthScreenProps {
   readonly errorMessage: string | null;
   readonly infoMessage: string | null;
   readonly configError: string | null;
+  readonly brandName?: string;
   readonly onSwitchMode: (mode: AuthScreenMode) => void;
   readonly onLogin: (input: {
     readonly email: string;
@@ -44,11 +45,13 @@ export function AuthScreen({
   errorMessage,
   infoMessage,
   configError,
+  brandName,
   onSwitchMode,
   onLogin,
   onRequestPasswordReset,
   onCompletePasswordRecovery,
 }: AuthScreenProps) {
+  const displayBrand = brandName?.trim() || 'سامانه مدیریت محتوا';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -111,7 +114,7 @@ export function AuthScreen({
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-primary"
         >
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>بازگشت به وب‌سایت عمومی میزان</span>
+          <span>بازگشت به وب‌سایت عمومی</span>
         </a>
         <span className="text-[11px] font-medium text-ink-soft">
           اتصال رمزنگاری‌شده
@@ -129,7 +132,7 @@ export function AuthScreen({
               </div>
               <div className="min-w-0">
                 <p className="text-[11px] font-medium text-accent-gold">
-                  موسسه حقوقی میزان
+                  {displayBrand}
                 </p>
                 <h1 className="mt-0.5 font-display text-xl font-bold text-ink-inverse">
                   {mode === 'login' && 'ورود به پنل مدیریت'}
@@ -203,7 +206,7 @@ export function AuthScreen({
                       dir="ltr"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="counsel@mizanlaw.ir"
+                      placeholder="name@domain.ir"
                       disabled={busy || Boolean(configError)}
                       aria-invalid={Boolean(fieldErrors.email)}
                       className={`${AUTH_INPUT_CLASS} bidi-ltr ps-10 pe-3.5 text-start`}
@@ -311,7 +314,7 @@ export function AuthScreen({
                       dir="ltr"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="counsel@mizanlaw.ir"
+                      placeholder="name@domain.ir"
                       disabled={busy || Boolean(configError)}
                       className={`${AUTH_INPUT_CLASS} bidi-ltr ps-10 pe-3.5 text-start`}
                     />
@@ -419,7 +422,7 @@ export function AuthScreen({
       </main>
 
       <footer className="mx-auto w-full max-w-[460px] text-center text-[11px] text-ink-soft">
-        موسسه حقوقی میزان — پنل مدیریت تخصصی
+        {displayBrand} — پنل مدیریت تخصصی
       </footer>
     </div>
   );

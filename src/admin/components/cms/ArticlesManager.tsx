@@ -114,8 +114,7 @@ function createEmptyArticleForm(profile: AdminUserProfile): ArticleFormState {
     excerpt: '',
     bodyDoc: EMPTY_TIPTAP_DOC,
     keyTakeawaysText: '',
-    legalDisclaimer:
-      'این مقاله صرفاً جهت اطلاع‌رسانی عمومی حقوقی تدوین شده و جایگزین مشاوره اختصاصی پرونده نیست.',
+    legalDisclaimer: '',
     primaryCategoryId: '',
     authorLawyerId: profile.role === 'lawyer' && profile.lawyerId ? profile.lawyerId : '',
     coverMediaId: null,
@@ -789,7 +788,7 @@ export function ArticlesManager({
 
                 <div>
                   <label htmlFor="art-disclaimer" className={LABEL_CLASS}>
-                    توضیح حقوقی (سلب مسئولیت)
+                    توضیح حقوقی اختصاصی (اختیاری)
                   </label>
                   <textarea
                     id="art-disclaimer"
@@ -799,6 +798,7 @@ export function ArticlesManager({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, legalDisclaimer: e.target.value }))
                     }
+                    placeholder="در صورت خالی بودن، متن سلب مسئولیت از بخش «تنظیمات سایت» نمایش داده می‌شود."
                     className={`mt-1.5 ${INPUT_CLASS}`}
                   />
                 </div>

@@ -1,10 +1,32 @@
 ---
+import type { Category, Lawyer, LegalArticle, Tag } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
 import ArticleCard from '@/components/cards/ArticleCard.astro';
-import { getPublishedArticles } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 
-const articles = getPublishedArticles().slice(0, 3);
+export interface Props {
+  articles?: readonly LegalArticle[];
+  categories?: readonly Category[];
+  lawyers?: readonly Lawyer[];
+  tags?: readonly Tag[];
+}
+
+const snapshot =
+  Astro.props.articles && Astro.props.categories && Astro.props.lawyers && Astro.props.tags
+    ? null
+    : await getPublicSnapshot();
+
+const allArticles = Astro.props.articles ?? snapshot!.articles;
+const categories = Astro.props.categories ?? snapshot!.categories;
+const lawyers = Astro.props.lawyers ?? snapshot!.lawyers;
+const tags = Astro.props.tags ?? snapshot!.tags;
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
+
+const articles = allArticles.slice(0, 3);
 const [featuredArticle, ...secondaryArticles] = articles;
 ---
 
@@ -13,8 +35,8 @@ const [featuredArticle, ...secondaryArticles] = articles;
     <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <SectionHeading
         kicker="مقالات تحلیلی حقوقی"
-        title="پژوهش‌ها و یادداشت‌های تخصصی در حوزه تجارت و قراردادها"
-        description="مطالعه تحلیل‌های ساختاری پیرامون توافق‌نامه‌های سهامداران، شرط داوری، خسارات قراردادی و رویه‌های حقوقی."
+        title="پژوهش‌ها و یادداشت‌های تخصصی"
+        description="مطالعه تحلیل‌های ساختاری پیرامون قراردادها، حقوق شرکت‌ها، داوری و رویه‌های قضایی."
       />
       <a
         href="/articles"
@@ -25,13 +47,40 @@ const [featuredArticle, ...secondaryArticles] = articles;
       </a>
     </div>
 
-    <div class="space-y-8" data-stagger>
-      {featuredArticle && <ArticleCard article={featuredArticle} featured />}
-      <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-        {secondaryArticles.map((article) => (
-          <ArticleCard article={article} />
-        ))}
+    {articles.length === 0 ? (
+      <div class="rounded-[var(--radius-lg)] border border-border bg-surface p-8 text-sm leading-8 text-ink-secondary">
+        در حال حاضر مقاله منتشرشده‌ای در آرشیو عمومی وجود ندارد.
       </div>
-    </div>
+    ) : (
+      <div class="space-y-8" data-stagger>
+        {featuredArticle && (
+          <ArticleCard
+            article={featuredArticle}
+            featured
+            category={categoryMap.get(featuredArticle.categoryId)}
+            author={lawyerMap.get(featuredArticle.authorId)}
+            tagSlugs={featuredArticle.tagIds
+              .map((id) => tagMap.get(id)?.slug)
+              .filter(Boolean)
+              .join(',')}
+          />
+        )}
+        {secondaryArticles.length > 0 && (
+          <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+            {secondaryArticles.map((article) => (
+              <ArticleCard
+                article={article}
+                category={categoryMap.get(article.categoryId)}
+                author={lawyerMap.get(article.authorId)}
+                tagSlugs={article.tagIds
+                  .map((id) => tagMap.get(id)?.slug)
+                  .filter(Boolean)
+                  .join(',')}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    )}
   </Container>
 </section>

@@ -1,67 +1,112 @@
 ---
 import { Image } from 'astro:assets';
+import type { PracticeArea, SitePage } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import SecondaryButton from '@/components/common/SecondaryButton.astro';
-import { PRACTICE_SPOTLIGHT } from '@/data/homepage';
+import MediaFrame from '@/components/media/MediaFrame.astro';
+import monographDesk from '@/assets/images/editorial_law_monograph_desk_1796852548646.jpg';
+
+export interface Props {
+  homePage?: SitePage;
+  practiceAreas?: readonly PracticeArea[];
+}
+
+const { homePage, practiceAreas = [] } = Astro.props;
+const cmsSpotlight = homePage?.sections.find(
+  (section) => section.key === 'practice_spotlight' || section.type === 'practice_spotlight',
+);
+const featuredArea = practiceAreas.find((area) => area.featured) ?? practiceAreas[0];
+
+const kicker = cmsSpotlight?.kicker || 'تمرکز تخصصی';
+const title = cmsSpotlight?.title || featuredArea?.title || '';
+const description = cmsSpotlight?.body || featuredArea?.intro || featuredArea?.summary || '';
+const highlights =
+  cmsSpotlight?.highlights ??
+  (featuredArea ? featuredArea.scopeOfServices.slice(0, 3) : []);
+const primaryCta = cmsSpotlight?.primaryCta ?? (
+  featuredArea
+    ? { label: `بررسی جزئیات ${featuredArea.title}`, href: `/practice-areas/${featuredArea.slug}` }
+    : { label: 'درخواست مشاوره تخصصی', href: '/consultation' }
+);
+const secondaryCta = cmsSpotlight?.secondaryCta ?? {
+  label: 'مشاهده همه حوزه‌های تخصصی',
+  href: '/practice-areas',
+};
 ---
 
-<section class="section-band bg-canvas" data-reveal>
-  <Container>
-    <div
-      data-spotlight-card
-      data-tilt="off"
-      class="spotlight-card grid grid-cols-1 items-stretch overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface lg:grid-cols-12"
-    >
-      <div class="flex flex-col justify-between space-y-6 p-7 sm:p-10 lg:col-span-6 lg:p-14">
-        <div class="space-y-5">
-          <div class="inline-flex items-center gap-3">
-            <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
-            <p class="text-xs font-semibold tracking-wide text-accent">{PRACTICE_SPOTLIGHT.kicker}</p>
-          </div>
-          <h2 class="text-balance text-ink">{PRACTICE_SPOTLIGHT.title}</h2>
-          <p class="text-sm leading-8 text-ink-secondary sm:text-base">
-            {PRACTICE_SPOTLIGHT.description}
-          </p>
-
-          <ul class="space-y-3 border-t border-border pt-6">
-            {PRACTICE_SPOTLIGHT.highlights.map((item) => (
-              <li class="flex items-start gap-3 text-sm leading-7 text-ink">
-                <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"></span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-          <PrimaryButton href={PRACTICE_SPOTLIGHT.primaryCta.href} class="w-full sm:w-auto">
-            {PRACTICE_SPOTLIGHT.primaryCta.label}
-          </PrimaryButton>
-          <SecondaryButton href={PRACTICE_SPOTLIGHT.secondaryCta.href} class="w-full sm:w-auto">
-            {PRACTICE_SPOTLIGHT.secondaryCta.label}
-          </SecondaryButton>
-        </div>
-      </div>
-
+{title && (
+  <section class="section-band bg-canvas" data-reveal>
+    <Container>
       <div
-        data-clip-reveal
-        data-cursor-media
-        class="clip-reveal-frame relative aspect-[4/3] h-full overflow-hidden bg-surface-deep lg:col-span-6 lg:aspect-auto"
+        data-spotlight-card
+        data-tilt="off"
+        class="spotlight-card grid grid-cols-1 items-stretch overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface lg:grid-cols-12"
       >
-        <Image
-          src={PRACTICE_SPOTLIGHT.image}
-          alt={PRACTICE_SPOTLIGHT.imageAlt}
-          widths={[600, 1000]}
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          loading="lazy"
-          class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
-        />
+        <div class="flex flex-col justify-between space-y-6 p-7 sm:p-10 lg:col-span-6 lg:p-14">
+          <div class="space-y-5">
+            <div class="inline-flex items-center gap-3">
+              <span aria-hidden="true" class="h-px w-6 bg-accent"></span>
+              <p class="text-xs font-semibold tracking-wide text-accent">{kicker}</p>
+            </div>
+            <h2 class="text-balance text-ink">{title}</h2>
+            {description && (
+              <p class="text-sm leading-8 text-ink-secondary sm:text-base">
+                {description}
+              </p>
+            )}
+
+            {highlights.length > 0 && (
+              <ul class="space-y-3 border-t border-border pt-6">
+                {highlights.map((item) => (
+                  <li class="flex items-start gap-3 text-sm leading-7 text-ink">
+                    <span aria-hidden="true" class="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-accent"></span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <PrimaryButton href={primaryCta.href} class="w-full sm:w-auto">
+              {primaryCta.label}
+            </PrimaryButton>
+            <SecondaryButton href={secondaryCta.href} class="w-full sm:w-auto">
+              {secondaryCta.label}
+            </SecondaryButton>
+          </div>
+        </div>
+
         <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-obsidian/45 via-transparent to-transparent"
-        ></div>
+          data-clip-reveal
+          data-cursor-media
+          class="clip-reveal-frame relative aspect-[4/3] h-full overflow-hidden bg-surface-deep lg:col-span-6 lg:aspect-auto"
+        >
+          {featuredArea?.cover && !cmsSpotlight?.title ? (
+            <MediaFrame
+              media={featuredArea.cover}
+              widths={[600, 1000]}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              class="h-full w-full"
+              imgClass="transition-transform duration-700 hover:scale-[1.03]"
+            />
+          ) : (
+            <Image
+              src={monographDesk}
+              alt="اسناد و میز پژوهش حقوقی"
+              widths={[600, 1000]}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              loading="lazy"
+              class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
+            />
+          )}
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-obsidian/45 via-transparent to-transparent"
+          ></div>
+        </div>
       </div>
-    </div>
-  </Container>
-</section>
+    </Container>
+  </section>
+)}

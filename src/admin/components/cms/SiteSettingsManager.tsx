@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { Image as ImageIcon, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import type { Json } from '@/types/supabase';
+import {
+  DEFAULT_FOOTER_SECONDARY_LINKS,
+  DEFAULT_HEADER_NAVIGATION,
+} from '@/lib/navigation';
+import { isSafeHref } from '@/lib/richText';
 import { isSessionExpiredError, mapAuthErrorToPersian } from '../../authUtils';
 import { jsonObjectRecord, logAdminActivity } from '../../cmsUtils';
 import { notifyAdminPublishTrigger } from '../../publishClient';
@@ -53,45 +58,35 @@ interface SettingsFormState {
   commentsEnabled: boolean;
 }
 
-const DEFAULT_SETTINGS: SettingsFormState = {
-  id: null,
-  brandNameFa: 'موسسه حقوقی میزان و عدالت',
-  brandNameEn: 'Mizan & Adalat Law Firm',
-  taglineFa: 'مشاوره حقوقی تخصصی، تنظیم قراردادها و وکالت دعاوی تجاری',
-  legalDisclaimerFa:
-    'مطالب منتشرشده در این وب‌سایت صرفاً جنبه اطلاع‌رسانی عمومی حقوقی داشته و جایگزین مشاوره حقوقی اختصاصی پرونده نیست.',
-  primaryPhone: '021-88776655',
-  primaryEmail: 'info@mizanlaw.ir',
-  primaryAddress: 'تهران، خیابان ولیعصر، برج اداری عدالت، طبقه هفتم',
-  officeHours: 'شنبه تا چهارشنبه ۹ تا ۱۷ | پنج‌شنبه‌ها ۹ تا ۱۳',
-  logoMediaId: null,
-  logoUrl: '',
-  defaultSeoTitle: 'موسسه حقوقی میزان و عدالت',
-  defaultSeoDescription: 'خدمات تخصصی مشاوره حقوقی و وکالت دعاوی تجاری، شرکت‌ها و قراردادها',
-  footerSummaryFa: 'ارائه خدمات حقوقی متعهدانه با پایبندی کامل به محرمانگی و استانداردهای حرفه‌ای وکالت.',
-  headerLinks: [
-    { label: 'حوزه‌های تخصصی', href: '/practice-areas' },
-    { label: 'وکلا', href: '/lawyers' },
-    { label: 'مقالات حقوقی', href: '/articles' },
-    { label: 'وبلاگ', href: '/blog' },
-    { label: 'درباره ما', href: '/about' },
-    { label: 'تماس با ما', href: '/contact' },
-  ],
-  footerLinks: [
-    { label: 'درخواست مشاوره', href: '/consultation' },
-    { label: 'سوالات متداول', href: '/faq' },
-    { label: 'حریم خصوصی', href: '/privacy' },
-  ],
-  linkedinUrl: '',
-  instagramUrl: '',
-  telegramUrl: '',
-  aparatUrl: '',
-  prelaunchMode: false,
-  commentsEnabled: true,
-};
+function createEmptySettingsForm(): SettingsFormState {
+  return {
+    id: null,
+    brandNameFa: '',
+    brandNameEn: '',
+    taglineFa: '',
+    legalDisclaimerFa: '',
+    primaryPhone: '',
+    primaryEmail: '',
+    primaryAddress: '',
+    officeHours: '',
+    logoMediaId: null,
+    logoUrl: '',
+    defaultSeoTitle: '',
+    defaultSeoDescription: '',
+    footerSummaryFa: '',
+    headerLinks: [],
+    footerLinks: [],
+    linkedinUrl: '',
+    instagramUrl: '',
+    telegramUrl: '',
+    aparatUrl: '',
+    prelaunchMode: true,
+    commentsEnabled: false,
+  };
+}
 
-function parseLinksArray(value: Json | undefined, fallback: NavLinkItem[]): NavLinkItem[] {
-  if (!Array.isArray(value)) return fallback;
+function parseLinksArray(value: Json | undefined): NavLinkItem[] {
+  if (!Array.isArray(value)) return [];
   const parsed: NavLinkItem[] = [];
   for (const entry of value) {
     if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
@@ -101,7 +96,7 @@ function parseLinksArray(value: Json | undefined, fallback: NavLinkItem[]): NavL
       }
     }
   }
-  return parsed.length > 0 ? parsed : fallback;
+  return parsed;
 }
 
 export function SiteSettingsManager({
@@ -110,7 +105,7 @@ export function SiteSettingsManager({
   onToast,
   onSessionExpired,
 }: SiteSettingsManagerProps) {
-  const [form, setForm] = useState<SettingsFormState>(DEFAULT_SETTINGS);
+  const [form, setForm] = useState<SettingsFormState>(() => createEmptySettingsForm());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,11 +152,9 @@ export function SiteSettingsManager({
           defaultSeoDescription:
             typeof seo.defaultDescription === 'string' ? seo.defaultDescription : '',
           footerSummaryFa:
-            typeof nav.footerSummaryFa === 'string'
-              ? nav.footerSummaryFa
-              : DEFAULT_SETTINGS.footerSummaryFa,
-          headerLinks: parseLinksArray(nav.headerLinks, DEFAULT_SETTINGS.headerLinks),
-          footerLinks: parseLinksArray(nav.footerLinks, DEFAULT_SETTINGS.footerLinks),
+            typeof nav.footerSummaryFa === 'string' ? nav.footerSummaryFa : '',
+          headerLinks: parseLinksArray(nav.headerLinks),
+          footerLinks: parseLinksArray(nav.footerLinks),
           linkedinUrl: typeof social.linkedin === 'string' ? social.linkedin : '',
           instagramUrl: typeof social.instagram === 'string' ? social.instagram : '',
           telegramUrl: typeof social.telegram === 'string' ? social.telegram : '',
@@ -169,6 +162,8 @@ export function SiteSettingsManager({
           prelaunchMode: data.prelaunch_mode,
           commentsEnabled: data.comments_enabled,
         });
+      } else {
+        setForm(createEmptySettingsForm());
       }
     } catch (err) {
       setError(mapAuthErrorToPersian(err));
@@ -191,22 +186,48 @@ export function SiteSettingsManager({
       return;
     }
 
+    const emailTrimmed = form.primaryEmail.trim();
+    if (emailTrimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      setError('نشانی رایانامه رسمی معتبر نیست.');
+      return;
+    }
+
+    const socialUrls = [
+      form.linkedinUrl,
+      form.instagramUrl,
+      form.telegramUrl,
+      form.aparatUrl,
+    ].map((u) => u.trim());
+    for (const url of socialUrls) {
+      if (url && !isSafeHref(url)) {
+        setError('نشانی یکی از شبکه‌های اجتماعی معتبر یا ایمن نیست (از https:// استفاده کنید).');
+        return;
+      }
+    }
+
+    const cleanHeaderLinks = form.headerLinks
+      .filter((l) => l.label.trim() && l.href.trim())
+      .map((l) => ({ label: l.label.trim(), href: l.href.trim() }));
+    const cleanFooterLinks = form.footerLinks
+      .filter((l) => l.label.trim() && l.href.trim())
+      .map((l) => ({ label: l.label.trim(), href: l.href.trim() }));
+
+    for (const link of [...cleanHeaderLinks, ...cleanFooterLinks]) {
+      if (!isSafeHref(link.href)) {
+        setError(`مسیر پیوند «${link.label}» معتبر نیست.`);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
-      const cleanHeaderLinks = form.headerLinks
-        .filter((l) => l.label.trim() && l.href.trim())
-        .map((l) => ({ label: l.label.trim(), href: l.href.trim() }));
-      const cleanFooterLinks = form.footerLinks
-        .filter((l) => l.label.trim() && l.href.trim())
-        .map((l) => ({ label: l.label.trim(), href: l.href.trim() }));
-
       const payload = {
         brand_name_fa: form.brandNameFa.trim(),
         brand_name_en: form.brandNameEn.trim(),
         tagline_fa: form.taglineFa.trim(),
         legal_disclaimer_fa: form.legalDisclaimerFa.trim(),
         primary_phone: form.primaryPhone.trim(),
-        primary_email: form.primaryEmail.trim(),
+        primary_email: emailTrimmed,
         primary_address: form.primaryAddress.trim(),
         office_hours: form.officeHours.trim(),
         social_links: {
@@ -362,6 +383,15 @@ export function SiteSettingsManager({
       {error && (
         <div role="alert" className="rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900">
           {error}
+        </div>
+      )}
+
+      {!error && form.id === null && (
+        <div
+          role="status"
+          className="rounded-[var(--radius-md)] border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-950"
+        >
+          تنظیمات عمومی سایت هنوز در پایگاه داده ثبت نشده است. تا زمان تکمیل و ذخیره این فرم، بخش‌های عمومی بدون نام برند یا اطلاعات تماس جعلی و به‌صورت پیکربندی‌نشده نمایش داده می‌شوند.
         </div>
       )}
 
@@ -530,18 +560,44 @@ export function SiteSettingsManager({
               </div>
 
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className={LABEL_CLASS}>پیوندهای منوی اصلی (Header Navigation)</p>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => addLinkItem('headerLinks')}
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>افزودن پیوند</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {isAdmin && form.headerLinks.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            headerLinks: DEFAULT_HEADER_NAVIGATION.map((l) => ({
+                              label: l.label,
+                              href: l.href,
+                            })),
+                            footerLinks:
+                              prev.footerLinks.length > 0
+                                ? prev.footerLinks
+                                : DEFAULT_FOOTER_SECONDARY_LINKS.map((l) => ({
+                                    label: l.label,
+                                    href: l.href,
+                                  })),
+                          }))
+                        }
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        درج ساختار مسیرهای پیش‌فرض
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => addLinkItem('headerLinks')}
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>افزودن پیوند</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="mt-2 space-y-2">
                   {form.headerLinks.map((link, idx) => (
@@ -617,7 +673,7 @@ export function SiteSettingsManager({
                         onChange={(e) =>
                           updateLinkList('footerLinks', idx, 'href', e.target.value)
                         }
-                        placeholder="/privacy"
+                        placeholder="/privacy-policy"
                         className={`text-left ${INPUT_CLASS}`}
                       />
                       {isAdmin && (

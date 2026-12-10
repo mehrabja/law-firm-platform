@@ -3,13 +3,17 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import PageHero from '@/components/common/PageHero.astro';
 import Container from '@/components/common/Container.astro';
 import ConsultationFormPreview from '@/components/conversion/ConsultationFormPreview.astro';
-import { getPublishedOffices, getSiteSettings } from '@/lib/repositories/publicContent';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { buildBreadcrumbListSchema, buildLegalServiceSchema } from '@/lib/seo/structuredData';
 
-const [siteSettings, offices] = await Promise.all([
-  getSiteSettings(),
-  getPublishedOffices(),
-]);
+const { siteSettings, offices, practiceAreas } = await getPublicSnapshot();
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
+const hasContact = Boolean(
+  siteSettings.contact.phoneDisplay ||
+    siteSettings.contact.email ||
+    siteSettings.contact.hours,
+);
+
 const consultationSchemas = [
   buildLegalServiceSchema(siteSettings, offices),
   buildBreadcrumbListSchema(
@@ -23,8 +27,10 @@ const consultationSchemas = [
 ---
 
 <PublicLayout
-  title={`درخواست مشاوره حقوقی | ${siteSettings.brandName}`}
-  description="ثبت آنلاین درخواست مشاوره تخصصی در حوزه حقوق شرکت‌ها، قراردادهای تجاری، داوری، املاک و مالکیت فکری."
+  title={`درخواست مشاوره حقوقی${titleSuffix}`}
+  description="ثبت آنلاین درخواست مشاوره تخصصی حقوقی."
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
   structuredData={consultationSchemas}
 >
   <PageHero
@@ -69,21 +75,33 @@ const consultationSchemas = [
 
           <div data-spotlight-card class="spotlight-card rounded-[var(--radius-md)] border border-border bg-surface-subtle p-6 sm:p-7">
             <h3 class="text-base font-bold text-primary">راه‌های تماس مستقیم</h3>
-            <div class="mt-4 space-y-3 text-sm text-ink-secondary">
-              <p>
-                <span class="text-ink-muted">تلفن: </span>
-                <a href={siteSettings.contact.phoneHref} class="bidi-ltr font-medium text-ink hover:text-primary">
-                  {siteSettings.contact.phoneDisplay}
-                </a>
+            {hasContact ? (
+              <div class="mt-4 space-y-3 text-sm text-ink-secondary">
+                {siteSettings.contact.phoneDisplay && siteSettings.contact.phoneHref && (
+                  <p>
+                    <span class="text-ink-muted">تلفن: </span>
+                    <a href={siteSettings.contact.phoneHref} class="bidi-ltr font-medium text-ink hover:text-primary">
+                      {siteSettings.contact.phoneDisplay}
+                    </a>
+                  </p>
+                )}
+                {siteSettings.contact.email && (
+                  <p>
+                    <span class="text-ink-muted">ایمیل: </span>
+                    <a href={`mailto:${siteSettings.contact.email}`} class="bidi-ltr font-medium text-ink hover:text-primary">
+                      {siteSettings.contact.email}
+                    </a>
+                  </p>
+                )}
+                {siteSettings.contact.hours && (
+                  <p class="text-xs leading-6 text-ink-muted">{siteSettings.contact.hours}</p>
+                )}
+              </div>
+            ) : (
+              <p class="mt-3 text-xs leading-7 text-ink-muted">
+                اطلاعات تماس مستقیم هنوز در بخش تنظیمات سایت ثبت نشده است.
               </p>
-              <p>
-                <span class="text-ink-muted">ایمیل: </span>
-                <a href={`mailto:${siteSettings.contact.email}`} class="bidi-ltr font-medium text-ink hover:text-primary">
-                  {siteSettings.contact.email}
-                </a>
-              </p>
-              <p class="text-xs leading-6 text-ink-muted">{siteSettings.contact.hours}</p>
-            </div>
+            )}
           </div>
         </aside>
       </div>

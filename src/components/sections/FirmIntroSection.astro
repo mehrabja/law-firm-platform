@@ -1,41 +1,66 @@
 ---
 import { Image } from 'astro:assets';
+import type { SiteConfig, SitePage } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import { FIRM_INTRO } from '@/data/homepage';
+import atriumAdvisoryHall from '@/assets/images/atrium_modern_advisory_hall_1796852548982.jpg';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export interface Props {
+  homePage?: SitePage;
+  siteSettings?: SiteConfig;
+}
+
+const { homePage, siteSettings } = Astro.props;
+const firmIntro = homePage?.sections.find(
+  (section) => section.key === 'firm_intro' || section.type === 'firm_intro',
+);
+const paragraphs = (firmIntro?.body ?? '')
+  .split('\n')
+  .map((line) => line.trim())
+  .filter(Boolean);
+const highlights = firmIntro?.highlights ?? [];
+const sectionKicker = siteSettings?.brandName ? `درباره ${siteSettings.brandName}` : 'معرفی مجموعه';
 ---
 
 <section class="section-band bg-arch-grid relative border-b border-border bg-surface-subtle" data-reveal>
   <Container>
     <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
       <div class="space-y-7 lg:col-span-6">
-        <SectionHeading kicker={FIRM_INTRO.kicker} title={FIRM_INTRO.title} />
+        <SectionHeading
+          kicker={sectionKicker}
+          title={firmIntro?.title || 'معرفی ساختار و رویکرد حرفه‌ای'}
+        />
 
-        <div class="space-y-4 text-base leading-8 text-ink-secondary">
-          {FIRM_INTRO.paragraphs.map((paragraph) => (
-            <p>{paragraph}</p>
-          ))}
-        </div>
-
-        <div class="border-t border-border pt-7">
-          <p class="mb-5 text-xs font-semibold tracking-wide text-primary">
-            رویکرد حرفه‌ای در پذیرش و راهبری پرونده‌ها
-          </p>
-          <div class="divide-y divide-border/80 border-y border-border/80" data-stagger>
-            {FIRM_INTRO.principles.map((item) => (
-              <div class="group flex items-start gap-4 py-4 transition-colors hover:bg-surface/60 px-2">
-                <span class="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-xs font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-ink-inverse">
-                  {formatEditorialIndexFa(item.index)}
-                </span>
-                <div class="space-y-1">
-                  <h3 class="text-base font-bold text-ink group-hover:text-primary">{item.title}</h3>
-                  <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
-                </div>
-              </div>
+        {paragraphs.length > 0 ? (
+          <div class="space-y-4 text-base leading-8 text-ink-secondary">
+            {paragraphs.map((paragraph) => (
+              <p>{paragraph}</p>
             ))}
           </div>
-        </div>
+        ) : (
+          <p class="text-sm leading-8 text-ink-muted">
+            معرفی تفصیلی موسسه هنوز در بخش «معرفی موسسه» صفحه نخست ثبت نشده است.
+          </p>
+        )}
+
+        {highlights.length > 0 && (
+          <div class="border-t border-border pt-7">
+            <p class="mb-5 text-xs font-semibold tracking-wide text-primary">
+              رویکرد حرفه‌ای در پذیرش و راهبری پرونده‌ها
+            </p>
+            <div class="divide-y divide-border/80 border-y border-border/80" data-stagger>
+              {highlights.map((item, index) => (
+                <div class="group flex items-start gap-4 px-2 py-4 transition-colors hover:bg-surface/60">
+                  <span class="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-xs font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-ink-inverse">
+                    {formatEditorialIndexFa(index + 1)}
+                  </span>
+                  <p class="text-sm leading-7 text-ink-secondary">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div class="lg:col-span-6">
@@ -48,8 +73,8 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
           >
             <div class="clip-reveal-frame aspect-[4/3] overflow-hidden rounded-[var(--radius-md)]" data-clip-reveal>
               <Image
-                src={FIRM_INTRO.image}
-                alt={FIRM_INTRO.imageAlt}
+                src={atriumAdvisoryHall}
+                alt="تالار جلسات و فضای مشاوره حقوقی"
                 widths={[540, 960]}
                 sizes="(max-width: 1024px) 100vw, 48vw"
                 loading="lazy"
@@ -58,7 +83,7 @@ import { formatEditorialIndexFa } from '@/lib/formatters';
             </div>
           </div>
           <figcaption class="flex items-center justify-between px-1 text-xs text-ink-muted">
-            <span>تالار جلسات مشاوره و بررسی اسناد کلان (تصویر نمونه)</span>
+            <span>فضای جلسات مشاوره و بررسی اسناد حقوقی</span>
             <span class="font-latin bidi-ltr tracking-wider text-accent">Advisory Chambers</span>
           </figcaption>
         </figure>

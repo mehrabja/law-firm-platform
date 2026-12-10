@@ -12,14 +12,41 @@ import BlogAndVideosSection from '@/components/sections/BlogAndVideosSection.ast
 import PracticeFeatureSpotlight from '@/components/sections/PracticeFeatureSpotlight.astro';
 import FaqPreviewSection from '@/components/sections/FaqPreviewSection.astro';
 import CTASection from '@/components/common/CTASection.astro';
-import { CONSULTATION_CTA } from '@/data/homepage';
-import { getPublishedOffices, getSiteSettings } from '@/lib/repositories/publicContent';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 import { buildLegalServiceSchema, buildWebSiteSchema } from '@/lib/seo/structuredData';
 
-const [siteSettings, offices] = await Promise.all([
-  getSiteSettings(),
-  getPublishedOffices(),
-]);
+const snapshot = await getPublicSnapshot();
+const {
+  siteSettings,
+  pages,
+  practiceAreas,
+  lawyers,
+  articles,
+  blogPosts,
+  videos,
+  faqs,
+  offices,
+  testimonials,
+  caseStudies,
+  categories,
+  tags,
+} = snapshot;
+
+const homePage = pages.find((page) => page.slug === 'home');
+
+const pageTitle =
+  homePage?.seoTitle ||
+  siteSettings.defaultSeoTitle ||
+  (siteSettings.brandName
+    ? `${siteSettings.brandName} | مشاوره حقوقی و وکالت تخصصی`
+    : 'مشاوره حقوقی و وکالت تخصصی');
+
+const pageDescription =
+  homePage?.seoDescription ||
+  siteSettings.defaultSeoDescription ||
+  siteSettings.tagline ||
+  'ارائه مشاوره حقوقی، تنظیم قراردادها و خدمات تخصصی وکالت.';
+
 const homeSchemas = [
   buildWebSiteSchema(siteSettings),
   buildLegalServiceSchema(siteSettings, offices),
@@ -27,51 +54,71 @@ const homeSchemas = [
 ---
 
 <PublicLayout
-  title={`${siteSettings.brandName} | مشاوره حقوقی، تنظیم قراردادها و وکالت تخصصی`}
-  description={siteSettings.tagline}
+  title={pageTitle}
+  description={pageDescription}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
   structuredData={homeSchemas}
 >
   <!-- 1-2. Art-Directed Hero + Firm Statement Band -->
-  <HeroSection />
+  <HeroSection
+    siteSettings={siteSettings}
+    homePage={homePage}
+    practiceAreas={practiceAreas}
+  />
 
   <!-- 3. Featured Practice Areas Overview -->
-  <PracticeAreasSection />
+  <PracticeAreasSection practiceAreas={practiceAreas} />
 
   <!-- 4-5. About the Firm + Professional Approach -->
-  <FirmIntroSection />
+  <FirmIntroSection homePage={homePage} siteSettings={siteSettings} />
 
   <!-- 6. Why Choose This Firm -->
-  <TrustPrinciplesSection />
+  <TrustPrinciplesSection homePage={homePage} siteSettings={siteSettings} />
 
   <!-- 7. Lawyer / Team Introduction -->
-  <LawyersPreviewSection />
+  <LawyersPreviewSection lawyers={lawyers} />
 
-  <!-- 8. Honest Credentials Placeholder Band (Zero Fabricated Claims) -->
-  <CredentialsPlaceholderBand />
+  <!-- 8. Verified Credentials / Testimonials Band -->
+  <CredentialsPlaceholderBand
+    testimonials={testimonials}
+    caseStudies={caseStudies}
+  />
 
   <!-- 9. Multi-Step Legal Service Process Timeline -->
-  <ProcessTimeline />
+  <ProcessTimeline homePage={homePage} />
 
   <!-- 10. Featured Legal Articles -->
-  <ArticlesPreviewSection />
+  <ArticlesPreviewSection
+    articles={articles}
+    categories={categories}
+    lawyers={lawyers}
+    tags={tags}
+  />
 
   <!-- 11-12. Latest Blog Posts + Educational Video Preview -->
-  <BlogAndVideosSection />
+  <BlogAndVideosSection
+    blogPosts={blogPosts}
+    videos={videos}
+    categories={categories}
+    lawyers={lawyers}
+    tags={tags}
+  />
 
   <!-- 13. Practice-Area Deep Feature Spotlight -->
-  <PracticeFeatureSpotlight />
+  <PracticeFeatureSpotlight homePage={homePage} practiceAreas={practiceAreas} />
 
   <!-- 14. FAQ Preview -->
-  <FaqPreviewSection />
+  <FaqPreviewSection faqGroups={faqs} />
 
   <!-- 15. Consultation CTA (Footer = 16 in PublicLayout) -->
   <CTASection
-    kicker={CONSULTATION_CTA.kicker}
-    title={CONSULTATION_CTA.title}
-    description={CONSULTATION_CTA.description}
-    primaryLabel={CONSULTATION_CTA.primaryLabel}
-    primaryHref={CONSULTATION_CTA.primaryHref}
-    secondaryLabel={CONSULTATION_CTA.secondaryLabel}
-    secondaryHref={CONSULTATION_CTA.secondaryHref}
+    kicker="گام نخست برای تصمیم‌گیری مطمئن"
+    title="پیش از امضای قرارداد یا اقدام حقوقی، با دیدی شفاف مشورت کنید"
+    description="برای هماهنگی جلسه مشاوره تخصصی، درخواست اولیه خود را ثبت کرده یا از طریق راه‌های ارتباطی رسمی با دفتر در تماس باشید."
+    primaryLabel={siteSettings.consultationCta.label}
+    primaryHref={siteSettings.consultationCta.href}
+    secondaryLabel="راه‌های ارتباطی"
+    secondaryHref="/contact"
   />
 </PublicLayout>

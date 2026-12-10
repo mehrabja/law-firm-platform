@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from '@/types/supabase';
 import type {
   BlogPost,
+  CaseStudy,
   Category,
   EducationalVideo,
   FaqGroup,
@@ -10,19 +11,12 @@ import type {
   MediaAsset,
   OfficeLocation,
   PracticeArea,
+  PublicComment,
+  SiteConfig,
+  SitePage,
   Tag,
+  Testimonial,
 } from '@/types/content';
-import type { SiteConfig } from '@/data/site';
-import { SITE_CONFIG } from '@/data/site';
-import { CATEGORIES, TAGS } from '@/data/taxonomies';
-import { PRACTICE_AREAS } from '@/data/practiceAreas';
-import { LAWYERS } from '@/data/lawyers';
-import { LEGAL_ARTICLES } from '@/data/articles';
-import { BLOG_POSTS } from '@/data/blogPosts';
-import { EDUCATIONAL_VIDEOS } from '@/data/videos';
-import { OFFICES } from '@/data/offices';
-import { FAQ_GROUPS } from '@/data/faqs';
-import { getPublishedItems } from '@/lib/contentUtils';
 import {
   extractPlainTextFromTiptap,
   isSafeImageSrc,
@@ -41,16 +35,22 @@ import {
   shouldAllowDemoFallback,
   shouldFallbackOnMissingSchema,
 } from './publicContentUtils';
+import {
+  createUnconfiguredSiteSettings,
+  mapPublicPageRow,
+  mergeSiteSettingsRow,
+} from './siteSettingsMapper';
 
 export { buildPublicMediaUrl, filterPublicProductionRows, shouldAllowDemoFallback };
 
 /**
- * Complete snapshot of published public website data loaded at Astro SSG build time.
- * Every entity is guaranteed to be published & public-safe (RLS + public_* views).
+ * Complete snapshot of published public website data loaded at Astro SSG/SSR time.
+ * Every entity is guaranteed to come from Supabase `public_*` views or an honest empty state.
  */
 export interface PublicContentSnapshot {
   readonly source: 'supabase' | 'demo_fallback';
   readonly siteSettings: SiteConfig;
+  readonly pages: readonly SitePage[];
   readonly categories: readonly Category[];
   readonly tags: readonly Tag[];
   readonly practiceAreas: readonly PracticeArea[];
@@ -60,6 +60,9 @@ export interface PublicContentSnapshot {
   readonly videos: readonly EducationalVideo[];
   readonly faqs: readonly FaqGroup[];
   readonly offices: readonly OfficeLocation[];
+  readonly testimonials: readonly Testimonial[];
+  readonly caseStudies: readonly CaseStudy[];
+  readonly comments: readonly PublicComment[];
 }
 
 function pickNonEmptyEnv(primary: string | undefined, fallback: string | undefined): string | undefined {
@@ -106,8 +109,6 @@ function readRuntimeEnv(): EnvRecord {
   };
 }
 
-
-
 function formatPersianDate(iso: string | null | undefined): string {
   if (!iso) return 'منتشرشده';
   const parsed = new Date(iso);
@@ -127,15 +128,6 @@ function toStringList(value: Json | null | undefined): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
 }
-
-function toJsonRecord(value: Json | null | undefined): Record<string, Json> {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    return value as Record<string, Json>;
-  }
-  return {};
-}
-
-
 
 function makeCoverAsset(
   mediaId: string | null | undefined,
@@ -277,19 +269,28 @@ function parseBioParagraphsAndDoc(raw: Json): {
   return { paragraphs: [] };
 }
 
-function buildDemoFallbackSnapshot(): PublicContentSnapshot {
+/**
+ * Honest unconfigured snapshot returned only when Supabase credentials are absent
+ * (non-strict local dev) or schema views have not yet been migrated.
+ * Contains ZERO fabricated business info, contacts, lawyers, or articles.
+ */
+function buildEmptyUnconfiguredSnapshot(): PublicContentSnapshot {
   return {
     source: 'demo_fallback',
-    siteSettings: SITE_CONFIG,
-    categories: CATEGORIES,
-    tags: TAGS,
-    practiceAreas: getPublishedItems(PRACTICE_AREAS),
-    lawyers: getPublishedItems(LAWYERS),
-    articles: getPublishedItems(LEGAL_ARTICLES),
-    blogPosts: getPublishedItems(BLOG_POSTS),
-    videos: getPublishedItems(EDUCATIONAL_VIDEOS),
-    faqs: FAQ_GROUPS,
-    offices: getPublishedItems(OFFICES),
+    siteSettings: createUnconfiguredSiteSettings(),
+    pages: [],
+    categories: [],
+    tags: [],
+    practiceAreas: [],
+    lawyers: [],
+    articles: [],
+    blogPosts: [],
+    videos: [],
+    faqs: [],
+    offices: [],
+    testimonials: [],
+    caseStudies: [],
+    comments: [],
   };
 }
 
@@ -308,46 +309,6 @@ function createBuildTimePublicClient(env: EnvRecord): {
   return { client, url };
 }
 
-function mergeSiteSettings(
-  row: Database['public']['Views']['public_site_settings']['Row'] | null,
-): SiteConfig {
-  if (!row) return SITE_CONFIG;
-  const socialObj = toJsonRecord(row.social_links);
-  const socialLinks: { label: string; href: string }[] = [];
-  if (typeof socialObj.linkedin === 'string' && socialObj.linkedin.trim()) {
-    socialLinks.push({ label: 'لینکدین', href: socialObj.linkedin.trim() });
-  }
-  if (typeof socialObj.instagram === 'string' && socialObj.instagram.trim()) {
-    socialLinks.push({ label: 'اینستاگرام', href: socialObj.instagram.trim() });
-  }
-  if (typeof socialObj.telegram === 'string' && socialObj.telegram.trim()) {
-    socialLinks.push({ label: 'تلگرام', href: socialObj.telegram.trim() });
-  }
-  if (typeof socialObj.aparat === 'string' && socialObj.aparat.trim()) {
-    socialLinks.push({ label: 'آپارات', href: socialObj.aparat.trim() });
-  }
-
-  const cleanPhoneHref = row.primary_phone
-    ? `tel:${row.primary_phone.replace(/[^\d+]/g, '')}`
-    : SITE_CONFIG.contact.phoneHref;
-
-  return {
-    ...SITE_CONFIG,
-    brandName: row.brand_name_fa || SITE_CONFIG.brandName,
-    brandEnglish: row.brand_name_en || SITE_CONFIG.brandEnglish,
-    tagline: row.tagline_fa || SITE_CONFIG.tagline,
-    disclaimer: row.legal_disclaimer_fa || SITE_CONFIG.disclaimer,
-    contact: {
-      phoneDisplay: row.primary_phone || SITE_CONFIG.contact.phoneDisplay,
-      phoneHref: cleanPhoneHref,
-      email: row.primary_email || SITE_CONFIG.contact.email,
-      address: row.primary_address || SITE_CONFIG.contact.address,
-      hours: row.office_hours || SITE_CONFIG.contact.hours,
-    },
-    socialLinks: socialLinks.length > 0 ? socialLinks : SITE_CONFIG.socialLinks,
-  };
-}
-
 /**
  * Fetches the full published public website snapshot from Supabase using ONLY
  * `PUBLIC_SUPABASE_PUBLISHABLE_KEY` + RLS-hardened `public_*` views.
@@ -357,6 +318,7 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
 
   const [
     settingsRes,
+    pagesRes,
     categoriesRes,
     tagsRes,
     practiceAreasRes,
@@ -366,6 +328,9 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     videosRes,
     faqsRes,
     officesRes,
+    testimonialsRes,
+    caseStudiesRes,
+    commentsRes,
     mediaRes,
     articleTagsRes,
     blogTagsRes,
@@ -375,6 +340,7 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     videoArticlesRes,
   ] = await Promise.all([
     client.from('public_site_settings').select('*').limit(1).maybeSingle(),
+    client.from('public_pages').select('*').order('slug', { ascending: true }),
     client.from('categories').select('*').order('sort_order', { ascending: true }),
     client.from('tags').select('*').order('name', { ascending: true }),
     client.from('public_practice_areas').select('*').order('display_order', { ascending: true }),
@@ -384,6 +350,9 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     client.from('public_educational_videos').select('*').order('published_at', { ascending: false }),
     client.from('public_faqs').select('*').order('sort_order', { ascending: true }),
     client.from('public_offices').select('*').order('sort_order', { ascending: true }),
+    client.from('public_testimonials').select('*').order('created_at', { ascending: false }),
+    client.from('public_case_studies').select('*').order('published_at', { ascending: false }),
+    client.from('public_comments').select('*').order('created_at', { ascending: false }),
     client
       .from('media_metadata')
       .select('id, storage_path, alt_text')
@@ -422,6 +391,8 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
       alt: m.alt_text,
     });
   }
+
+  const siteSettings = mergeSiteSettingsRow(settingsRes.data ?? null, mediaMap);
 
   // Relation maps
   const tagIdsByArticle = new Map<string, string[]>();
@@ -481,6 +452,10 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     articleIdsByVideo.set(r.video_id, arr);
   }
 
+  const pages: SitePage[] = filterPublicProductionRows(pagesRes.data ?? [], env).map((row) =>
+    mapPublicPageRow(row, formatPersianDate),
+  );
+
   const categories: Category[] = filterPublicProductionRows(categoriesRes.data ?? [], env).map(
     (c) => ({
       id: c.id,
@@ -502,7 +477,10 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     string,
     { readonly id: string; readonly question: string; readonly answer: string }[]
   >();
-  const faqGroupMap = new Map<string, FaqGroup & { items: { id: string; question: string; answer: string }[] }>();
+  const faqGroupMap = new Map<
+    string,
+    FaqGroup & { items: { id: string; question: string; answer: string }[] }
+  >();
 
   for (const faq of rawFaqs) {
     if (faq.practice_area_id) {
@@ -610,9 +588,7 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
       body: [],
       bodyDoc: normalizeTiptapDoc(art.body_json),
       keyTakeaways: toStringList(art.key_takeaways),
-      legalDisclaimer:
-        art.legal_disclaimer ||
-        'این مقاله صرفاً جهت اطلاع‌رسانی عمومی حقوقی تدوین شده و جایگزین مشاوره اختصاصی پرونده نیست.',
+      legalDisclaimer: (art.legal_disclaimer || siteSettings.disclaimer || '').trim(),
       featured: art.featured,
     }),
   );
@@ -665,7 +641,7 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
             ? 'فایل ویدئو دریافت شده و در حال رمزگذاری روی سرورهای Mux است؛ به‌زودی آماده پخش خواهد شد.'
             : muxStatus === 'errored'
               ? 'پردازش فایل ویدئویی با خطا مواجه شده است و توسط تیم فنی در حال پیگیری است.'
-              : 'این نشست در حالت پیش‌نمایش است و هنوز فایل استریم Mux به آن متصل نشده است.';
+              : 'فایل ویدئویی این نشست هنوز پردازش و متصل نشده است.';
 
       const customCover = makeCoverAsset(vid.cover_media_id, mediaMap, vid.title, 'chambers-grid');
       const resolvedCover: MediaAsset =
@@ -726,7 +702,7 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
       address: off.address,
       postalNote: off.postal_note,
       phoneDisplay: off.phone_display,
-      phoneHref: off.phone_href || `tel:${off.phone_display.replace(/[^\d+]/g, '')}`,
+      phoneHref: off.phone_href || (off.phone_display ? `tel:${off.phone_display.replace(/[^\d+]/g, '')}` : ''),
       email: off.email,
       hours: off.hours,
       appointmentNote: off.appointment_note,
@@ -735,9 +711,59 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     }),
   );
 
+  const testimonials: Testimonial[] = filterPublicProductionRows(
+    testimonialsRes.data ?? [],
+    env,
+  ).map((t) => ({
+    id: t.id,
+    slug: t.id,
+    status: 'published',
+    publishedAt: formatPersianDate(t.created_at),
+    publishedIso: t.created_at,
+    seoTitle: t.client_label,
+    seoDescription: t.quote,
+    isDemo: t.is_demo,
+    clientLabel: t.client_label,
+    clientRole: t.client_role,
+    quote: t.quote,
+    practiceAreaId: t.practice_area_id ?? undefined,
+    verifiedByFirm: true,
+  }));
+
+  const caseStudies: CaseStudy[] = filterPublicProductionRows(
+    caseStudiesRes.data ?? [],
+    env,
+  ).map((cs) => ({
+    id: cs.id,
+    slug: cs.slug,
+    status: 'published',
+    publishedAt: formatPersianDate(cs.published_at ?? cs.updated_at),
+    publishedIso: cs.published_at ?? cs.updated_at,
+    updatedAt: cs.updated_at,
+    seoTitle: cs.seo_title || cs.title,
+    seoDescription: cs.seo_description || cs.summary,
+    isDemo: cs.is_demo,
+    title: cs.title,
+    practiceAreaId: cs.practice_area_id ?? '',
+    summary: cs.summary,
+    anonymizedOutcome: cs.anonymized_outcome,
+    verifiedByFirm: true,
+  }));
+
+  const comments: PublicComment[] = (commentsRes.data ?? []).map((c) => ({
+    id: c.id,
+    targetType: c.target_type,
+    targetId: c.target_id,
+    authorName: c.author_name,
+    body: c.body,
+    createdAt: formatPersianDate(c.created_at),
+    createdIso: c.created_at,
+  }));
+
   return {
     source: 'supabase',
-    siteSettings: mergeSiteSettings(settingsRes.data),
+    siteSettings,
+    pages,
     categories,
     tags,
     practiceAreas,
@@ -747,6 +773,9 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     videos,
     faqs: Array.from(faqGroupMap.values()),
     offices,
+    testimonials,
+    caseStudies,
+    comments,
   };
 }
 
@@ -772,12 +801,11 @@ async function fetchSnapshotWithNonStrictSchemaFallback(
       if (!schemaMissingWarned) {
         schemaMissingWarned = true;
         console.warn(
-          '[publicContent] Supabase database schema is not initialized yet (missing public_* views/tables). Apply supabase/migrations/*.sql in your Supabase SQL Editor. Using local editorial snapshot until migrations are applied.',
+          '[publicContent] Supabase database schema is not initialized yet (missing public_* views/tables). Apply supabase/migrations/*.sql in your Supabase SQL Editor.',
         );
       }
-      // Allow re-checking Supabase after a short window in dev so newly applied migrations take effect without restart.
       cachedFallbackExpiresAt = Date.now() + 5000;
-      return buildDemoFallbackSnapshot();
+      return buildEmptyUnconfiguredSnapshot();
     }
     cachedSnapshotPromise = null;
     throw err;
@@ -795,7 +823,7 @@ export async function loadPublicContentSnapshot(
       return fetchSnapshotWithNonStrictSchemaFallback(envOverride);
     }
     if (shouldAllowDemoFallback(envOverride)) {
-      return buildDemoFallbackSnapshot();
+      return buildEmptyUnconfiguredSnapshot();
     }
     throw new Error(
       'STRICT_SUPABASE_BUILD is enabled, but PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY are missing.',
@@ -812,7 +840,7 @@ export async function loadPublicContentSnapshot(
     if (isPublicSupabaseConfigured(env)) {
       cachedSnapshotPromise = fetchSnapshotWithNonStrictSchemaFallback(env);
     } else if (shouldAllowDemoFallback(env)) {
-      cachedSnapshotPromise = Promise.resolve(buildDemoFallbackSnapshot());
+      cachedSnapshotPromise = Promise.resolve(buildEmptyUnconfiguredSnapshot());
     } else {
       return Promise.reject(
         new Error(
@@ -826,6 +854,18 @@ export async function loadPublicContentSnapshot(
 }
 
 /* =========================== PUBLIC REPOSITORY API =========================== */
+
+export async function getPublicSnapshot(): Promise<PublicContentSnapshot> {
+  return loadPublicContentSnapshot();
+}
+
+export async function getPublishedPages(): Promise<readonly SitePage[]> {
+  return (await loadPublicContentSnapshot()).pages;
+}
+
+export async function getPublishedPageBySlug(slug: string): Promise<SitePage | undefined> {
+  return (await getPublishedPages()).find((p) => p.slug === slug);
+}
 
 export async function getPublishedArticles(): Promise<readonly LegalArticle[]> {
   return (await loadPublicContentSnapshot()).articles;
@@ -885,6 +925,23 @@ export async function getTags(): Promise<readonly Tag[]> {
 
 export async function getPublishedOffices(): Promise<readonly OfficeLocation[]> {
   return (await loadPublicContentSnapshot()).offices;
+}
+
+export async function getPublishedTestimonials(): Promise<readonly Testimonial[]> {
+  return (await loadPublicContentSnapshot()).testimonials;
+}
+
+export async function getPublishedCaseStudies(): Promise<readonly CaseStudy[]> {
+  return (await loadPublicContentSnapshot()).caseStudies;
+}
+
+export async function getApprovedComments(
+  targetType: PublicComment['targetType'],
+  targetId: string,
+): Promise<readonly PublicComment[]> {
+  return (await loadPublicContentSnapshot()).comments.filter(
+    (c) => c.targetType === targetType && c.targetId === targetId,
+  );
 }
 
 export async function getCategoriesByScope(
@@ -969,4 +1026,3 @@ export async function getRelatedVideos(
   const fallback = others.filter((v) => v.categoryId !== video.categoryId);
   return [...sameCategory, ...fallback].slice(0, limit);
 }
-

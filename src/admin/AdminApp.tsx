@@ -87,7 +87,12 @@ function resolveEnvFailureMessage(): string | null {
   }
 }
 
-export function AdminApp() {
+interface AdminAppProps {
+  readonly brandName?: string;
+}
+
+export function AdminApp({ brandName: initialBrandName = '' }: AdminAppProps) {
+  const [brandName, setBrandName] = useState(initialBrandName);
   const [rememberSession, setRememberSession] = useState(true);
   const [boot, setBoot] = useState<BootPhase>({ kind: 'loading' });
   const [authBusy, setAuthBusy] = useState(false);
@@ -276,6 +281,19 @@ export function AdminApp() {
           setBoot({ kind: 'unauthenticated', mode: 'login' });
         }
         return;
+      }
+
+      if (!initialBrandName) {
+        void client
+          .from('public_site_settings')
+          .select('brand_name_fa')
+          .limit(1)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (active && data?.brand_name_fa) {
+              setBrandName(data.brand_name_fa);
+            }
+          });
       }
 
       if (isRecoveryHash) {
@@ -515,6 +533,7 @@ export function AdminApp() {
         errorMessage={authError}
         infoMessage={authInfo}
         configError={configError}
+        brandName={brandName}
         onSwitchMode={(mode) => {
           setAuthError(null);
           setAuthInfo(null);
@@ -552,6 +571,7 @@ export function AdminApp() {
         activeSection={activeSection}
         mobileOpen={mobileMenuOpen}
         collapsed={sidebarCollapsed}
+        brandName={brandName}
         overview={overview}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onToggleCollapse={handleToggleSidebarCollapse}

@@ -3,12 +3,20 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
 import Container from '@/components/common/Container.astro';
 import PrimaryButton from '@/components/common/PrimaryButton.astro';
 import SecondaryButton from '@/components/common/SecondaryButton.astro';
-import { SITE_CONFIG } from '@/data/site';
+import { getPublishedPracticeAreas, getSiteSettings } from '@/lib/repositories/publicContent';
+
+const [siteSettings, practiceAreas] = await Promise.all([
+  getSiteSettings(),
+  getPublishedPracticeAreas(),
+]);
+const titleSuffix = siteSettings.brandName ? ` | ${siteSettings.brandName}` : '';
 ---
 
 <PublicLayout
-  title={`صفحه مورد نظر یافت نشد (۴۰۴) | ${SITE_CONFIG.brandName}`}
-  description="نشانی درخواستی در وب‌سایت موسسه حقوقی میزان یافت نشد."
+  title={`صفحه مورد نظر یافت نشد (۴۰۴)${titleSuffix}`}
+  description="نشانی درخواستی در این وب‌سایت یافت نشد."
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
   noIndex={true}
 >
   <section class="section-band bg-arch-grid bg-canvas">

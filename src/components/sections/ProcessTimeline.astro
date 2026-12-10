@@ -1,66 +1,95 @@
 ---
+import type { SitePage } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
-import { LEGAL_PROCESS_STEPS } from '@/data/homepage';
 import { formatEditorialIndexFa } from '@/lib/formatters';
+
+export interface Props {
+  homePage?: SitePage;
+}
+
+const { homePage } = Astro.props;
+const processSec = homePage?.sections.find(
+  (section) => section.key === 'process_steps' || section.type === 'process_steps',
+);
+const steps = (processSec?.items ?? [])
+  .map((entry, idx) => ({
+    index: idx + 1,
+    stepLabel:
+      typeof entry.stepLabel === 'string' && entry.stepLabel.trim()
+        ? entry.stepLabel.trim()
+        : `مرحله ${formatEditorialIndexFa(idx + 1)}`,
+    title: typeof entry.title === 'string' ? entry.title.trim() : '',
+    description:
+      typeof entry.detail === 'string'
+        ? entry.detail.trim()
+        : typeof entry.description === 'string'
+          ? entry.description.trim()
+          : '',
+  }))
+  .filter((entry) => entry.title.length > 0);
 ---
 
-<section class="section-band relative overflow-hidden border-y border-border bg-surface-subtle" data-reveal>
-  <Container>
-    <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-      <SectionHeading
-        kicker="روند همکاری حقوقی"
-        title="چهار گام ساختاریافته از مشاوره نخست تا اجرای دقیق"
-        description="برای جلوگیری از سردرگمی در مسائل حساس، فرآیند ارزیابی و پیگیری هر پرونده یا قرارداد بر اساس چهار مرحله شفاف و قابل رصد پیش می‌رود."
-      />
-      <a
-        href="/consultation"
-        class="group inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
-      >
-        <span>آغاز گام نخست</span>
-        <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
-      </a>
-    </div>
-
-    <div class="relative" data-process-interactive>
-      <!-- ScrollTrigger-Scrubbed Golden Progress Connector (Desktop) -->
-      <div
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-x-12 top-11 hidden h-px bg-border lg:block"
-      >
-        <div
-          data-timeline-track
-          class="h-full w-full origin-right bg-gradient-to-l from-accent-gold via-accent to-primary"
-        ></div>
+{steps.length > 0 && (
+  <section class="section-band relative overflow-hidden border-y border-border bg-surface-subtle" data-reveal>
+    <Container>
+      <div class="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <SectionHeading
+          kicker="روند همکاری حقوقی"
+          title={processSec?.title || 'مراحل بررسی و پیگیری پرونده و مشاوره'}
+          description="فرآیند ارزیابی و راهبری موضوعات حقوقی در گام‌های شفاف و مستند."
+        />
+        <a
+          href="/consultation"
+          class="group inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-accent whitespace-nowrap"
+        >
+          <span>آغاز گام نخست</span>
+          <span aria-hidden="true" class="transition-transform group-hover:-translate-x-1">←</span>
+        </a>
       </div>
 
-      <ol class="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" data-stagger>
-        {LEGAL_PROCESS_STEPS.map((item, idx) => (
-          <li
-            data-spotlight-card
-            data-process-step={String(idx)}
-            data-active={idx === 0 ? 'true' : 'false'}
-            tabindex="0"
-            class="spotlight-card group flex cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-colors hover:border-accent/65 data-[active=true]:border-primary/70 sm:p-7"
-          >
-            <div class="space-y-4">
-              <div class="flex items-center justify-between border-b border-border/70 pb-4">
-                <span class="tabular-nums inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-sm font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-ink-inverse group-data-[active=true]:border-primary group-data-[active=true]:bg-primary group-data-[active=true]:text-ink-inverse">
-                  {formatEditorialIndexFa(item.index)}
-                </span>
-                <span class="text-xs font-semibold text-accent">{item.stepLabel}</span>
+      <div class="relative" data-process-interactive>
+        <!-- ScrollTrigger-Scrubbed Golden Progress Connector (Desktop) -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-x-12 top-11 hidden h-px bg-border lg:block"
+        >
+          <div
+            data-timeline-track
+            class="h-full w-full origin-right bg-gradient-to-l from-accent-gold via-accent to-primary"
+          ></div>
+        </div>
+
+        <ol class="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" data-stagger>
+          {steps.map((item, idx) => (
+            <li
+              data-spotlight-card
+              data-process-step={String(idx)}
+              data-active={idx === 0 ? 'true' : 'false'}
+              tabindex="0"
+              class="spotlight-card group flex cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-colors hover:border-accent/65 data-[active=true]:border-primary/70 sm:p-7"
+            >
+              <div class="space-y-4">
+                <div class="flex items-center justify-between border-b border-border/70 pb-4">
+                  <span class="tabular-nums inline-flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-sm font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-ink-inverse group-data-[active=true]:border-primary group-data-[active=true]:bg-primary group-data-[active=true]:text-ink-inverse">
+                    {formatEditorialIndexFa(item.index)}
+                  </span>
+                  <span class="text-xs font-semibold text-accent">{item.stepLabel}</span>
+                </div>
+                <h3 class="text-base font-bold text-ink group-hover:text-primary group-data-[active=true]:text-primary sm:text-lg">
+                  {item.title}
+                </h3>
+                {item.description && (
+                  <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
+                )}
               </div>
-              <h3 class="text-base font-bold text-ink group-hover:text-primary group-data-[active=true]:text-primary sm:text-lg">
-                {item.title}
-              </h3>
-              <p class="text-sm leading-7 text-ink-secondary">{item.description}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </Container>
-</section>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Container>
+  </section>
+)}
 
 <script>
   function initProcessInteractive(): void {

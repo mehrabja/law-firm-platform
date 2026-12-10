@@ -9,34 +9,32 @@ import ArchiveFilterBar from '@/components/content/ArchiveFilterBar.astro';
 import CTASection from '@/components/common/CTASection.astro';
 import ArchitecturalCanvas from '@/components/graphics/ArchitecturalCanvas.astro';
 import ArchitecturalMotifs from '@/components/graphics/ArchitecturalMotifs.astro';
-import {
-  getCategories,
-  getCategoryById,
-  getLawyerById,
-  getPublishedVideos,
-  getSiteSettings,
-} from '@/lib/repositories/publicContent';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 
-const [siteSettings, videos, allCategories] = await Promise.all([
-  getSiteSettings(),
-  getPublishedVideos(),
-  getCategories(),
-]);
+const snapshot = await getPublicSnapshot();
+const { siteSettings, videos, categories, lawyers, practiceAreas, pages } = snapshot;
+const videosPage = pages.find((p) => p.slug === 'videos');
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+
 const [featuredVideo] = videos;
-const [featuredCategory, featuredPresenter] = featuredVideo
-  ? await Promise.all([
-      getCategoryById(featuredVideo.categoryId),
-      getLawyerById(featuredVideo.presenterId),
-    ])
-  : [undefined, undefined];
+const featuredCategory = featuredVideo ? categoryMap.get(featuredVideo.categoryId) : undefined;
+const featuredPresenter = featuredVideo ? lawyerMap.get(featuredVideo.presenterId) : undefined;
 
 const usedCategoryIds = new Set(videos.map((v) => v.categoryId));
-const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id));
+const videoCategories = categories.filter((cat) => usedCategoryIds.has(cat.id));
+
+const pageTitle = siteSettings.brandName
+  ? `ویدئوهای آموزشی حقوقی | ${siteSettings.brandName}`
+  : 'ویدئوهای آموزشی حقوقی';
 ---
 
 <PublicLayout
-  title={`ویدئوهای آموزشی حقوقی | ${siteSettings.brandName}`}
-  description="کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک با پخش استریم تطبیقی Mux."
+  title={pageTitle}
+  description={videosPage?.seoDescription || 'کتابخانه نشست‌ها و ویدئوهای کوتاه آموزشی در حوزه قراردادهای تجاری، حقوق شرکت‌ها، داوری و املاک با پخش استریم تطبیقی Mux.'}
+  siteSettings={siteSettings}
+  practiceAreas={practiceAreas}
 >
   <!-- Media-Focused Obsidian Cinema Stage Hero -->
   <section class="surface-dark bg-arch-grid-dark relative overflow-hidden border-b border-border-inverse bg-surface-obsidian text-ink-inverse">
@@ -58,7 +56,7 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
         class="mb-7 sm:mb-8"
       />
 
-      {featuredVideo && (
+      {featuredVideo ? (
         <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           <div class="space-y-5 lg:col-span-5">
             <div class="inline-flex items-center gap-3">
@@ -74,8 +72,12 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
               {featuredVideo.summary}
             </p>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-inverse-muted">
-              <span>ارائه‌دهنده: {featuredPresenter?.fullName}</span>
-              <span aria-hidden="true">·</span>
+              {featuredPresenter && (
+                <>
+                  <span>ارائه‌دهنده: {featuredPresenter.fullName}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span class="bidi-ltr text-accent-gold">مدت: {featuredVideo.duration}</span>
             </div>
             <div class="pt-2">
@@ -111,6 +113,21 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
             </span>
           </a>
         </div>
+      ) : (
+        <div class="max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-3">
+            <span aria-hidden="true" class="h-px w-6 bg-accent-gold"></span>
+            <p class="text-xs font-semibold tracking-wide text-accent-gold">
+              {videosPage?.heroEyebrow || 'نشست‌های تخصصی'}
+            </p>
+          </div>
+          <h1 class="text-balance font-bold text-ink-inverse" data-hero-title>
+            {videosPage?.title || 'کتابخانه ویدئوهای آموزشی حقوقی'}
+          </h1>
+          <p class="text-sm leading-8 text-ink-inverse-secondary sm:text-base">
+            {videosPage?.heroSummary || 'نشست‌های کوتاه و ساختاریافته برای آشنایی با چارچوب قوانین تجاری، قراردادها، داوری و مالکیت فکری.'}
+          </p>
+        </div>
       )}
     </Container>
   </section>
@@ -128,27 +145,38 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
         </p>
       </div>
 
-      <ArchiveFilterBar
-        targetGridId="videos-archive-grid"
-        categories={videoCategories}
-        searchPlaceholder="جستجو در عنوان یا موضوع ویدئوهای آموزشی..."
-        initialVisibleCount={6}
-        totalCount={videos.length}
-      />
+      {videos.length > 0 ? (
+        <>
+          <ArchiveFilterBar
+            targetGridId="videos-archive-grid"
+            categories={videoCategories}
+            searchPlaceholder="جستجو در عنوان یا موضوع ویدئوهای آموزشی..."
+            initialVisibleCount={6}
+            totalCount={videos.length}
+          />
 
-      <div id="videos-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {videos.map((video) => (
-          <VideoCard video={video} />
-        ))}
-      </div>
+          <div id="videos-archive-grid" class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {videos.map((video) => (
+              <VideoCard video={video} />
+            ))}
+          </div>
 
-      <div
-        data-empty-for="videos-archive-grid"
-        hidden
-        class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
-      >
-        <p class="text-base font-bold text-ink">ویدئویی با معیار انتخاب‌شده یافت نشد</p>
-      </div>
+          <div
+            data-empty-for="videos-archive-grid"
+            hidden
+            class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]"
+          >
+            <p class="text-base font-bold text-ink">ویدئویی با معیار انتخاب‌شده یافت نشد</p>
+          </div>
+        </>
+      ) : (
+        <div class="rounded-[var(--radius-md)] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-base font-bold text-ink">هنوز ویدئویی منتشر نشده است</p>
+          <p class="mt-2 text-sm text-ink-secondary">
+            نشست‌ها و ویدئوهای آموزشی پس از بارگذاری و انتشار در پنل مدیریت، در این بخش قرار می‌گیرند.
+          </p>
+        </div>
+      )}
     </Container>
   </section>
 
@@ -156,8 +184,8 @@ const videoCategories = allCategories.filter((cat) => usedCategoryIds.has(cat.id
     kicker="مشاوره تخصصی"
     title="نیاز به بررسی موردی موضوع خود با وکیل متخصص دارید؟"
     description="ویدئوهای آموزشی برای آشنایی با چارچوب کلی قوانین تهیه شده‌اند؛ برای دریافت نظر حقوقی اختصاصی می‌توانید جلسه مشاوره رزرو کنید."
-    primaryLabel="درخواست مشاوره"
-    primaryHref="/consultation"
+    primaryLabel={siteSettings.consultationCta.label || 'درخواست مشاوره'}
+    primaryHref={siteSettings.consultationCta.href || '/consultation'}
     secondaryLabel="مشاهده مقالات"
     secondaryHref="/articles"
   />

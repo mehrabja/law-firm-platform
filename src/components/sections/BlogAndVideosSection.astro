@@ -1,12 +1,37 @@
 ---
+import type { BlogPost, Category, EducationalVideo, Lawyer, Tag } from '@/types/content';
 import Container from '@/components/common/Container.astro';
 import SectionHeading from '@/components/common/SectionHeading.astro';
 import BlogCard from '@/components/cards/BlogCard.astro';
 import VideoCard from '@/components/cards/VideoCard.astro';
-import { getPublishedBlogPosts, getPublishedVideos } from '@/lib/content';
+import { getPublicSnapshot } from '@/lib/repositories/publicContent';
 
-const blogPosts = getPublishedBlogPosts().slice(0, 3);
-const videos = getPublishedVideos().slice(0, 2);
+export interface Props {
+  blogPosts?: readonly BlogPost[];
+  videos?: readonly EducationalVideo[];
+  categories?: readonly Category[];
+  lawyers?: readonly Lawyer[];
+  tags?: readonly Tag[];
+}
+
+const snapshot =
+  Astro.props.blogPosts &&
+  Astro.props.videos &&
+  Astro.props.categories &&
+  Astro.props.lawyers &&
+  Astro.props.tags
+    ? null
+    : await getPublicSnapshot();
+
+const blogPosts = (Astro.props.blogPosts ?? snapshot!.blogPosts).slice(0, 3);
+const videos = (Astro.props.videos ?? snapshot!.videos).slice(0, 2);
+const categories = Astro.props.categories ?? snapshot!.categories;
+const lawyers = Astro.props.lawyers ?? snapshot!.lawyers;
+const tags = Astro.props.tags ?? snapshot!.tags;
+
+const categoryMap = new Map(categories.map((c) => [c.id, c]));
+const lawyerMap = new Map(lawyers.map((l) => [l.id, l]));
+const tagMap = new Map(tags.map((t) => [t.id, t]));
 ---
 
 <section class="section-band bg-arch-grid border-b border-border bg-surface-subtle" data-reveal>
@@ -17,7 +42,7 @@ const videos = getPublishedVideos().slice(0, 2);
         <div class="mb-8 flex items-end justify-between gap-4">
           <SectionHeading
             kicker="وبلاگ و تازه‌های کاربردی"
-            title="یادداشت‌های کوتاه برای مدیران"
+            title="یادداشت‌های کاربردی حقوقی"
           />
           <a
             href="/blog"
@@ -28,18 +53,33 @@ const videos = getPublishedVideos().slice(0, 2);
           </a>
         </div>
 
-        <div class="rounded-[var(--radius-md)] border border-border bg-surface px-6 shadow-[var(--shadow-card)]" data-stagger>
-          {blogPosts.map((post) => (
-            <BlogCard post={post} variant="list" />
-          ))}
-        </div>
+        {blogPosts.length === 0 ? (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface p-6 text-sm leading-7 text-ink-secondary">
+            هنوز یادداشتی در وبلاگ منتشر نشده است.
+          </div>
+        ) : (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface px-6 shadow-[var(--shadow-card)]" data-stagger>
+            {blogPosts.map((post) => (
+              <BlogCard
+                post={post}
+                variant="list"
+                category={categoryMap.get(post.categoryId)}
+                author={lawyerMap.get(post.authorId)}
+                tagSlugs={post.tagIds
+                  .map((id) => tagMap.get(id)?.slug)
+                  .filter(Boolean)
+                  .join(',')}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <!-- Educational Video Library Column -->
       <div class="lg:col-span-7">
         <div class="mb-8 flex items-end justify-between gap-4">
           <SectionHeading
-            kicker="ویدئوهای آموزشی (پیش‌نمایش)"
+            kicker="ویدئوهای آموزشی"
             title="نشست‌های کوتاه حقوقی"
           />
           <a
@@ -51,11 +91,17 @@ const videos = getPublishedVideos().slice(0, 2);
           </a>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2" data-stagger>
-          {videos.map((video) => (
-            <VideoCard video={video} />
-          ))}
-        </div>
+        {videos.length === 0 ? (
+          <div class="rounded-[var(--radius-md)] border border-border bg-surface p-6 text-sm leading-7 text-ink-secondary">
+            در حال حاضر ویدئوی آموزشی منتشرشده‌ای در کتابخانه ثبت نشده است.
+          </div>
+        ) : (
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-2" data-stagger>
+            {videos.map((video) => (
+              <VideoCard video={video} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   </Container>

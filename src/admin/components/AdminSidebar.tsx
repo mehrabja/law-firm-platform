@@ -23,6 +23,7 @@ interface AdminSidebarProps {
   readonly activeSection: AdminSectionId;
   readonly mobileOpen: boolean;
   readonly collapsed?: boolean;
+  readonly brandName?: string;
   readonly overview?: DashboardOverviewData | null;
   readonly onCloseMobile: () => void;
   readonly onToggleCollapse?: () => void;
@@ -55,12 +56,14 @@ export function AdminSidebar({
   activeSection,
   mobileOpen,
   collapsed = false,
+  brandName,
   overview = null,
   onCloseMobile,
   onToggleCollapse,
   onSelectSection,
 }: AdminSidebarProps) {
   const visibleSections = getVisibleSectionsForRole(profile.role);
+  const displayBrand = brandName?.trim() || 'پنل مدیریت';
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -113,7 +116,7 @@ export function AdminSidebar({
             {!isRail && (
               <div className="min-w-0">
                 <p className="truncate font-display text-[15px] font-bold tracking-normal text-ink-inverse">
-                  میزان
+                  {displayBrand}
                 </p>
                 <p className="truncate text-[11px] font-medium text-accent-gold/85">
                   سامانه مدیریت محتوا
@@ -311,7 +314,7 @@ export function AdminSidebar({
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[38px] w-full items-center justify-between rounded-[var(--radius-sm)] border border-white/15 px-3 py-2 text-xs text-ink-inverse/80 transition-colors hover:border-accent-gold/45 hover:bg-white/[0.06] hover:text-ink-inverse"
               >
-                <span>وب‌سایت عمومی میزان</span>
+                <span>مشاهده وب‌سایت عمومی</span>
                 <ExternalLink className="h-3.5 w-3.5 text-accent-gold/80" aria-hidden="true" />
               </a>
             </div>
