@@ -25,19 +25,34 @@ const NETLIFY_HOOK = 'https://api.netlify.com/build_hooks/65a1b2c3d4e5f60708090a
 
 /* ==================== 1. Public Content Repository ==================== */
 
-test('shouldAllowDemoFallback enforces strict Supabase build & never falls back when configured', () => {
-  assert.equal(shouldAllowDemoFallback({}), true);
-  assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'true' }), false);
+test('shouldAllowDemoFallback enforces fail-closed production & explicit ALLOW_DEMO_FALLBACK opt-in', () => {
+  assert.equal(shouldAllowDemoFallback({}), false);
+  assert.equal(shouldAllowDemoFallback({ ALLOW_DEMO_FALLBACK: 'true' }), true);
+  assert.equal(
+    shouldAllowDemoFallback({ NODE_ENV: 'production', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
+  assert.equal(
+    shouldAllowDemoFallback({ PROD: 'true', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
+  assert.equal(
+    shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'true', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
   assert.equal(
     shouldAllowDemoFallback({
       PUBLIC_SUPABASE_URL: 'https://demo.supabase.co',
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valid_key_123456',
+      ALLOW_DEMO_FALLBACK: 'true',
     }),
     false,
   );
 });
 
-test('shouldAllowDemoFallback returns false for strict production builds without creds', () => {
+test('shouldAllowDemoFallback returns false for production and strict builds without creds', () => {
+  assert.equal(shouldAllowDemoFallback({ NODE_ENV: 'production' }), false);
+  assert.equal(shouldAllowDemoFallback({ PROD: 'true' }), false);
   assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'true' }), false);
   assert.equal(shouldAllowDemoFallback({ STRICT_SUPABASE_BUILD: 'TRUE' }), false);
 });
@@ -61,9 +76,20 @@ test('isMissingSupabaseSchemaError detects uninitialized schema (PGRST205/42P01)
   assert.equal(isMissingSupabaseSchemaError(new Error('Invalid API key')), false);
   assert.equal(isMissingSupabaseSchemaError(new Error('Failed to fetch')), false);
 
-  assert.equal(shouldFallbackOnMissingSchema({}), true);
-  assert.equal(shouldFallbackOnMissingSchema({ STRICT_SUPABASE_BUILD: 'false' }), true);
-  assert.equal(shouldFallbackOnMissingSchema({ STRICT_SUPABASE_BUILD: 'true' }), false);
+  assert.equal(shouldFallbackOnMissingSchema({}), false);
+  assert.equal(shouldFallbackOnMissingSchema({ ALLOW_DEMO_FALLBACK: 'true' }), true);
+  assert.equal(
+    shouldFallbackOnMissingSchema({ NODE_ENV: 'production', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
+  assert.equal(
+    shouldFallbackOnMissingSchema({ PROD: 'true', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
+  assert.equal(
+    shouldFallbackOnMissingSchema({ STRICT_SUPABASE_BUILD: 'true', ALLOW_DEMO_FALLBACK: 'true' }),
+    false,
+  );
 });
 
 test('filterPublicProductionRows removes demo rows in production and default builds', () => {

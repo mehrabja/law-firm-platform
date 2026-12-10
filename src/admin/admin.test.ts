@@ -475,10 +475,24 @@ test('lawyer dashboard & section queries enforce exact schema ownership and assi
 
   const overview = await fetchDashboardOverview(client, lawyerProfile);
   assert.deepEqual(overview.consultationRequests, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.practiceAreas, { status: 'ok', value: 1 });
+  assert.deepEqual(overview.lawyers, { status: 'ok', value: 1 });
+  assert.equal(overview.categories.status, 'restricted');
+  assert.equal(overview.tags.status, 'restricted');
 
-  // Must NEVER query pages or activity_logs for lawyer
+  // Must NEVER query pages, categories, tags, or activity_logs for lawyer
   assert.equal(queries.some((q) => q.table === 'pages'), false);
+  assert.equal(queries.some((q) => q.table === 'categories'), false);
+  assert.equal(queries.some((q) => q.table === 'tags'), false);
   assert.equal(queries.some((q) => q.table === 'activity_logs'), false);
+
+  // Lawyers overview query MUST filter by profile_id
+  const lawyersOverviewQuery = queries.find((q) => q.table === 'lawyers');
+  assert.ok(
+    lawyersOverviewQuery?.filters.some(
+      (f) => f.method === 'eq' && f.args[0] === 'profile_id' && f.args[1] === 'prof-lawyer-1',
+    ),
+  );
 
   // Every consultation_requests query MUST filter by assigned_lawyer_id = lawyer-row-99
   const consultationQueries = queries.filter((q) => q.table === 'consultation_requests');
@@ -553,16 +567,22 @@ test('reviewer role restricts draft metric without faking 0 and filters content 
 
   assert.equal(overview.draftArticles.status, 'restricted');
   assert.equal(overview.consultationRequests.status, 'restricted');
+  assert.equal(overview.categories.status, 'restricted');
+  assert.equal(overview.tags.status, 'restricted');
+  assert.deepEqual(overview.practiceAreas, { status: 'ok', value: 3 });
+  assert.deepEqual(overview.lawyers, { status: 'ok', value: 3 });
   assert.equal(queries.some((q) => q.table === 'consultation_requests'), false);
   assert.equal(queries.some((q) => q.table === 'activity_logs'), false);
 
-  // Reviewer blog_posts query must restrict statuses to in_review & published
-  const blogOverviewQuery = queries.find(
-    (q) =>
-      q.table === 'blog_posts' &&
-      q.filters.some((f) => f.method === 'in' && f.args[0] === 'status'),
-  );
-  assert.ok(blogOverviewQuery);
+  // Reviewer blog_posts, practice_areas, and lawyers queries must restrict statuses to in_review & published
+  for (const tableName of ['blog_posts', 'practice_areas', 'lawyers']) {
+    const scopedQuery = queries.find(
+      (q) =>
+        q.table === tableName &&
+        q.filters.some((f) => f.method === 'in' && f.args[0] === 'status'),
+    );
+    assert.ok(scopedQuery, `Expected status filter on ${tableName} for reviewer`);
+  }
 
   // Unauthorized section throws BEFORE issuing any DB query
   const queriesBefore = queries.length;
@@ -700,6 +720,10 @@ test('fetchDashboardOverview sets hasPartialErrors=true when ONLY newConsultatio
   const overview = await fetchDashboardOverview(client, adminProfile);
 
   assert.deepEqual(overview.publishedArticles, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.practiceAreas, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.lawyers, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.categories, { status: 'ok', value: 2 });
+  assert.deepEqual(overview.tags, { status: 'ok', value: 2 });
   assert.deepEqual(overview.consultationRequests, { status: 'ok', value: 5 });
   assert.equal(overview.newConsultationRequests.status, 'error');
   assert.equal(overview.activitiesError, null);

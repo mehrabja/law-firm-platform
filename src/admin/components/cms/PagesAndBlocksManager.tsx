@@ -563,6 +563,7 @@ function StaticPagesTab({
           .from('pages')
           .insert({
             ...payload,
+            is_demo: false,
             author_profile_id: profile.id,
           })
           .select('id')
@@ -1561,6 +1562,7 @@ function FaqsTab({
           .from('faqs')
           .insert({
             ...payload,
+            is_demo: false,
             created_by: profile.id,
           })
           .select('id')
@@ -2200,6 +2202,7 @@ function TestimonialsTab({
             has_consent: payload.has_consent,
             is_approved: payload.is_approved,
             status: payload.status,
+            is_demo: false,
             created_by: profile.id,
           })
           .select('id')

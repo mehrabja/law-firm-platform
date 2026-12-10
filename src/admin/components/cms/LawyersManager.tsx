@@ -45,6 +45,7 @@ import {
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
+  DemoRecordBadge,
   HINT_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -70,6 +71,7 @@ interface LawyerListRow {
   readonly full_name: string;
   readonly role_title: string;
   readonly verified_credentials: boolean;
+  readonly is_demo: boolean;
   readonly status: PublicationStatus;
   readonly featured: boolean;
   readonly updated_at: string;
@@ -125,7 +127,7 @@ function createEmptyLawyerForm(): LawyerFormState {
     educationText: '',
     experienceText: '',
     membershipsText: '',
-    languagesText: 'فارسی\nانگلیسی',
+    languagesText: '',
     publicEmail: '',
     publicPhone: '',
     portraitMediaId: null,
@@ -238,7 +240,7 @@ export function LawyersManager({
       let query = client
         .from('lawyers')
         .select(
-          'id, profile_id, slug, full_name, role_title, verified_credentials, status, featured, updated_at',
+          'id, profile_id, slug, full_name, role_title, verified_credentials, is_demo, status, featured, updated_at',
           { count: 'exact' },
         )
         .order('updated_at', { ascending: false })
@@ -441,6 +443,7 @@ export function LawyersManager({
           .from('lawyers')
           .insert({
             ...basePayload,
+            is_demo: false,
             created_by: profile.id,
           })
           .select('id')
@@ -565,6 +568,7 @@ export function LawyersManager({
                 <BadgeCheck className="h-4 w-4 text-primary" aria-hidden="true" />
               </span>
             )}
+            <DemoRecordBadge isDemo={row.is_demo} />
           </div>
           <p className="mt-0.5 text-xs text-ink-soft">
             {row.role_title || 'وکیل پایه یک دادگستری'}
@@ -1250,6 +1254,7 @@ export function LawyersManager({
                     {row.verified_credentials && (
                       <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     )}
+                    <DemoRecordBadge isDemo={row.is_demo} />
                   </div>
                   <p className="mt-0.5 text-xs text-ink-soft">
                     {row.role_title || 'وکیل پایه یک دادگستری'}

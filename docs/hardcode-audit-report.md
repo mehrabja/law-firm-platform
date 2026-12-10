@@ -1,18 +1,19 @@
-# گزارش جامع ممیزی و حذف داده‌های ایستا (Hardcode Audit Report)
+# گزارش جامع ممیزی و یکپارچه‌سازی منبع داده (Database Source-of-Truth & Hardcode Audit Report)
 
-این گزارش نتیجه بازبینی سرتاسری مخزن **Mizan Legal Partners** و جایگزینی کامل داده‌های آزمایشی، مقادیر پیش‌فرض جعلی و فایل‌های ایستای `@/data/*` با معماری یکپارچه مبتنی بر پایگاه داده **Supabase PostgreSQL** است.
+این گزارش نتیجه بازبینی سرتاسری مخزن **Mizan Legal Partners** و یکپارچه‌سازی کامل وب‌سایت عمومی و پنل مدیریت (CMS) با پایگاه داده واحد **Supabase PostgreSQL** است.
 
 ---
 
 ## ۱. دامنه ممیزی و فایل‌های بررسی‌شده
 
-کلیه لایه‌های زیر به‌صورت کامل ممیزی و به‌روزرسانی شدند:
+کلیه لایه‌های زیر به‌صورت کامل ممیزی، اصلاح و یکپارچه‌سازی شدند:
 
-- `src/lib/` (لایه داده، مپرهای تنظیمات سایت، ابزارهای محتوا، سئو و داده‌های ساختاریافته)
+- `src/lib/repositories/` (`publicContent.ts`، `publicContentUtils.ts`، `siteSettingsMapper.ts`)
+- `src/lib/` (ابزارهای محتوا، سئو، داده‌های ساختاریافته، ناوبری و تست‌های اعتبارسنجی)
 - `src/types/content.ts` (تایپ‌های یکپارچه سایت و بلوک‌های صفحه)
-- `src/admin/` (احراز هویت، پنل مدیریت و تمامی ماژول‌های CMS)
-- `src/components/` (چیدمان‌ها، ناوبری، کارت‌های محتوا، بخش‌های صفحه اصلی و کامپوننت رندر ایمن Tiptap)
-- `src/pages/` (کلیه صفحات عمومی، صفحات حقوقی، آرشیوها، صفحات جزئیات و `robots.txt.ts`)
+- `src/admin/` (`AdminApp.tsx`، `dashboardData.ts`، `DashboardOverview.tsx`، و تمامی ماژول‌های `src/admin/components/cms/*`)
+- `src/components/` (`PublicLayout.astro`، `EditorialPlate.astro`، ناوبری، کارت‌های محتوا، بخش‌های صفحه اصلی و `TiptapJsonRenderer.astro`)
+- `src/pages/` (کلیه صفحات عمومی، صفحات حقوقی، آرشیوها، صفحات جزئیات، `sitemap.xml.ts` و `robots.txt.ts`)
 
 ---
 
@@ -21,7 +22,7 @@
 | داده یا منبع قدیمی حذف‌شده | محل قبلی | منبع جدید در Supabase |
 | --- | --- | --- |
 | مشخصات نام موسسه، شماره تماس، ایمیل، نشانی و ساعات کاری پیش‌فرض | `src/data/site.ts` و مقدارهای جایگزین در `siteSettingsMapper.ts` | جدول `site_settings` و نمای `public_site_settings` |
-| صفحات `about`، `contact`، `privacy-policy`، `terms` و `legal-disclaimer` و متن‌های ایستا | متن‌های مستقیم در فایل‌های `.astro` و `src/data/homepage.ts` | جدول `site_pages` و نمای `public_pages` (رندر امن با `TiptapJsonRenderer.astro`) |
+| صفحات `about`، `contact`، `privacy-policy`، `terms` و `legal-disclaimer` و متن‌های ایستا | متن‌های مستقیم در فایل‌های `.astro` و `src/data/homepage.ts` | جدول `pages` و نمای `public_pages` (رندر امن با `TiptapJsonRenderer.astro`) |
 | متون معرفی، اصول اعتماد و مراحل روند کاری صفحه اصلی | `src/data/homepage.ts` | بلوک‌های `sections` صفحه `home` در `public_pages` |
 | حوزه‌های تخصصی خدمات حقوقی | `src/data/practiceAreas.ts` و `src/lib/content.ts` | `public_practice_areas` + جداول واسط |
 | پروفایل وکلا و مشاوران | `src/data/lawyers.ts` و `src/lib/content.ts` | `public_lawyers` + `lawyer_practice_areas` |
@@ -53,15 +54,23 @@
 - `src/data/testimonials.ts`
 - `src/data/videos.ts`
 
-همچنین کامپوننت `src/components/media/VideoPlayerPlaceholder.astro` پیش‌تر بازنشسته شده و جای خود را به `src/components/media/MuxVideoPlayer.astro` داده است.
+همچنین کامپوننت `src/components/media/VideoPlayerPlaceholder.astro` بازنشسته شده و جای خود را به `src/components/media/MuxVideoPlayer.astro` داده است.
 
 ---
 
-## ۴. سیاست وضعیت خالی و حذف برچسب‌های آزمایشی
+## ۴. رفتار Fail-Closed در تولید و همگام‌سازی CMS
 
-- در صورت خالی بودن یا عدم پیکربندی فیلدهای پایگاه داده (`site_settings`، `public_pages` یا هر یک از جداول محتوا)، هیچ نام برند، شماره تماس، ایمیل، نشانی، بیوگرافی یا آمار ساختگی تولید نمی‌شود و وضعیت خالی شفاف (Empty / Unconfigured State) به کاربر نمایش داده می‌شود.
-- تمام برچسب‌های موقت و آزمایشی (`نمونه`، `پروفایل نمونه`، `فاز ۳`، `فاز ۱۱`، `(Demo)`، `(Placeholder)`) از رابط عمومی و پنل مدیریت حذف شدند.
-- در صفحات جزئیات و بخش‌های CMS، به‌جای استفاده از `set:html`، محتوای غنی Tiptap به‌صورت امن از طریق `TiptapJsonRenderer.astro` و `TiptapInline.astro` با اعتبارسنجی دقیق لینک‌ها (`isSafeHref`) و تصاویر (`isSafeImageSrc`) رندر می‌شود.
+- **تضمین Fail-Closed در بیلد و اجرای تولید (`publicContentUtils.ts` / `publicContent.ts`):**
+  - در محیط تولید (`NODE_ENV=production` یا `PROD=true`) و همچنین هنگام تنظیم `STRICT_SUPABASE_BUILD=true`، در صورت نبود متغیرهای محیطی Supabase یا آماده نبودن نماهای عمومی (`public_*`)، برنامه **هرگز** به‌صورت خاموش به داده‌های خالی یا پیش‌فرض بازنمی‌گردد و با خطای صریح متوقف می‌شود.
+  - حالت پیش‌نمایش غیرمتصل (`demo_fallback`) منحصراً در محیط‌های غیرتولیدی و تنها با تنظیم صریح `ALLOW_DEMO_FALLBACK=true` فعال می‌شود و در این حالت، بنر هشدار صریح در بالای `PublicLayout.astro` به کاربر نمایش داده می‌شود.
+- **یکپارچگی داشبورد مدیریت با کل پایگاه داده (`dashboardData.ts` / `DashboardOverview.tsx` / `AdminApp.tsx`):**
+  - داشبورد مدیریت علاوه بر مقالات، وبلاگ، ویدئوها، صف بازبینی و مشاوره‌ها، شمارش زنده و مبتنی بر نقش (`RBAC` و `profile_id`) را برای **حوزه‌های تخصصی (`practice_areas`)**، **وکلا (`lawyers`)**، **دسته‌بندی‌ها (`categories`)** و **برچسب‌ها (`tags`)** نیز از همان Supabase واحد می‌خواند.
+  - عنوان داشبورد به‌صورت پویا از نام برند ذخیره‌شده در `site_settings` خوانده می‌شود و با ذخیره تنظیمات در `SiteSettingsManager` بدون نیاز به بارگذاری مجدد صفحه به‌روزرسانی می‌شود.
+  - در صورت خالی بودن کامل پایگاه داده، کارت راهنمای راه‌اندازی اولیه با دکمه‌های ایجاد اولین رکورد نمایش داده می‌شود.
+  - ویرایش یا حذف در `TaxonomyManager` و `SiteSettingsManager` آمار داشبورد را بلافاصله همگام‌سازی می‌کند.
+- **شفافیت رکوردهای آزمایشی (`is_demo`) و حذف مقادیر ساختگی فرم‌ها:**
+  - تمامی جداول اصلی CMS (`ArticlesManager`، `BlogManager`، `LawyersManager`، `PracticeAreasManager`، `VideosManager`) ستون `is_demo` را واکشی کرده و برای رکوردهای آزمایشی نشان `آزمایشی (Demo)` نمایش می‌دهند و رکوردهای جدید ایجادشده در CMS (از جمله `pages`، `faqs` و `testimonials`) با `is_demo: false` ثبت می‌شوند.
+  - مقدار پیش‌فرض زبان‌ها در فرم خالی وکیل (`LawyersManager.tsx`) و عنوان پیش‌فرض ثابت برند در `EditorialPlate.astro` حذف شدند تا هیچ داده پیش‌فرض تجاری تولید نشود.
 
 ---
 

@@ -40,6 +40,7 @@ import {
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
+  DemoRecordBadge,
   HINT_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -63,6 +64,7 @@ interface PracticeAreaListRow {
   readonly title: string;
   readonly english_subtitle: string;
   readonly display_order: number;
+  readonly is_demo: boolean;
   readonly status: PublicationStatus;
   readonly featured: boolean;
   readonly updated_at: string;
@@ -211,7 +213,7 @@ export function PracticeAreasManager({
       let query = client
         .from('practice_areas')
         .select(
-          'id, slug, title, english_subtitle, display_order, status, featured, updated_at',
+          'id, slug, title, english_subtitle, display_order, is_demo, status, featured, updated_at',
           { count: 'exact' },
         )
         .order('display_order', { ascending: true })
@@ -412,6 +414,7 @@ export function PracticeAreasManager({
           .from('practice_areas')
           .insert({
             ...basePayload,
+            is_demo: false,
             created_by: profile.id,
           })
           .select('id')
@@ -559,7 +562,10 @@ export function PracticeAreasManager({
       header: 'عنوان حوزه تخصصی',
       render: (row) => (
         <div className="min-w-[200px]">
-          <p className="font-medium text-ink">{row.title}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-medium text-ink">{row.title}</p>
+            <DemoRecordBadge isDemo={row.is_demo} />
+          </div>
           <p dir="ltr" className="mt-0.5 text-right text-[11px] text-ink-soft">
             /{row.slug}
             {row.english_subtitle ? ` · ${row.english_subtitle}` : ''}
@@ -1216,6 +1222,7 @@ export function PracticeAreasManager({
                       #{toPersianDigits(row.display_order)}
                     </span>
                     <p className="truncate font-bold text-ink">{row.title}</p>
+                    <DemoRecordBadge isDemo={row.is_demo} />
                   </div>
                   <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
                     /{row.slug}

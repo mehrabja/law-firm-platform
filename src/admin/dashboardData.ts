@@ -323,6 +323,43 @@ export async function fetchDashboardOverview(
           .eq('status', 'in_review'),
       ).then(resolveCountMetric);
 
+  // 5b. Practice Areas (reviewer restricted to in_review/published)
+  let practiceAreasQuery = client
+    .from('practice_areas')
+    .select('id', { count: 'exact', head: true });
+  if (isReviewer) {
+    practiceAreasQuery = practiceAreasQuery.in('status', ['in_review', 'published']);
+  }
+
+  // 5c. Lawyers (lawyer sees only linked profile_id row; reviewer sees in_review/published)
+  let lawyersQuery = client
+    .from('lawyers')
+    .select('id', { count: 'exact', head: true });
+  if (isLawyer) {
+    lawyersQuery = lawyersQuery.eq('profile_id', profile.id);
+  } else if (isReviewer) {
+    lawyersQuery = lawyersQuery.in('status', ['in_review', 'published']);
+  }
+
+  // 5d. Taxonomies (admin & editor only in workspace UI)
+  const canManageTaxonomy = canRoleAccessSection(role, 'categories');
+  const categoriesPromise: Promise<MetricState> = canManageTaxonomy
+    ? Promise.resolve(
+        client.from('categories').select('id', { count: 'exact', head: true }),
+      ).then(resolveCountMetric)
+    : Promise.resolve({
+        status: 'restricted',
+        reason: 'مدیریت دسته‌بندی‌ها فقط در اختیار مدیر و دبیر تحریریه است.',
+      });
+  const tagsPromise: Promise<MetricState> = canManageTaxonomy
+    ? Promise.resolve(
+        client.from('tags').select('id', { count: 'exact', head: true }),
+      ).then(resolveCountMetric)
+    : Promise.resolve({
+        status: 'restricted',
+        reason: 'مدیریت برچسب‌ها فقط در اختیار مدیر و دبیر تحریریه است.',
+      });
+
   // 6. Consultation Requests (admin sees all; lawyer sees ONLY assigned_lawyer_id = profile.lawyerId)
   let consultationsTotalPromise: Promise<MetricState>;
   let consultationsNewPromise: Promise<MetricState>;
@@ -380,6 +417,10 @@ export async function fetchDashboardOverview(
     reviewBlog,
     reviewVideos,
     reviewPages,
+    practiceAreas,
+    lawyers,
+    categories,
+    tags,
     consultationRequests,
     newConsultationRequests,
   ] = await Promise.all([
@@ -391,6 +432,10 @@ export async function fetchDashboardOverview(
     Promise.resolve(reviewBlogQuery).then(resolveCountMetric),
     Promise.resolve(reviewVideosQuery).then(resolveCountMetric),
     reviewPagesPromise,
+    Promise.resolve(practiceAreasQuery).then(resolveCountMetric),
+    Promise.resolve(lawyersQuery).then(resolveCountMetric),
+    categoriesPromise,
+    tagsPromise,
     consultationsTotalPromise,
     consultationsNewPromise,
   ]);
@@ -528,6 +573,10 @@ export async function fetchDashboardOverview(
     blogPosts,
     publishedVideos,
     pendingReviews,
+    practiceAreas,
+    lawyers,
+    categories,
+    tags,
     consultationRequests,
     newConsultationRequests,
   ];
@@ -541,6 +590,10 @@ export async function fetchDashboardOverview(
     blogPosts,
     publishedVideos,
     pendingReviews,
+    practiceAreas,
+    lawyers,
+    categories,
+    tags,
     consultationRequests,
     newConsultationRequests,
     activities,

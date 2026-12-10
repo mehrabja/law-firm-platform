@@ -93,6 +93,10 @@ export interface DashboardOverviewData {
   readonly blogPosts: MetricState;
   readonly publishedVideos: MetricState;
   readonly pendingReviews: MetricState;
+  readonly practiceAreas: MetricState;
+  readonly lawyers: MetricState;
+  readonly categories: MetricState;
+  readonly tags: MetricState;
   readonly consultationRequests: MetricState;
   readonly newConsultationRequests: MetricState;
   readonly activities: readonly ActivityFeedItem[];

@@ -40,6 +40,7 @@ import {
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
+  DemoRecordBadge,
   HINT_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -67,6 +68,7 @@ interface BlogListRow {
   readonly primary_category_id: string | null;
   readonly author_lawyer_id: string | null;
   readonly created_by: string | null;
+  readonly is_demo: boolean;
   readonly updated_at: string;
   readonly published_at: string | null;
 }
@@ -199,7 +201,7 @@ export function BlogManager({
       let query = client
         .from('blog_posts')
         .select(
-          'id, slug, title, status, primary_category_id, author_lawyer_id, created_by, updated_at, published_at',
+          'id, slug, title, status, is_demo, primary_category_id, author_lawyer_id, created_by, updated_at, published_at',
           { count: 'exact' },
         )
         .order('updated_at', { ascending: false })
@@ -388,7 +390,7 @@ export function BlogManager({
       } else {
         const { data: inserted, error: insertErr } = await client
           .from('blog_posts')
-          .insert({ ...basePayload, created_by: profile.id })
+          .insert({ ...basePayload, is_demo: false, created_by: profile.id })
           .select('id')
           .single();
         if (insertErr) {
@@ -492,7 +494,10 @@ export function BlogManager({
       header: 'عنوان مطلب',
       render: (row) => (
         <div className="min-w-[200px]">
-          <p className="font-medium text-ink">{row.title}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-medium text-ink">{row.title}</p>
+            <DemoRecordBadge isDemo={row.is_demo} />
+          </div>
           <p dir="ltr" className="mt-0.5 text-right text-[11px] text-ink-soft">
             /blog/{row.slug}
           </p>
@@ -1077,7 +1082,10 @@ export function BlogManager({
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold text-ink">{row.title}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold text-ink">{row.title}</p>
+                      <DemoRecordBadge isDemo={row.is_demo} />
+                    </div>
                     <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
                       /blog/{row.slug}
                     </p>

@@ -31,6 +31,7 @@ interface TaxonomyManagerProps {
   readonly profile: AdminUserProfile;
   readonly onToast: (tone: ToastTone, title: string, detail?: string) => void;
   readonly onSessionExpired: () => Promise<void>;
+  readonly onDataChanged?: () => void;
 }
 
 interface CategoryRow {
@@ -63,6 +64,7 @@ export function TaxonomyManager({
   profile,
   onToast,
   onSessionExpired,
+  onDataChanged,
 }: TaxonomyManagerProps) {
   const isCategories = mode === 'categories';
   const entityKind = isCategories ? 'category' : 'tag';
@@ -217,6 +219,7 @@ export function TaxonomyManager({
           : `${isCategories ? 'دسته‌بندی' : 'برچسب'} جدید ثبت شد`,
       );
       resetForm();
+      onDataChanged?.();
       await loadData();
     } catch (err) {
       if (isSessionExpiredError(err)) {
@@ -250,6 +253,7 @@ export function TaxonomyManager({
       onToast('success', `${isCategories ? 'دسته‌بندی' : 'برچسب'} حذف شد`);
       setDeleteTarget(null);
       if (editingId === deleteTarget.id) resetForm();
+      onDataChanged?.();
       await loadData();
     } catch (err) {
       onToast('error', 'حذف انجام نشد', mapAuthErrorToPersian(err));

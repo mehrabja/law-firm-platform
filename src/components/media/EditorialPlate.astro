@@ -3,6 +3,7 @@ import type { EditorialPlateVariant } from '@/types/content';
 
 export interface Props {
   variant?: EditorialPlateVariant;
+  eyebrow?: string;
   label?: string;
   sublabel?: string;
   class?: string;
@@ -10,8 +11,9 @@ export interface Props {
 
 const {
   variant = 'architectural-arch',
-  label = 'موسسه حقوقی میزان',
-  sublabel = 'Mizan Legal Editorial',
+  eyebrow = 'آرشیو تحریریه',
+  label = 'تصویر معرفی',
+  sublabel = 'Editorial Archive',
   class: className = '',
 } = Astro.props;
 
@@ -74,7 +76,7 @@ const isDark = variant !== 'chambers-grid';
 
   <div class="relative z-10 flex items-center justify-between text-[11px]">
     <span class:list={['font-semibold tracking-wide', isDark ? 'text-accent-gold' : 'text-accent']}>
-      موسسه حقوقی میزان
+      {eyebrow}
     </span>
     <span class:list={['font-latin bidi-ltr', isDark ? 'text-ink-inverse-muted' : 'text-ink-muted']}>
       {sublabel}

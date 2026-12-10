@@ -7,18 +7,23 @@ import {
   Clock,
   FileEdit,
   FileText,
+  FolderTree,
   Inbox,
   Loader2,
   Newspaper,
+  PlusCircle,
   RefreshCw,
   Rocket,
+  Scale,
   ShieldCheck,
+  Users,
   Video,
 } from 'lucide-react';
 import { toPersianDigits } from '@/lib/formatters';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 import { formatPersianDateTime } from '../authUtils';
 import {
+  canRoleAccessSection,
   getRoleDescriptionFa,
   getRoleLabelFa,
   getVisibleSectionsForRole,
@@ -36,6 +41,7 @@ import type {
 interface DashboardOverviewProps {
   readonly profile: AdminUserProfile;
   readonly client: TypedSupabaseClient | null;
+  readonly brandName?: string;
   readonly data?: DashboardOverviewData | null;
   readonly overview?: DashboardOverviewData | null;
   readonly loading: boolean;
@@ -111,6 +117,7 @@ function formatFullPersianToday(): string {
 export function DashboardOverview({
   profile,
   client,
+  brandName,
   data: dataProp,
   overview: overviewProp,
   loading,
@@ -215,6 +222,66 @@ export function DashboardOverview({
     data?.consultationRequests,
     consultationsHelper,
   );
+  const practiceAreasDisplay = formatMetricDisplay(
+    data?.practiceAreas,
+    profile.role === 'reviewer'
+      ? 'حوزه‌های تخصصی در انتظار بازبینی یا منتشرشده'
+      : 'کل حوزه‌های تخصصی حقوقی ثبت‌شده در پایگاه داده',
+  );
+  const lawyersDisplay = formatMetricDisplay(
+    data?.lawyers,
+    profile.role === 'lawyer'
+      ? 'پروفایل وکیل متصل به حساب کاربری شما'
+      : 'کل پرونده‌های وکلا و همکاران حقوقی',
+  );
+  const taxonomyDisplay = (() => {
+    const cats = data?.categories;
+    const tags = data?.tags;
+    if (!cats || !tags) {
+      return formatMetricDisplay(undefined, 'ساختار دسته‌بندی و برچسب‌های موضوعی');
+    }
+    if (cats.status === 'ok' && tags.status === 'ok') {
+      return {
+        displayValue: `${toPersianDigits(cats.value)} / ${toPersianDigits(tags.value)}`,
+        helperText: `${toPersianDigits(cats.value)} دسته‌بندی · ${toPersianDigits(tags.value)} برچسب موضوعی`,
+        tone: 'default' as const,
+        interactive: canRoleAccessSection(profile.role, 'categories'),
+      };
+    }
+    if (cats.status === 'restricted') {
+      return formatMetricDisplay(cats, cats.reason);
+    }
+    if (cats.status === 'error') {
+      return formatMetricDisplay(cats, cats.message);
+    }
+    if (tags.status === 'error') {
+      return formatMetricDisplay(tags, tags.message);
+    }
+    return formatMetricDisplay(
+      cats.status !== 'ok' ? cats : tags,
+      'وضعیت دریافت ساختار موضوعی',
+    );
+  })();
+
+  const isEmptyDatabase = useMemo(() => {
+    if (loading || error || !data || data.hasPartialErrors) {
+      return false;
+    }
+    const coreMetrics: MetricState[] = [
+      data.publishedArticles,
+      data.draftArticles,
+      data.blogPosts,
+      data.publishedVideos,
+      data.pendingReviews,
+      data.practiceAreas,
+      data.lawyers,
+      data.consultationRequests,
+    ];
+    const verified = coreMetrics.filter(
+      (m): m is { readonly status: 'ok'; readonly value: number } => m.status === 'ok',
+    );
+    return verified.length > 0 && verified.every((m) => m.value === 0);
+  }, [data, error, loading]);
 
   // Real-data content distribution chart segments (ONLY strictly verified ok numbers)
   const distributionSegments = useMemo(() => {
@@ -310,7 +377,9 @@ export function DashboardOverview({
             </div>
 
             <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
-              نمای کلی سامانه مدیریت حقوقی میزان
+              {brandName
+                ? `نمای کلی سامانه مدیریت ${brandName}`
+                : 'نمای کلی سامانه مدیریت محتوا و خدمات حقوقی'}
             </h2>
 
             <p className="max-w-2xl text-xs leading-6 text-ink-muted sm:text-sm">
@@ -415,11 +484,74 @@ export function DashboardOverview({
         </div>
       )}
 
-      {/* Real-Data KPI Metric Grid (6 Live Metrics) */}
+      {/* Empty Database Onboarding CTA */}
+      {isEmptyDatabase && (
+        <section
+          aria-label="راهنمای ایجاد اولین رکورد"
+          className="admin-card-surface border border-accent/40 bg-surface p-5 sm:p-6"
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-accent">
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <span>پایگاه داده آماده راه‌اندازی است</span>
+              </div>
+              <h3 className="font-display text-base font-bold text-ink">
+                هنوز رکورد محتوایی در پایگاه داده ثبت نشده است
+              </h3>
+              <p className="max-w-2xl text-xs leading-6 text-ink-muted">
+                وب‌سایت عمومی مستقیماً از داده‌های ذخیره‌شده در این پنل تغذیه می‌شود. برای نمایش
+                محتوا در صفحات عمومی، اولین رکوردها را ایجاد و پس از بررسی با وضعیت «منتشرشده» ثبت کنید.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canRoleAccessSection(profile.role, 'settings') && (
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('settings')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
+                >
+                  <span>تکمیل تنظیمات برند</span>
+                </button>
+              )}
+              {canRoleAccessSection(profile.role, 'practice-areas') && (
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('practice-areas')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
+                >
+                  <span>ایجاد حوزه تخصصی</span>
+                </button>
+              )}
+              {canRoleAccessSection(profile.role, 'lawyers') && (
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('lawyers')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
+                >
+                  <span>ثبت پروفایل وکیل</span>
+                </button>
+              )}
+              {canRoleAccessSection(profile.role, 'articles') && (
+                <button
+                  type="button"
+                  onClick={() => onSelectSection('articles')}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-semibold text-ink-inverse transition-colors hover:bg-primary-hover"
+                >
+                  <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>ایجاد اولین مقاله</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Real-Data KPI Metric Grid (9 Live Metrics) */}
       <section aria-label="شاخص‌های زنده سامانه">
         {loading && !data ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
+            {Array.from({ length: 9 }).map((_, index) => (
               <div
                 key={index}
                 className="admin-card-surface border border-border bg-surface p-5"
@@ -521,6 +653,43 @@ export function DashboardOverview({
               onClick={
                 consultationsDisplay.interactive
                   ? () => onSelectSection('consultations')
+                  : undefined
+              }
+            />
+            <MetricCard
+              label="حوزه‌های تخصصی"
+              value={practiceAreasDisplay.displayValue}
+              helper={practiceAreasDisplay.helperText}
+              tone={practiceAreasDisplay.tone}
+              icon={<Scale className="h-4 w-4 text-primary" aria-hidden="true" />}
+              onClick={
+                practiceAreasDisplay.interactive &&
+                canRoleAccessSection(profile.role, 'practice-areas')
+                  ? () => onSelectSection('practice-areas')
+                  : undefined
+              }
+            />
+            <MetricCard
+              label={profile.role === 'lawyer' ? 'پرونده وکیل شما' : 'وکلا و همکاران'}
+              value={lawyersDisplay.displayValue}
+              helper={lawyersDisplay.helperText}
+              tone={lawyersDisplay.tone}
+              icon={<Users className="h-4 w-4 text-primary" aria-hidden="true" />}
+              onClick={
+                lawyersDisplay.interactive && canRoleAccessSection(profile.role, 'lawyers')
+                  ? () => onSelectSection('lawyers')
+                  : undefined
+              }
+            />
+            <MetricCard
+              label="دسته‌بندی‌ها / برچسب‌ها"
+              value={taxonomyDisplay.displayValue}
+              helper={taxonomyDisplay.helperText}
+              tone={taxonomyDisplay.tone}
+              icon={<FolderTree className="h-4 w-4 text-accent" aria-hidden="true" />}
+              onClick={
+                taxonomyDisplay.interactive
+                  ? () => onSelectSection('categories')
                   : undefined
               }
             />

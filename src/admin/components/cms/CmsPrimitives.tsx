@@ -45,6 +45,21 @@ export function StatusIndicator({ status }: { readonly status: string }) {
   );
 }
 
+/**
+ * Explicit non-production marker for seeded/demo records (`is_demo = true`).
+ */
+export function DemoRecordBadge({ isDemo }: { readonly isDemo?: boolean }) {
+  if (!isDemo) return null;
+  return (
+    <span
+      title="رکورد آزمایشی (Demo) در وب‌سایت عمومی منتشرشده نمایش داده نمی‌شود"
+      className="inline-flex items-center rounded-[var(--radius-sm)] border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900"
+    >
+      آزمایشی (Demo)
+    </span>
+  );
+}
+
 interface CmsPageHeaderProps {
   readonly title: string;
   readonly description?: string;

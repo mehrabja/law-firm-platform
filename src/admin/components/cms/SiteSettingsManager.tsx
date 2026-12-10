@@ -26,6 +26,8 @@ interface SiteSettingsManagerProps {
   readonly profile: AdminUserProfile;
   readonly onToast: (tone: ToastTone, title: string, detail?: string) => void;
   readonly onSessionExpired: () => Promise<void>;
+  readonly onDataChanged?: () => void;
+  readonly onBrandUpdated?: (brandNameFa: string) => void;
 }
 
 interface NavLinkItem {
@@ -104,6 +106,8 @@ export function SiteSettingsManager({
   profile,
   onToast,
   onSessionExpired,
+  onDataChanged,
+  onBrandUpdated,
 }: SiteSettingsManagerProps) {
   const [form, setForm] = useState<SettingsFormState>(() => createEmptySettingsForm());
   const [loading, setLoading] = useState(true);
@@ -286,6 +290,8 @@ export function SiteSettingsManager({
       });
 
       setForm((prev) => ({ ...prev, id: settingsId }));
+      onBrandUpdated?.(payload.brand_name_fa);
+      onDataChanged?.();
       onToast('success', 'تنظیمات سایت با موفقیت ذخیره شد');
       void notifyAdminPublishTrigger({
         client,

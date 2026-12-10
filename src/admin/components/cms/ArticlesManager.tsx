@@ -43,6 +43,7 @@ import {
   CmsPagination,
   CmsToolbar,
   ConfirmDialog,
+  DemoRecordBadge,
   HINT_CLASS,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -70,6 +71,7 @@ interface ArticleListRow {
   readonly primary_category_id: string | null;
   readonly author_lawyer_id: string | null;
   readonly created_by: string | null;
+  readonly is_demo: boolean;
   readonly featured: boolean;
   readonly updated_at: string;
   readonly published_at: string | null;
@@ -214,7 +216,7 @@ export function ArticlesManager({
       let query = client
         .from('legal_articles')
         .select(
-          'id, slug, title, status, primary_category_id, author_lawyer_id, created_by, featured, updated_at, published_at',
+          'id, slug, title, status, is_demo, primary_category_id, author_lawyer_id, created_by, featured, updated_at, published_at',
           { count: 'exact' },
         )
         .order('updated_at', { ascending: false })
@@ -414,6 +416,7 @@ export function ArticlesManager({
           .from('legal_articles')
           .insert({
             ...basePayload,
+            is_demo: false,
             created_by: profile.id,
           })
           .select('id')
@@ -543,7 +546,10 @@ export function ArticlesManager({
       header: 'عنوان مقاله',
       render: (row) => (
         <div className="min-w-[200px]">
-          <p className="font-medium text-ink">{row.title}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-medium text-ink">{row.title}</p>
+            <DemoRecordBadge isDemo={row.is_demo} />
+          </div>
           <p dir="ltr" className="mt-0.5 text-right text-[11px] text-ink-soft">
             /{row.slug}
           </p>
@@ -1261,7 +1267,10 @@ export function ArticlesManager({
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold text-ink">{row.title}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold text-ink">{row.title}</p>
+                      <DemoRecordBadge isDemo={row.is_demo} />
+                    </div>
                     <p dir="ltr" className="mt-0.5 truncate text-right text-[11px] text-ink-soft">
                       /{row.slug}
                     </p>

@@ -1,21 +1,31 @@
 import { isPublicSupabaseConfigured, type EnvRecord } from '../supabase/env';
 
+function isProductionEnvironment(env: EnvRecord): boolean {
+  return (
+    String(env.NODE_ENV ?? '').trim().toLowerCase() === 'production' ||
+    String(env.PROD ?? '').trim().toLowerCase() === 'true'
+  );
+}
+
 /**
- * Determines whether local demo fixtures may be used when Supabase credentials are absent.
+ * Determines whether unconfigured fallback mode may be used when Supabase credentials are absent.
  *
  * Rules:
- * - If real Supabase credentials are configured: NEVER use local demo fixtures.
- * - If `STRICT_SUPABASE_BUILD=true`: NEVER fall back to demo fixtures (fail fast).
- * - Otherwise (local development/staging preview without credentials): allow local demo fallback.
+ * - If real Supabase credentials are configured: NEVER use fallback mode.
+ * - If `STRICT_SUPABASE_BUILD=true` or running in production (`NODE_ENV=production` / `PROD=true`): fail closed.
+ * - In non-production, fallback mode requires explicit `ALLOW_DEMO_FALLBACK=true`.
  */
 export function shouldAllowDemoFallback(env: EnvRecord): boolean {
   if (isPublicSupabaseConfigured(env)) {
     return false;
   }
-  if (String(env.STRICT_SUPABASE_BUILD ?? '').toLowerCase() === 'true') {
+  if (String(env.STRICT_SUPABASE_BUILD ?? '').trim().toLowerCase() === 'true') {
     return false;
   }
-  return true;
+  if (isProductionEnvironment(env)) {
+    return false;
+  }
+  return String(env.ALLOW_DEMO_FALLBACK ?? '').trim().toLowerCase() === 'true';
 }
 
 /**
@@ -26,9 +36,9 @@ export function filterPublicProductionRows<T extends { readonly is_demo?: boolea
   rows: readonly T[],
   env: EnvRecord,
 ): readonly T[] {
-  const isProd = String(env.NODE_ENV ?? '').toLowerCase() === 'production';
+  const isProd = isProductionEnvironment(env);
   const allowDemoInNonProd =
-    !isProd && String(env.ALLOW_DEMO_IN_STAGING ?? '').toLowerCase() === 'true';
+    !isProd && String(env.ALLOW_DEMO_IN_STAGING ?? '').trim().toLowerCase() === 'true';
   if (allowDemoInNonProd) {
     return rows;
   }
@@ -70,11 +80,19 @@ export function isMissingSupabaseSchemaError(error: unknown): boolean {
 }
 
 /**
- * Allows falling back to local editorial fixtures ONLY when:
- * - `STRICT_SUPABASE_BUILD` is NOT `"true"`, AND
+ * Allows falling back to an empty unconfigured snapshot ONLY when:
+ * - NOT in production (`NODE_ENV=production` / `PROD=true`),
+ * - `STRICT_SUPABASE_BUILD` is NOT `"true"`,
+ * - `ALLOW_DEMO_FALLBACK` is explicitly `"true"`, AND
  * - Supabase failed specifically due to uninitialized schema (not auth/invalid key errors).
  */
 export function shouldFallbackOnMissingSchema(env: EnvRecord): boolean {
-  return String(env.STRICT_SUPABASE_BUILD ?? '').trim().toLowerCase() !== 'true';
+  if (isProductionEnvironment(env)) {
+    return false;
+  }
+  if (String(env.STRICT_SUPABASE_BUILD ?? '').trim().toLowerCase() === 'true') {
+    return false;
+  }
+  return String(env.ALLOW_DEMO_FALLBACK ?? '').trim().toLowerCase() === 'true';
 }
 

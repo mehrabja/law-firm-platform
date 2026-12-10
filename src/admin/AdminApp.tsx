@@ -638,6 +638,7 @@ export function AdminApp({ brandName: initialBrandName = '' }: AdminAppProps) {
               <DashboardOverview
                 profile={profile}
                 client={activeClient}
+                brandName={brandName}
                 data={overview}
                 loading={overviewLoading}
                 error={overviewError}
@@ -692,6 +693,7 @@ export function AdminApp({ brandName: initialBrandName = '' }: AdminAppProps) {
                 profile={profile}
                 onToast={pushToast}
                 onSessionExpired={triggerSessionExpired}
+                onDataChanged={() => void handleRefreshOverview()}
               />
             ) : activeSection === 'tags' && activeClient ? (
               <TaxonomyManager
@@ -700,6 +702,7 @@ export function AdminApp({ brandName: initialBrandName = '' }: AdminAppProps) {
                 profile={profile}
                 onToast={pushToast}
                 onSessionExpired={triggerSessionExpired}
+                onDataChanged={() => void handleRefreshOverview()}
               />
             ) : activeSection === 'comments' && activeClient ? (
               <CommentsManager
@@ -738,6 +741,8 @@ export function AdminApp({ brandName: initialBrandName = '' }: AdminAppProps) {
                 profile={profile}
                 onToast={pushToast}
                 onSessionExpired={triggerSessionExpired}
+                onDataChanged={() => void handleRefreshOverview()}
+                onBrandUpdated={(name) => setBrandName(name)}
               />
             ) : (
               <SectionShellView

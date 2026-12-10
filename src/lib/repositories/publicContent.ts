@@ -98,6 +98,7 @@ function readRuntimeEnv(): EnvRecord {
       procEnv.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     ),
     NODE_ENV: pickNonEmptyEnv(procEnv.NODE_ENV, metaEnv.MODE),
+    PROD: pickNonEmptyEnv(metaEnv.PROD ? 'true' : undefined, procEnv.PROD),
     STRICT_SUPABASE_BUILD: pickNonEmptyEnv(
       procEnv.STRICT_SUPABASE_BUILD,
       metaEnv.STRICT_SUPABASE_BUILD,
@@ -826,7 +827,7 @@ export async function loadPublicContentSnapshot(
       return buildEmptyUnconfiguredSnapshot();
     }
     throw new Error(
-      'STRICT_SUPABASE_BUILD is enabled, but PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY are missing.',
+      'PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY are missing or invalid. Production and strict builds fail closed unless valid Supabase configuration is provided (non-production previews require ALLOW_DEMO_FALLBACK=true).',
     );
   }
 
@@ -844,7 +845,7 @@ export async function loadPublicContentSnapshot(
     } else {
       return Promise.reject(
         new Error(
-          'STRICT_SUPABASE_BUILD is enabled, but PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY are missing.',
+          'PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY are missing or invalid. Production and strict builds fail closed unless valid Supabase configuration is provided (non-production previews require ALLOW_DEMO_FALLBACK=true).',
         ),
       );
     }
