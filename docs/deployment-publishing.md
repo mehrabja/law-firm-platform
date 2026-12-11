@@ -39,7 +39,7 @@
 5. برای Preview آزمایشی فقط متغیرهای Preview را تعریف کنید:
    - `PUBLIC_PRELAUNCH_MODE=true`
    - `ALLOW_DEMO_FALLBACK=true` (فقط برای Preview نمایشی بدون Supabase؛ هرگز در Production)
-   - متغیرهای Supabase را فقط پس از آماده‌شدن یک پروژهٔ جداگانهٔ Development/Staging و اجرای/آزمایش Migration 007 اضافه کنید.
+   - متغیرهای Supabase را فقط پس از آماده‌شدن یک پروژهٔ جداگانهٔ Development/Staging و اجرای/آزمایش Migrationهای 007 و 008 اضافه کنید.
 6. تا وقتی مقصد Supabase و متغیرهای واقعی تأیید نشده‌اند، هیچ کلید Production، `SUPABASE_SECRET_KEY`، `TURNSTILE_SECRET_KEY`، `CONSULTATION_RATE_LIMIT_SALT` یا کلید Mux را به Preview اضافه نکنید. در این حالت فرم‌های مشاوره/دیدگاه و عملیات احراز هویت/آپلود برای تست انتهابه‌انتها آماده نیستند؛ این Preview فقط ظاهر و مسیرهای عمومی نمایشی را بررسی می‌کند.
 7. در Settings → Deployment Protection، Vercel Authentication را برای Preview فعال یا وضعیت محافظت خودکار را تأیید کنید. لینک Preview را قبل از این بررسی عمومی نکنید.
 8. پس از اتصال، یک commit از همین شاخه باید به‌عنوان Preview قابل مشاهده شود. URL ارائه‌شده توسط Vercel را از صفحهٔ Deployment بردارید؛ دامنهٔ اختصاصی یا DNS در این مرحله تنظیم نمی‌شود.
