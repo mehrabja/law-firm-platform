@@ -9,6 +9,7 @@ import {
   isValidMuxPlaybackId,
   verifyMuxWebhookSignature,
 } from './muxSecurity';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
 
 export interface MuxWebhookVideoRow {
   readonly id: string;
@@ -186,24 +187,18 @@ export async function handleMuxWebhook(
   }
 
   // 1. Read exact raw unparsed request body BEFORE any JSON parsing
-  let rawBody = '';
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse(400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_WEBHOOK_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'Unable to read request body.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'Webhook payload exceeds maximum allowed size.'
+        : 'Unable to read request body.',
     });
   }
-
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_WEBHOOK_BYTES) {
-    return jsonResponse(413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'Webhook payload exceeds maximum allowed size.',
-    });
-  }
+  const rawBody = bodyRead.text;
 
   // 2. Cryptographically verify Mux-Signature header against rawBody
   const signatureHeader =
