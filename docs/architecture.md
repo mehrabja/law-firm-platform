@@ -35,7 +35,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
    - Handles all operations requiring server-side secrets, privileged verification, rate limiting, or third-party webhooks:
      - `publish-content.ts` (Vercel `/api/publish-content` & Netlify `/.netlify/functions/publish-content`): Verifies Supabase JWT & active `admin` role in `profiles`, updates content status, records `activity_logs`, enforces cooldown duplicate-build protection, and triggers `DEPLOY_BUILD_HOOK_URL` (or `VERCEL_DEPLOY_HOOK_URL` / `NETLIFY_BUILD_HOOK`) server-side with strict HTTPS + host allowlist validation.
      - `mux-create-upload.ts` (Vercel `/api/mux-create-upload` & Netlify `/.netlify/functions/mux-create-upload`): Verifies Supabase JWT, active role (`admin`/`editor`/`lawyer`), and video ownership, calls Mux Direct Uploads API with non-wildcard `cors_origin` and `passthrough: videoId`, and returns a one-time direct upload URL.
-     - `mux-webhook.ts` (Vercel `/api/mux-webhook` & Netlify `/.netlify/functions/mux-webhook`): Verifies `Mux-Signature` via HMAC-SHA256 + `timingSafeEqual` against the exact raw request body read through the bounded streaming reader, enforces event idempotency (`last_mux_event_id`) and monotonic status transitions, and updates `educational_videos` with `mux_asset_id`, `mux_playback_id`, duration, and processing status.
+     - `mux-webhook.ts` (Vercel `/api/mux-webhook` & Netlify `/.netlify/functions/mux-webhook`): Verifies `Mux-Signature` via HMAC-SHA256 + `timingSafeEqual` against the exact raw request body read through the bounded streaming reader, preserves real Mux event IDs in `last_mux_event_id`, stores ID-less signed-body digests separately in `last_mux_event_digest` (Migration 008), and enforces replay checks plus monotonic status transitions, and updates `educational_videos` with `mux_asset_id`, `mux_playback_id`, duration, and processing status.
      - `submit-consultation.ts` (Phase 9): Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, consumes an atomic PostgreSQL sliding-window rate limit (`consume_public_rate_limit` in Migration 007), and inserts into `consultation_requests` using server-side credentials.
      - `submit-comment.ts` (optional, disabled by default): Validates and stores visitor comments in `pending` moderation status.
 
@@ -73,7 +73,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-05-1-report.md
 │   └── phase-06-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # Phase 4/4.1/4.1.1/7 forward-only SQL migrations (001-007), dev-only seed.sql, tests/rls_security.sql
+├── supabase/                       # Phase 4/4.1/4.1.1/7 forward-only SQL migrations (001-008), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
