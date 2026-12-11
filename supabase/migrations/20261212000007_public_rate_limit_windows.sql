@@ -110,11 +110,7 @@ BEGIN
     v_retry_after := GREATEST(
       1,
       pg_catalog.ceil(
-        pg_catalog.extract(
-          epoch FROM (
-            v_oldest + pg_catalog.make_interval(secs => p_window_seconds) - v_now
-          )
-        )
+        pg_catalog.date_part('epoch', (v_oldest + pg_catalog.make_interval(secs => p_window_seconds) - v_now))
       )::integer
     );
   END IF;
