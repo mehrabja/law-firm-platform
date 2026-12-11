@@ -3,16 +3,31 @@ import { isPublicSupabaseConfigured, type EnvRecord } from '../supabase/env';
 function isProductionEnvironment(env: EnvRecord): boolean {
   const vercelEnv = String(env.VERCEL_ENV ?? '').trim().toLowerCase();
   if (vercelEnv) {
-    // Vercel builds run with NODE_ENV=production even for Preview deployments.
-    // Trust only documented non-production values; unknown values fail closed.
     return vercelEnv !== 'preview' && vercelEnv !== 'development';
+  }
+
+  const explicitDeploymentEnvironment = String(env.APP_DEPLOY_ENV ?? '').trim().toLowerCase();
+  if (explicitDeploymentEnvironment) {
+    return ![
+      'development',
+      'test',
+      'preview',
+      'staging',
+      'deploy-preview',
+      'branch-deploy',
+      'dev',
+    ].includes(explicitDeploymentEnvironment);
   }
 
   const netlifyContext = String(env.CONTEXT ?? '').trim().toLowerCase();
   if (netlifyContext) {
-    // Netlify production builds also use NODE_ENV=production.
-    // deploy-preview, branch-deploy and dev are explicit non-production contexts.
     return !['deploy-preview', 'branch-deploy', 'dev'].includes(netlifyContext);
+  }
+
+  // Netlify Functions expose SITE_ID/SITE_NAME at runtime, but not CONTEXT.
+  // Without an explicit APP_DEPLOY_ENV Preview/Staging marker, fail closed.
+  if (String(env.SITE_ID ?? '').trim() || String(env.SITE_NAME ?? '').trim()) {
+    return true;
   }
 
   return (
