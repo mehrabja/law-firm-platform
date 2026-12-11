@@ -15,7 +15,7 @@
 BEGIN;
 
 -- Atomic sliding-window limiter verification (synthetic fingerprint; transaction rolls back).
-DO $
+DO $$
 DECLARE
   v_first record;
   v_second record;
@@ -46,10 +46,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL [rate-limit]: Scopes must be isolated';
   END IF;
 END
-$;
+$$;
 
 -- Verify Migration 008's operational digest stays outside the public video view.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -73,7 +73,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL [mux-digest]: operational digest leaked into public video view';
   END IF;
 END
-$;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Setup Synthetic Test Identities, Content Fixtures (Non-Demo vs Demo, Draft vs
