@@ -45,7 +45,10 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Build static site
+      - name: Build static site (isolated preview mode)
+        env:
+          VERCEL_ENV: preview
+          ALLOW_DEMO_FALLBACK: 'true'
         run: npm run build
 
       - name: Preserve regenerated package lock for review
