@@ -18,6 +18,7 @@ export interface MuxWebhookVideoRow {
   readonly mux_playback_id: string | null;
   readonly processing_status: VideoProcessingStatus;
   readonly last_mux_event_id: string | null;
+  readonly last_mux_event_digest: string | null;
 }
 
 export interface MuxWebhookVideoPatch {
@@ -28,6 +29,7 @@ export interface MuxWebhookVideoPatch {
   readonly duration_display?: string;
   readonly processing_status?: VideoProcessingStatus;
   readonly last_mux_event_id?: string | null;
+  readonly last_mux_event_digest?: string | null;
 }
 
 export interface MuxWebhookDeps {
@@ -102,7 +104,7 @@ function createSupabaseDeps(env: EnvRecord): Required<
 > {
   const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
   const columns =
-    'id, mux_upload_id, mux_asset_id, mux_playback_id, processing_status, last_mux_event_id';
+    'id, mux_upload_id, mux_asset_id, mux_playback_id, processing_status, last_mux_event_id, last_mux_event_digest';
 
   return {
     async findVideoById(id: string) {
@@ -232,9 +234,10 @@ export async function handleMuxWebhook(
   }
 
   const eventId = asNonEmptyString(payload.id);
-  const idempotencyKey =
-    eventId ??
-    `sha256:${createHash('sha256').update(rawBody, 'utf8').digest('hex')}`;
+  const idempotencyDigest = `sha256:${createHash('sha256').update(rawBody, 'utf8').digest('hex')}`;
+  // Keep the most recent real event ID and ID-less body digest in separate
+  // columns so an ID-less delivery cannot overwrite ID-based replay protection.
+  const idempotencyKey = eventId ?? idempotencyDigest;
   const eventType = asNonEmptyString(payload.type);
   const data = asRecord(payload.data);
 
@@ -323,8 +326,11 @@ export async function handleMuxWebhook(
     });
   }
 
-  // 6. Idempotency check against last_mux_event_id
-  if (video.last_mux_event_id === idempotencyKey) {
+  // 6. Check the matching marker without allowing one form to overwrite the other.
+  const isDuplicate = eventId
+    ? video.last_mux_event_id === eventId
+    : video.last_mux_event_digest === idempotencyDigest;
+  if (isDuplicate) {
     return jsonResponse(200, {
       ok: true,
       duplicate: true,
@@ -343,7 +349,8 @@ export async function handleMuxWebhook(
       mux_upload_id: uploadId ?? video.mux_upload_id,
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
-      last_mux_event_id: idempotencyKey,
+      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   } else if (eventType === 'video.asset.ready') {
     nextStatus = 'ready';
@@ -371,7 +378,8 @@ export async function handleMuxWebhook(
       duration_display:
         durationSeconds !== null ? formatDurationDisplay(durationSeconds) : undefined,
       processing_status: nextStatus,
-      last_mux_event_id: idempotencyKey,
+      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   } else {
     // video.asset.errored | video.upload.errored | video.upload.cancelled
@@ -380,7 +388,8 @@ export async function handleMuxWebhook(
       mux_upload_id: uploadId ?? video.mux_upload_id,
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
-      last_mux_event_id: idempotencyKey,
+      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   }
 
