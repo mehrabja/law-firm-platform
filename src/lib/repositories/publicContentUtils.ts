@@ -1,6 +1,20 @@
 import { isPublicSupabaseConfigured, type EnvRecord } from '../supabase/env';
 
 function isProductionEnvironment(env: EnvRecord): boolean {
+  const vercelEnv = String(env.VERCEL_ENV ?? '').trim().toLowerCase();
+  if (vercelEnv) {
+    // Vercel builds run with NODE_ENV=production even for Preview deployments.
+    // Trust only documented non-production values; unknown values fail closed.
+    return vercelEnv !== 'preview' && vercelEnv !== 'development';
+  }
+
+  const netlifyContext = String(env.CONTEXT ?? '').trim().toLowerCase();
+  if (netlifyContext) {
+    // Netlify production builds also use NODE_ENV=production.
+    // deploy-preview, branch-deploy and dev are explicit non-production contexts.
+    return !['deploy-preview', 'branch-deploy', 'dev'].includes(netlifyContext);
+  }
+
   return (
     String(env.NODE_ENV ?? '').trim().toLowerCase() === 'production' ||
     String(env.PROD ?? '').trim().toLowerCase() === 'true'
