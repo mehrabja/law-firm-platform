@@ -594,7 +594,7 @@ test('Mux webhook uses a signed-body SHA-256 idempotency key when event ID is ab
   const first = await handleMuxWebhook(makeRequest(), deps);
   assert.equal(first.status, 200);
   assert.equal(storedRow.last_mux_event_id, null);
-  assert.equal(storedRow.last_mux_event_digest?.startsWith('sha256:'), true);
+  assert.equal(String(storedRow.last_mux_event_digest).startsWith('sha256:'), true);
   assert.equal(updateCount, 1);
 
   const second = await handleMuxWebhook(makeRequest(), deps);
