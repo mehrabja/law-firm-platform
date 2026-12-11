@@ -19,6 +19,7 @@ import {
   type ConsultationInsertInput,
 } from './submitConsultationHandler';
 import { handleSubmitComment } from './submitCommentHandler';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
 import {
   resolveConsultationEndpoints,
   submitConsultationRequest,
@@ -57,6 +58,31 @@ function collectFilesRecursively(dir: string): string[] {
   }
   return out;
 }
+
+test('readRequestBodyWithLimit stops reading immediately after the byte cap is exceeded', async () => {
+  const encoder = new TextEncoder();
+  let pullCount = 0;
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pullCount += 1;
+      controller.enqueue(encoder.encode(pullCount === 1 ? '12345678' : 'abcdefgh'));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const request = new Request('https://mizan-law.ir/api/test', {
+    method: 'POST',
+    body: stream,
+    duplex: 'half',
+  } as RequestInit);
+
+  const result = await readRequestBodyWithLimit(request, 10);
+  assert.deepEqual(result, { ok: false, reason: 'too_large' });
+  assert.equal(cancelled, true);
+  assert.ok(pullCount <= 2, 'The body reader must stop after detecting the first over-limit chunk.');
+});
 
 /* =========================== 1. PHONE & PAYLOAD VALIDATION =========================== */
 
@@ -278,7 +304,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
     {
       env: BASE_ENV,
       rateLimiter: limiter,
-      countRecentByIpHash: async () => 0,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       insertConsultation: async (row) => {
         inserted = row;
       },
@@ -305,7 +331,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
       env: BASE_ENV,
       rateLimiter: limiter,
       fetchImpl: mockTurnstileOk,
-      countRecentByIpHash: async () => 0,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       insertConsultation: async (row) => {
         inserted = row;
       },
@@ -345,7 +371,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       fetchImpl: mockTurnstileOk,
-      countRecentByIpHash: async () => 5,
+      consumeRateLimit: async () => ({ allowed: false, retryAfterSeconds: 300, requestCount: 3 }),
       insertConsultation: async () => {
         throw new Error('Should not insert when rate limited');
       },
@@ -366,7 +392,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       fetchImpl: mockTurnstileOk,
-      countRecentByIpHash: async () => {
+      consumeRateLimit: async () => {
         throw new Error('database unavailable');
       },
       insertConsultation: async () => {
@@ -406,6 +432,7 @@ test('consultation and comment body limits count UTF-8 bytes rather than UTF-16 
     {
       env: BASE_ENV,
       areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       verifyPublishedTarget: async () => true,
       insertPendingComment: async () => {},
     },
@@ -434,6 +461,7 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
     {
       env: BASE_ENV,
       areCommentsEnabled: async () => false,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       verifyPublishedTarget: async () => true,
       insertPendingComment: async () => {
         throw new Error('Should not insert when disabled');
@@ -452,6 +480,7 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       verifyPublishedTarget: async () => true,
       fetchImpl: (async () =>
         new Response(JSON.stringify({ success: true }), {
@@ -476,6 +505,7 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       verifyPublishedTarget: async () => false,
       fetchImpl: (async () =>
         new Response(JSON.stringify({ success: true }), {
