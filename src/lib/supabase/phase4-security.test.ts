@@ -21,6 +21,7 @@ const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
 const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
 const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id_fix.sql';
 const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql';
+const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -98,6 +99,7 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     HARDENING_MIGRATION_FILE,
     STORAGE_OWNER_FIX_MIGRATION_FILE,
     RATE_LIMIT_MIGRATION_FILE,
+    MUX_DIGEST_MIGRATION_FILE,
   ]);
 });
 
@@ -523,5 +525,27 @@ test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () =
   assert.doesNotMatch(
     rateLimitSql,
     /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit[\s\S]*?TO\s+(?:anon|authenticated)/i,
+  );
+});
+
+
+test('Migration 008 preserves Mux event ID and ID-less digest separately without public exposure', () => {
+  const muxDigestSql = stripSqlComments(readMigration(MUX_DIGEST_MIGRATION_FILE));
+
+  assert.match(
+    muxDigestSql,
+    /ALTER TABLE public\\.educational_videos ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
+  );
+  assert.match(
+    muxDigestSql,
+    /REVOKE SELECT \\(last_mux_event_digest\\) ON TABLE public\\.educational_videos FROM PUBLIC, anon, authenticated/i,
+  );
+
+  const databaseTypes = fs.readFileSync(path.join(ROOT_DIR, 'src/types/supabase.ts'), 'utf8');
+  assert.match(databaseTypes, /last_mux_event_digest: string \\| null/);
+  assert.match(
+    databaseTypes,
+    /'mux_upload_id' \\| 'mux_asset_id' \\| 'last_mux_event_id' \\| 'last_mux_event_digest' \\| 'status'/,
+    'The public educational video view must omit the internal event digest column',
   );
 });
