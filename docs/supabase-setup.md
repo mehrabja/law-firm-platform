@@ -35,9 +35,9 @@ cp .env.example .env
 
 ---
 
-## 3. Apply All Seven Ordered SQL Migrations (001–007)
+## 3. Apply All Eight Ordered SQL Migrations (001–008)
 
-Migrations are strictly forward-only and **must** be applied in numerical order through Migration 007 (`20261212000007_public_rate_limit_windows.sql`). Apply them first to a dedicated development/staging Supabase project, never to Production as part of Preview setup:
+Migrations are strictly forward-only and **must** be applied in numerical order through Migration 008 (`20261212000008_mux_webhook_digest_idempotency.sql`). Apply them first to a dedicated development/staging Supabase project, never to Production as part of Preview setup:
 
 ### Option A — Supabase CLI (Recommended)
 
@@ -57,13 +57,14 @@ psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/2026040100
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203000005_phase4_security_hardening.sql
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203000006_phase4_storage_owner_id_fix.sql
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000007_public_rate_limit_windows.sql
+psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000008_mux_webhook_digest_idempotency.sql
 ```
 
 ---
 
 ## 4. Run Live Multi-Role RLS & Storage Verification (Development Project Only)
 
-After applying Migrations `001`–`007`, execute the transactional RLS and atomic rate-limit test suite against your **development** Supabase PostgreSQL instance (rolls back automatically):
+After applying Migrations `001`–`008`, execute the transactional RLS and atomic rate-limit test suite against your **development** Supabase PostgreSQL instance (rolls back automatically):
 
 ```bash
 psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
