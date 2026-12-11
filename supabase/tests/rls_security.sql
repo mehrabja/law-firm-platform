@@ -14,6 +14,40 @@
 
 BEGIN;
 
+-- Atomic sliding-window limiter verification (synthetic fingerprint; transaction rolls back).
+DO $
+DECLARE
+  v_first record;
+  v_second record;
+  v_blocked record;
+  v_other_scope record;
+BEGIN
+  SELECT * INTO v_first
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_first.allowed IS DISTINCT FROM true OR v_first.request_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: First request should be allowed';
+  END IF;
+
+  SELECT * INTO v_second
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_second.allowed IS DISTINCT FROM true OR v_second.request_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Second request should be allowed';
+  END IF;
+
+  SELECT * INTO v_blocked
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_blocked.allowed IS DISTINCT FROM false OR v_blocked.retry_after_seconds < 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Third request should be blocked with a retry delay';
+  END IF;
+
+  SELECT * INTO v_other_scope
+    FROM public.consume_public_rate_limit('comment', repeat('a', 32), 2, 60);
+  IF v_other_scope.allowed IS DISTINCT FROM true OR v_other_scope.request_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Scopes must be isolated';
+  END IF;
+END
+$;
+
 -- -----------------------------------------------------------------------------
 -- Setup Synthetic Test Identities, Content Fixtures (Non-Demo vs Demo, Draft vs
 -- In-Review vs Published vs Archived), Join Rows & Storage Objects
