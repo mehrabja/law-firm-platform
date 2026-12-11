@@ -215,7 +215,10 @@ test('parseSitePageSections extracts highlights, rich bodyDoc, and drops unsafe 
 test('Source files contain zero legacy @/data or @/lib/content static data imports', () => {
   const srcRoot = path.resolve(process.cwd(), 'src');
   assert.equal(fs.existsSync(path.join(srcRoot, 'data')), true);
-  assert.equal(fs.readdirSync(path.join(srcRoot, 'data')).length, 0);
+  assert.deepEqual(
+    fs.readdirSync(path.join(srcRoot, 'data')).filter((entry) => entry !== '.gitkeep'),
+    [],
+  );
   assert.equal(fs.existsSync(path.join(srcRoot, 'lib', 'content.ts')), false);
 
   const collectedFiles: string[] = [];
