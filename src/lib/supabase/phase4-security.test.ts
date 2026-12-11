@@ -505,7 +505,7 @@ test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () =
   assert.match(rateLimitSql, /ALTER TABLE public\.public_rate_limit_windows ENABLE ROW LEVEL SECURITY/i);
   assert.match(
     rateLimitSql,
-    /REVOKE ALL ON TABLE public\.public_rate_limit_windows FROM PUBLIC, anon, authenticated, service_role/i,
+    /REVOKE ALL ON TABLE public\.public_rate_limit_windows\s+FROM PUBLIC, anon, authenticated, service_role/i,
   );
   assert.match(
     rateLimitSql,
@@ -514,11 +514,11 @@ test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () =
   assert.match(rateLimitSql, /FOR UPDATE/i);
   assert.match(
     rateLimitSql,
-    /REVOKE ALL ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\) FROM PUBLIC, anon, authenticated/i,
+    /REVOKE ALL ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\)\s+FROM PUBLIC, anon, authenticated/i,
   );
   assert.match(
     rateLimitSql,
-    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\) TO service_role/i,
+    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\)\s+TO service_role/i,
   );
   assert.doesNotMatch(
     rateLimitSql,
