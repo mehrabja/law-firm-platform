@@ -164,7 +164,8 @@ export function extractClientIp(request: Request, env: EnvRecord = {}): string {
     case 'vercel':
       candidate =
         request.headers.get('x-vercel-forwarded-for')?.split(',')[0] ??
-        request.headers.get('x-forwarded-for')?.split(',')[0];
+        request.headers.get('x-forwarded-for')?.split(',')[0] ??
+        null;
       break;
     default:
       if (isProductionEnvironment(env)) return 'unknown';
