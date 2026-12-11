@@ -6,11 +6,17 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 const TURNSTILE_TIMEOUT_MS = 6_000;
 
 function isProductionEnvironment(env: EnvRecord): boolean {
+  // Prefer host-specific deployment context so a production-optimized Preview
+  // build is not mistaken for a live Production deployment.
+  const vercelEnvironment = env.VERCEL_ENV?.trim().toLowerCase();
+  if (vercelEnvironment) return vercelEnvironment === 'production';
+
+  const netlifyContext = env.CONTEXT?.trim().toLowerCase();
+  if (netlifyContext) return netlifyContext === 'production';
+
   return (
     env.NODE_ENV?.trim().toLowerCase() === 'production' ||
-    env.PROD?.trim().toLowerCase() === 'true' ||
-    env.VERCEL_ENV?.trim().toLowerCase() === 'production' ||
-    env.CONTEXT?.trim().toLowerCase() === 'production'
+    env.PROD?.trim().toLowerCase() === 'true'
   );
 }
 
@@ -195,7 +201,7 @@ export function hashClientIp(ip: string, env: EnvRecord): string {
     : dedicatedSalt ||
       env.TURNSTILE_SECRET_KEY?.trim() ||
       env.SUPABASE_SECRET_KEY?.trim() ||
-      'mizan-consultation-development-only-salt';
+      'mizan-consultation-default-salt';
 
   return createHmac('sha256', salt).update(ip, 'utf8').digest('hex').slice(0, 32);
 }

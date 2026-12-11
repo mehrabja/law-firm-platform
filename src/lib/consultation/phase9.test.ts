@@ -172,6 +172,14 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
   );
   assert.equal(productionMissingFlag.ok, false);
   assert.equal(productionMissingFlag.reason, 'production_configuration_missing');
+
+  const previewBuild = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', VERCEL_ENV: 'preview' },
+    '203.0.113.10',
+  );
+  assert.equal(previewBuild.ok, true);
+  assert.equal(previewBuild.configured, false);
 });
 
 test('extractClientIp, hashClientIp, and InMemoryRateLimiter protect raw IPs and enforce limits', () => {
