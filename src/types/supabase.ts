@@ -479,6 +479,7 @@ export interface Database {
           mux_playback_id: string | null;
           processing_status: VideoProcessingStatus;
           last_mux_event_id: string | null;
+          last_mux_event_digest: string | null;
           status: PublicationStatus;
           featured: boolean;
           is_demo: boolean;
@@ -507,6 +508,7 @@ export interface Database {
           mux_asset_id?: string | null;
           mux_playback_id?: string | null;
           processing_status?: VideoProcessingStatus;
+          last_mux_event_digest?: string | null;
           status?: PublicationStatus;
           featured?: boolean;
           is_demo?: boolean;
@@ -531,6 +533,7 @@ export interface Database {
           mux_playback_id?: string | null;
           processing_status?: VideoProcessingStatus;
           last_mux_event_id?: string | null;
+          last_mux_event_digest?: string | null;
           status?: PublicationStatus;
           featured?: boolean;
           is_demo?: boolean;
@@ -1023,7 +1026,7 @@ export interface Database {
       public_educational_videos: {
         Row: Omit<
           Database['public']['Tables']['educational_videos']['Row'],
-          'mux_upload_id' | 'mux_asset_id' | 'last_mux_event_id' | 'status' | 'created_by' | 'reviewed_by' | 'reviewed_at' | 'created_at'
+          'mux_upload_id' | 'mux_asset_id' | 'last_mux_event_id' | 'last_mux_event_digest' | 'status' | 'created_by' | 'reviewed_by' | 'reviewed_at' | 'created_at'
         >;
         Relationships: [];
       };
