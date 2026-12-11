@@ -10,6 +10,8 @@ import {
   InMemoryRateLimiter,
   verifyTurnstileToken,
 } from './turnstile';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
+import { consumePublicRateLimit, type PublicRateLimitResult } from './rateLimit';
 
 export interface SubmitCommentDeps {
   readonly env?: EnvRecord;
@@ -17,6 +19,12 @@ export interface SubmitCommentDeps {
   readonly fetchImpl?: typeof fetch;
   readonly rateLimiter?: InMemoryRateLimiter;
   readonly areCommentsEnabled?: () => Promise<boolean>;
+  readonly consumeRateLimit?: (
+    scope: 'comment',
+    ipHash: string,
+    maxRequests: number,
+    windowSeconds: number,
+  ) => Promise<PublicRateLimitResult>;
   readonly verifyPublishedTarget?: (
     targetType: CommentTargetType,
     targetId: string,
@@ -68,7 +76,7 @@ function jsonResponse(
 }
 
 function createSupabaseDeps(env: EnvRecord): Required<
-  Pick<SubmitCommentDeps, 'areCommentsEnabled' | 'verifyPublishedTarget' | 'insertPendingComment'>
+  Pick<SubmitCommentDeps, 'areCommentsEnabled' | 'consumeRateLimit' | 'verifyPublishedTarget' | 'insertPendingComment'>
 > {
   const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
 
@@ -81,6 +89,10 @@ function createSupabaseDeps(env: EnvRecord): Required<
         .maybeSingle();
       if (error || !data) return false;
       return Boolean(data.comments_enabled);
+    },
+
+    async consumeRateLimit(scope, ipHash, maxRequests, windowSeconds) {
+      return consumePublicRateLimit(supabase, scope, ipHash, maxRequests, windowSeconds);
     },
 
     async verifyPublishedTarget(targetType, targetId) {
@@ -160,10 +172,14 @@ export async function handleSubmitComment(
   let resolvedDeps: ReturnType<typeof createSupabaseDeps>;
   try {
     const needsSupabase =
-      !deps.areCommentsEnabled || !deps.verifyPublishedTarget || !deps.insertPendingComment;
+      !deps.areCommentsEnabled ||
+      !deps.consumeRateLimit ||
+      !deps.verifyPublishedTarget ||
+      !deps.insertPendingComment;
     const fallback = needsSupabase ? createSupabaseDeps(env) : null;
     resolvedDeps = {
       areCommentsEnabled: deps.areCommentsEnabled ?? fallback!.areCommentsEnabled,
+      consumeRateLimit: deps.consumeRateLimit ?? fallback!.consumeRateLimit,
       verifyPublishedTarget: deps.verifyPublishedTarget ?? fallback!.verifyPublishedTarget,
       insertPendingComment: deps.insertPendingComment ?? fallback!.insertPendingComment,
     };
@@ -185,24 +201,18 @@ export async function handleSubmitComment(
     });
   }
 
-  let rawBody = '';
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse(request, env, 400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_BODY_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(request, env, tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'خواندن اطلاعات دیدگاه ناموفق بود.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'حجم دیدگاه بیش از حد مجاز است.'
+        : 'خواندن اطلاعات دیدگاه ناموفق بود.',
     });
   }
-
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(request, env, 413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'حجم دیدگاه بیش از حد مجاز است.',
-    });
-  }
+  const rawBody = bodyRead.text;
 
   let parsed: unknown;
   try {
@@ -264,6 +274,25 @@ export async function handleSubmitComment(
       ok: false,
       code: 'TURNSTILE_FAILED',
       message: 'اعتبارسنجی امنیتی تایید نشد. لطفاً دوباره تلاش کنید.',
+    });
+  }
+
+  let persistentRateLimit: PublicRateLimitResult;
+  try {
+    persistentRateLimit = await resolvedDeps.consumeRateLimit('comment', ipHash, 5, 900);
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'RATE_LIMIT_UNAVAILABLE',
+      message: 'بررسی محدودیت تعداد دیدگاه‌ها موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
+    });
+  }
+  if (!persistentRateLimit.allowed) {
+    return jsonResponse(request, env, 429, {
+      ok: false,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: Math.max(1, persistentRateLimit.retryAfterSeconds),
+      message: 'تعداد دیدگاه‌های ارسالی بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.',
     });
   }
 
