@@ -15,6 +15,7 @@ const VALID_BASE_ENV = {
   TURNSTILE_SECRET_KEY: '0x4AAAAAA_secret_key',
   REQUIRE_TURNSTILE: 'true',
   CONSULTATION_RATE_LIMIT_SALT: 'a-very-strong-random-32-char-salt-value',
+  TRUSTED_PROXY_PLATFORM: 'vercel',
   STRICT_SUPABASE_BUILD: 'true',
   MUX_TOKEN_ID: 'mux-token-id',
   MUX_TOKEN_SECRET: 'mux-token-secret',
@@ -61,6 +62,34 @@ test('evaluateReleaseReadiness blocks unsafe production setups (placeholder doma
   assert.ok(errorCodes.includes('TURNSTILE_NOT_FAIL_CLOSED'));
   assert.ok(errorCodes.includes('RATE_LIMIT_SALT_WEAK'));
   assert.ok(report.warnings.some((w) => w.code === 'PROD_PRELAUNCH_STILL_ON'));
+});
+
+test('evaluateReleaseReadiness requires an explicit trusted proxy platform in production', () => {
+  const missingPlatform = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: undefined,
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    missingPlatform.errors.some((item) => item.code === 'TRUSTED_PROXY_PLATFORM_INVALID'),
+  );
+
+  const invalidPlatform = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'untrusted-proxy',
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    invalidPlatform.errors.some((item) => item.code === 'TRUSTED_PROXY_PLATFORM_INVALID'),
+  );
 });
 
 test('evaluateReleaseReadiness enforces prelaunch protection on staging and blocks secret leaks in PUBLIC_* vars', () => {

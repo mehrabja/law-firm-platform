@@ -112,7 +112,7 @@ function createSupabaseDeps(env: EnvRecord): Required<
         .gte('created_at', sinceIso);
 
       if (error || typeof count !== 'number') {
-        return 0;
+        throw new Error('Persistent consultation rate-limit lookup failed.');
       }
       return count;
     },
@@ -183,7 +183,7 @@ export async function handleSubmitConsultation(
     });
   }
 
-  if (rawBodyText.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(rawBodyText).byteLength > MAX_BODY_BYTES) {
     return jsonResponse(request, env, 413, {
       ok: false,
       code: 'PAYLOAD_TOO_LARGE',
@@ -222,8 +222,17 @@ export async function handleSubmitConsultation(
   }
 
   // 3. Sliding-window rate limiting (per-instance memory + persistent ip_hash)
-  const clientIp = extractClientIp(request);
-  const ipHash = hashClientIp(clientIp, env);
+  const clientIp = extractClientIp(request, env);
+  let ipHash: string;
+  try {
+    ipHash = hashClientIp(clientIp, env);
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'RATE_LIMIT_CONFIG_MISSING',
+      message: 'سامانه محدودسازی درخواست در این محیط به‌درستی پیکربندی نشده است.',
+    });
+  }
   const rateConfig = resolveRateLimitConfig(env);
   const currentMs = nowMs();
 
@@ -258,7 +267,10 @@ export async function handleSubmitConsultation(
   );
 
   if (!turnstileResult.ok) {
-    if (turnstileResult.reason === 'missing_secret_required') {
+    if (
+      turnstileResult.reason === 'missing_secret_required' ||
+      turnstileResult.reason === 'production_configuration_missing'
+    ) {
       return jsonResponse(request, env, 503, {
         ok: false,
         code: 'TURNSTILE_CONFIG_MISSING',
@@ -298,7 +310,16 @@ export async function handleSubmitConsultation(
 
   // 6. Persistent cross-cold-start rate limit verification via hashed IP
   const sinceIso = new Date(currentMs - rateConfig.windowMs).toISOString();
-  const recentCount = await resolvedDeps.countRecentByIpHash(ipHash, sinceIso);
+  let recentCount: number;
+  try {
+    recentCount = await resolvedDeps.countRecentByIpHash(ipHash, sinceIso);
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'RATE_LIMIT_UNAVAILABLE',
+      message: 'بررسی محدودیت تعداد درخواست‌ها موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
+    });
+  }
   if (recentCount >= rateConfig.maxRequests) {
     const retryAfterSeconds = Math.ceil(rateConfig.windowMs / 1000);
     return jsonResponse(

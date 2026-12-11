@@ -169,6 +169,16 @@ export function evaluateReleaseReadiness(
           'CONSULTATION_RATE_LIMIT_SALT must be set to a random secret (>= 16 chars) in production.',
       });
     }
+
+    const trustedProxyPlatform = (env.TRUSTED_PROXY_PLATFORM ?? '').trim().toLowerCase();
+    if (!['cloudflare', 'netlify', 'vercel'].includes(trustedProxyPlatform)) {
+      errors.push({
+        code: 'TRUSTED_PROXY_PLATFORM_INVALID',
+        severity: 'error',
+        message:
+          'TRUSTED_PROXY_PLATFORM must explicitly match the production ingress proxy: cloudflare, netlify, or vercel.',
+      });
+    }
   } else if (!turnstileSiteKey || !turnstileSecretKey) {
     warnings.push({
       code: 'STAGING_TURNSTILE_OPTIONAL',

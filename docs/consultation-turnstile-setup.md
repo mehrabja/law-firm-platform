@@ -19,12 +19,15 @@
 | `PUBLIC_TURNSTILE_SITE_KEY` | عمومی (Build-time) | کلید عمومی سایت از Cloudflare Turnstile؛ در صورت تنظیم، ویجت تایید انسانی روی `/consultation` نمایش داده می‌شود. |
 | `TURNSTILE_SECRET_KEY` | **فقط سرور** | کلید محرمانه Turnstile برای اعتبارسنجی سرورساید توکن پیش از ثبت در Supabase. |
 | `REQUIRE_TURNSTILE` | **فقط سرور** | در محیط Production روی `true` قرار دهید تا در نبود `TURNSTILE_SECRET_KEY` سرور به‌صورت Fail-Closed رفتار کند. |
-| `CONSULTATION_RATE_LIMIT_SALT` | **فقط سرور** | نمک اختصاصی برای هش یک‌طرفه HMAC-SHA256 نشانی IP (هیچ IP خامی در پایگاه‌داده ذخیره نمی‌شود). |
+| `CONSULTATION_RATE_LIMIT_SALT` | **فقط سرور** | نمک تصادفی اختصاصی برای هش یک‌طرفه HMAC-SHA256 نشانی IP؛ در Production حداقل ۱۶ نویسه و بدون جایگزین ثابت یا استفاده از Secretهای دیگر. |
+| `TRUSTED_PROXY_PLATFORM` | **فقط سرور** | نام پروکسی ورودی واقعی محیط تولید: دقیقاً یکی از `cloudflare`، `netlify` یا `vercel`. فقط هدر متعلق به همان پلتفرم معتبر تلقی می‌شود. |
 | `CONSULTATION_RATE_LIMIT_MAX` | **فقط سرور** | سقف مجاز ارسال از هر نشانی هش‌شده در بازه زمانی (پیش‌فرض: `5`). |
 | `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` | **فقط سرور** | بازه زمانی محدودیت نرخ بر حسب دقیقه (پیش‌فرض: `15`). |
 | `SUPABASE_SECRET_KEY` | **فقط سرور** | ثبت امن درخواست در جدول `consultation_requests` (دسترسی `anon` به این جدول به‌طور کامل مسدود است). |
 
 ---
+
+در محیط Production، هر دو مقدار `REQUIRE_TURNSTILE=true` و `TRUSTED_PROXY_PLATFORM` معتبر الزامی هستند. در نبود Secret، Salt اختصاصی، یا هدر IP معتبر از پروکسی انتخاب‌شده، درخواست‌های مشاوره/دیدگاه به‌صورت Fail-Closed رد می‌شوند؛ برای فعال‌سازی این کنترل‌ها، میزبان واقعی را ابتدا مشخص کنید. این راهنما هیچ میزبان تولیدی را از پیش فرض نمی‌گیرد.
 
 ## ۳. کنترل دسترسی در پنل مدیریت (`/admin`)
 

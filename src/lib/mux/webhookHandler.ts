@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, VideoProcessingStatus } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
@@ -196,7 +197,7 @@ export async function handleMuxWebhook(
     });
   }
 
-  if (rawBody.length > MAX_WEBHOOK_BYTES) {
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_WEBHOOK_BYTES) {
     return jsonResponse(413, {
       ok: false,
       code: 'PAYLOAD_TOO_LARGE',
@@ -236,6 +237,9 @@ export async function handleMuxWebhook(
   }
 
   const eventId = asNonEmptyString(payload.id);
+  const idempotencyKey =
+    eventId ??
+    `sha256:${createHash('sha256').update(rawBody, 'utf8').digest('hex')}`;
   const eventType = asNonEmptyString(payload.type);
   const data = asRecord(payload.data);
 
@@ -325,7 +329,7 @@ export async function handleMuxWebhook(
   }
 
   // 6. Idempotency check against last_mux_event_id
-  if (eventId && video.last_mux_event_id === eventId) {
+  if (video.last_mux_event_id === idempotencyKey) {
     return jsonResponse(200, {
       ok: true,
       duplicate: true,
@@ -344,7 +348,7 @@ export async function handleMuxWebhook(
       mux_upload_id: uploadId ?? video.mux_upload_id,
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
-      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_id: idempotencyKey,
     };
   } else if (eventType === 'video.asset.ready') {
     nextStatus = 'ready';
@@ -372,7 +376,7 @@ export async function handleMuxWebhook(
       duration_display:
         durationSeconds !== null ? formatDurationDisplay(durationSeconds) : undefined,
       processing_status: nextStatus,
-      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_id: idempotencyKey,
     };
   } else {
     // video.asset.errored | video.upload.errored | video.upload.cancelled
@@ -381,7 +385,7 @@ export async function handleMuxWebhook(
       mux_upload_id: uploadId ?? video.mux_upload_id,
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
-      last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_id: idempotencyKey,
     };
   }
 
@@ -405,6 +409,7 @@ export async function handleMuxWebhook(
       entityId: video.id,
       metadata: {
         mux_event_id: eventId,
+        mux_idempotency_key: idempotencyKey,
         mux_event_type: eventType,
         mux_asset_id: patch.mux_asset_id ?? null,
         mux_playback_id: patch.mux_playback_id ?? null,

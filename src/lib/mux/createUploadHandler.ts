@@ -329,7 +329,7 @@ export async function handleMuxCreateUpload(
     });
   }
 
-  if (rawBodyText.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(rawBodyText).byteLength > MAX_BODY_BYTES) {
     return jsonResponse(request, env, 413, {
       ok: false,
       code: 'PAYLOAD_TOO_LARGE',
