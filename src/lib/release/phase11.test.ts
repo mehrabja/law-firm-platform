@@ -260,6 +260,22 @@ test('public content fallback honors explicit Preview deployment context without
   assert.equal(shouldAllowDemoFallback(netlifyProduction), false);
   assert.equal(shouldFallbackOnMissingSchema(netlifyProduction), false);
 
+  const netlifyFunctionRuntimeWithoutMarker = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    SITE_ID: 'netlify-site-id',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyFunctionRuntimeWithoutMarker), false);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyFunctionRuntimeWithoutMarker), false);
+
+  const netlifyPreviewFunctionRuntime = {
+    ...netlifyFunctionRuntimeWithoutMarker,
+    APP_DEPLOY_ENV: 'preview',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyPreviewFunctionRuntime), true);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyPreviewFunctionRuntime), true);
+
   const unknownVercelContext = {
     NODE_ENV: 'development',
     VERCEL_ENV: 'unexpected',
