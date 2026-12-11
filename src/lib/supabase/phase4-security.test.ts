@@ -534,7 +534,7 @@ test('Migration 008 preserves Mux event ID and ID-less digest separately without
 
   assert.match(
     muxDigestSql,
-    /ALTER TABLE public\.educational_videos ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
+    /ALTER TABLE public\.educational_videos\s+ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
   );
   assert.match(
     muxDigestSql,
