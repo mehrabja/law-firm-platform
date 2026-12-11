@@ -222,6 +222,30 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
   assert.equal(netlifyProductionMissingSecret.ok, false);
   assert.equal(netlifyProductionMissingSecret.reason, 'missing_secret_required');
 
+  const netlifyFunctionRuntimeWithoutMarker = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', SITE_NAME: 'mizan-law' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyFunctionRuntimeWithoutMarker.ok, false);
+  assert.equal(netlifyFunctionRuntimeWithoutMarker.reason, 'missing_secret_required');
+
+  const netlifyPreviewFunctionRuntime = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', APP_DEPLOY_ENV: 'preview' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyPreviewFunctionRuntime.ok, true);
+  assert.equal(netlifyPreviewFunctionRuntime.configured, false);
+
+  const netlifyProductionFunctionRuntime = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', APP_DEPLOY_ENV: 'production' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyProductionFunctionRuntime.ok, false);
+  assert.equal(netlifyProductionFunctionRuntime.reason, 'missing_secret_required');
+
   const unknownVercelContext = await verifyTurnstileToken(
     null,
     { NODE_ENV: 'development', VERCEL_ENV: 'unexpected' },
