@@ -33,7 +33,7 @@
 برای این مخزن، شاخهٔ `main` شاخهٔ Production باقی می‌ماند و `security/phase7-remediation` فقط برای Preview است. Vercel به‌طور پیش‌فرض برای شاخه‌های غیر Production و Pull Requestها Preview می‌سازد و برای شاخهٔ Production، Deployment محیط Production ایجاد می‌کند. تا پیش از تأیید انتشار، در تنظیمات پروژه رفتار **Ignored Build Step → Only build preview** را انتخاب کنید تا Buildهای Production لغو و Previewها مجاز باشند. پس از تأیید go-live، این محدودیت فقط با تأیید جداگانه برداشته شود.
 
 1. مخزن `mehrabja/law-firm-platform` را به‌عنوان Git repository وارد کنید.
-2. تنظیمات Build را کنترل کنید: Root Directory برابر `.`، Framework Preset برابر Astro، Build Command برابر `npm run build` و Output Directory برابر `dist`. `vercel.json` این دستور و خروجی را از قبل تعریف می‌کند.
+2. تنظیمات Build را کنترل کنید: Root Directory برابر `.`, Framework Preset برابر Astro، Build Command برابر `npm run build` و Output Directory برابر `dist`. `vercel.json` این دستور و خروجی را از قبل تعریف می‌کند. در Project Settings → Build and Deployment → Node.js Version مقدار `26.x` را انتخاب کنید (Vercel آن را برای پروژه‌های جدید به‌صورت پیش‌فرض ارائه می‌کند و CI این مخزن نیز Node 26 را آزمایش می‌کند). متغیر سیستمی `VERCEL_ENV` در زمان Build و اجرای Function به‌صورت خودکار مقدار `preview` یا `production` می‌گیرد؛ لازم نیست آن را دستی تعریف کنید.
 3. Production Branch را `main` نگه دارید؛ شاخهٔ اصلاحی فعلی را به‌عنوان Preview اجرا کنید. هیچ merge یا تغییر شاخهٔ Production انجام ندهید.
 4. در Settings → Build and Deployment، Ignored Build Step را روی **Only build preview** قرار دهید. این تنظیم برای جلوگیری از ایجاد Build محیط Production تا زمان تأیید انتشار است.
 5. برای Preview آزمایشی فقط متغیرهای Preview را تعریف کنید:
