@@ -6,18 +6,38 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 const TURNSTILE_TIMEOUT_MS = 6_000;
 
 function isProductionEnvironment(env: EnvRecord): boolean {
-  // Prefer host-specific deployment context so a production-optimized Preview
-  // build is not mistaken for a live Production deployment.
+  // Vercel provides VERCEL_ENV at Function runtime, including for Preview.
   const vercelEnvironment = env.VERCEL_ENV?.trim().toLowerCase();
   if (vercelEnvironment) {
-    // Only documented Preview/Development contexts are non-production.
-    // Unknown host values fail closed.
     return !['preview', 'development'].includes(vercelEnvironment);
   }
 
+  // Netlify's CONTEXT is build metadata and is not guaranteed in Functions.
+  // APP_DEPLOY_ENV must therefore be configured with Functions scope on Netlify.
+  // Unknown values deliberately fail closed.
+  const explicitDeploymentEnvironment = env.APP_DEPLOY_ENV?.trim().toLowerCase();
+  if (explicitDeploymentEnvironment) {
+    return ![
+      'development',
+      'test',
+      'preview',
+      'staging',
+      'deploy-preview',
+      'branch-deploy',
+      'dev',
+    ].includes(explicitDeploymentEnvironment);
+  }
+
+  // CONTEXT remains useful during Netlify builds, but is not relied on at runtime.
   const netlifyContext = env.CONTEXT?.trim().toLowerCase();
   if (netlifyContext) {
     return !['deploy-preview', 'branch-deploy', 'dev'].includes(netlifyContext);
+  }
+
+  // Netlify Functions always expose SITE_ID/SITE_NAME. Without an explicit
+  // non-production APP_DEPLOY_ENV, treat them as Production.
+  if (env.SITE_ID?.trim() || env.SITE_NAME?.trim()) {
+    return true;
   }
 
   return (
