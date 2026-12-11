@@ -20,6 +20,7 @@ const ROOT_DIR = process.cwd();
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
 const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
 const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id_fix.sql';
+const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -96,6 +97,7 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     '20260401000004_storage_buckets_and_policies.sql',
     HARDENING_MIGRATION_FILE,
     STORAGE_OWNER_FIX_MIGRATION_FILE,
+    RATE_LIMIT_MIGRATION_FILE,
   ]);
 });
 
@@ -127,7 +129,7 @@ test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metad
   assert.match(executableSql, /FUNCTION private\.prevent_profile_privilege_escalation\(\)/i);
 
   const definerBlocks = executableSql.split(/SECURITY DEFINER/i).slice(1);
-  assert.equal(definerBlocks.length, 7, 'Expected all 7 SECURITY DEFINER functions');
+  assert.equal(definerBlocks.length, 8, 'Expected all 8 SECURITY DEFINER functions');
   for (const block of definerBlocks) {
     assert.match(
       block.slice(0, 120),
@@ -494,3 +496,32 @@ test('inspectPublicSupabaseEnv accurately diagnoses missing or malformed keys wi
   assert.equal(valid.issue, 'none');
 });
 
+
+
+test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () => {
+  const rateLimitSql = stripSqlComments(readMigration(RATE_LIMIT_MIGRATION_FILE));
+
+  assert.match(rateLimitSql, /CREATE TABLE IF NOT EXISTS public\.public_rate_limit_windows/i);
+  assert.match(rateLimitSql, /ALTER TABLE public\.public_rate_limit_windows ENABLE ROW LEVEL SECURITY/i);
+  assert.match(
+    rateLimitSql,
+    /REVOKE ALL ON TABLE public\.public_rate_limit_windows FROM PUBLIC, anon, authenticated, service_role/i,
+  );
+  assert.match(
+    rateLimitSql,
+    /FUNCTION public\.consume_public_rate_limit\([\s\S]*?SECURITY DEFINER\s+SET search_path = ''/i,
+  );
+  assert.match(rateLimitSql, /FOR UPDATE/i);
+  assert.match(
+    rateLimitSql,
+    /REVOKE ALL ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\) FROM PUBLIC, anon, authenticated/i,
+  );
+  assert.match(
+    rateLimitSql,
+    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\) TO service_role/i,
+  );
+  assert.doesNotMatch(
+    rateLimitSql,
+    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit[\s\S]*?TO\s+(?:anon|authenticated)/i,
+  );
+});
