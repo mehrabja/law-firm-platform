@@ -9,6 +9,7 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 5. `20261203000005_phase4_security_hardening.sql` — **Phase 4.1 forward-only security hardening**: admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` across all public content tables/joins/views, and least-privilege `anon` column-level grants.
 6. `20261203000006_phase4_storage_owner_id_fix.sql` — **Phase 4.1.1 forward-only Storage ownership fix**: replaces deprecated `storage.objects.owner` with `owner_id = (SELECT auth.uid()::text)` on `private-documents` `SELECT` and `INSERT` policies.
 7. `20261212000007_public_rate_limit_windows.sql` — **Atomic public endpoint rate limiting**: adds a private-by-privilege sliding-window bucket table that stores only salted IP fingerprints, and a `SECURITY DEFINER` RPC with row locking; `EXECUTE` is granted only to `service_role`.
+8. `20261212000008_mux_webhook_digest_idempotency.sql` — **Mux webhook replay protection**: adds a separate internal `last_mux_event_digest` for signed events without a Mux event ID; it remains excluded from the anonymous column grants and public video view.
 
 ---
 
@@ -39,7 +40,7 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 | 5 | `public.lawyers` | `uuid` | Public counsel profiles with optional unique `profile_id` link (hidden from `anon`) and `verified_credentials` flag (admin-controlled). |
 | 6 | `public.legal_articles` | `uuid` | Long-form legal publications storing structured ProseMirror/Tiptap JSONB in `body_json` (never unsanitized HTML). |
 | 7 | `public.blog_posts` | `uuid` | Shorter firm commentary and legal updates storing structured JSONB in `body_json`. |
-| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `last_mux_event_id` hidden from `anon`; `mux_playback_id` public when published & non-demo). |
+| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `last_mux_event_id`, `last_mux_event_digest` hidden from `anon`; `mux_playback_id` public when published & non-demo). |
 | 9 | `public.categories` | `uuid` | Scoped Persian categories with unique slugs, `sort_order`, and `is_demo`. |
 | 10 | `public.tags` | `uuid` | Reusable Persian tags with unique slugs and `is_demo`. |
 | 11 | `public.article_tags` | `(article_id, tag_id)` | M:N relationship between `legal_articles` and `tags` (public only when both sides are published/non-demo). |
@@ -107,3 +108,13 @@ Migration `20261212000007_public_rate_limit_windows.sql` adds:
 - Old fingerprint buckets are opportunistically removed in bounded batches after 30 days. The function accepts a maximum of 1–50 requests and a window from 1–7200 seconds.
 
 The consultation endpoint uses `CONSULTATION_RATE_LIMIT_MAX` and `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` (defaults: 5 and 15). The optional comments endpoint uses 5 requests per 15 minutes. A database/RPC failure is fail-closed (HTTP 503); exhausted windows return HTTP 429.
+
+
+## 7. Mux Webhook Deduplication (Migration 008)
+
+Migration `20261212000008_mux_webhook_digest_idempotency.sql` separates replay markers for Mux webhooks:
+
+- `last_mux_event_id` stores the actual Mux event ID when present.
+- `last_mux_event_digest` stores the SHA-256 digest of the exact signed request body only when the event ID is absent.
+- An ID-less delivery no longer overwrites a previously stored real event ID; both replay markers can be checked independently.
+- The digest column is excluded from `public_educational_videos` and anonymous SELECT privileges. Apply and verify this migration on Development/Staging before enabling the webhook against that database.
