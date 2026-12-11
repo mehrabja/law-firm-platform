@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { evaluateReleaseReadiness } from './envAudit';
+import { shouldAllowDemoFallback, shouldFallbackOnMissingSchema } from '../repositories/publicContentUtils';
 
 const ROOT = process.cwd();
 
@@ -193,4 +194,54 @@ test('Repository hygiene: .gitignore protects .env files and all handover docs +
       `Missing required handover artifact: ${relPath}`,
     );
   }
+});
+
+
+test('public content fallback honors explicit Preview deployment context without weakening Production', () => {
+  const vercelPreview = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    VERCEL_ENV: 'preview',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(vercelPreview), true);
+  assert.equal(shouldFallbackOnMissingSchema(vercelPreview), true);
+
+  const vercelProduction = {
+    ...vercelPreview,
+    VERCEL_ENV: 'production',
+  };
+  assert.equal(shouldAllowDemoFallback(vercelProduction), false);
+  assert.equal(shouldFallbackOnMissingSchema(vercelProduction), false);
+
+  const netlifyPreview = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    CONTEXT: 'deploy-preview',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyPreview), true);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyPreview), true);
+
+  const netlifyProduction = {
+    ...netlifyPreview,
+    CONTEXT: 'production',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyProduction), false);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyProduction), false);
+
+  const unknownVercelContext = {
+    NODE_ENV: 'development',
+    VERCEL_ENV: 'unexpected',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(unknownVercelContext), false);
+
+  assert.equal(
+    shouldAllowDemoFallback({
+      ...vercelPreview,
+      STRICT_SUPABASE_BUILD: 'true',
+    }),
+    false,
+  );
 });
