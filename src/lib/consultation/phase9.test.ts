@@ -180,6 +180,29 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
   );
   assert.equal(previewBuild.ok, true);
   assert.equal(previewBuild.configured, false);
+
+  const netlifyPreviewBuild = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', CONTEXT: 'deploy-preview' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyPreviewBuild.ok, true);
+
+  const netlifyProductionMissingSecret = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', CONTEXT: 'production' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyProductionMissingSecret.ok, false);
+  assert.equal(netlifyProductionMissingSecret.reason, 'missing_secret_required');
+
+  const unknownVercelContext = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'development', VERCEL_ENV: 'unexpected' },
+    '203.0.113.10',
+  );
+  assert.equal(unknownVercelContext.ok, false);
+  assert.equal(unknownVercelContext.reason, 'missing_secret_required');
 });
 
 test('extractClientIp, hashClientIp, and InMemoryRateLimiter protect raw IPs and enforce limits', () => {
