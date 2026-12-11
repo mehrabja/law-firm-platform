@@ -21,6 +21,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 | `REQUIRE_TURNSTILE` | **Server-Only** | `true` (recommended) | `true` (**required — fail closed**) |
 | `CONSULTATION_RATE_LIMIT_SALT` | **Server-Only** | Random 32-char staging secret | Random 32+ char production secret |
 | `TRUSTED_PROXY_PLATFORM` | **Server-Only** | Set only after verifying the staging ingress | Exact production ingress: `cloudflare`, `netlify`, or `vercel` |
+| `APP_DEPLOY_ENV` | **Function-Only** | Netlify Preview/Staging: `preview` or `staging` | Netlify Production: `production`; Vercel uses `VERCEL_ENV` |
 | `CONSULTATION_RATE_LIMIT_MAX` | Server-Only | `5` (default) | `5` (default; tune after traffic review) |
 | `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` | Server-Only | `15` (default) | `15` (default) |
 | `MUX_TOKEN_ID` | **Server-Only** | Staging Mux token ID | Production Mux token ID |
@@ -36,7 +37,8 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 7 forward-only migrations in exact order (`20260401000001` through `20261212000007`) to Development/Staging first; do not run the new migration against Production during Preview setup.
+- [ ] Apply all 8 forward-only migrations in exact order (`20260401000001` through `20261212000008`) to Development/Staging first; do not run the new migration against Production during Preview setup.
+- [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
