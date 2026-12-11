@@ -93,6 +93,36 @@ test('evaluateReleaseReadiness requires an explicit trusted proxy platform in pr
   );
 });
 
+test('evaluateReleaseReadiness requires a runtime deployment marker for Netlify Production', () => {
+  const netlifyWithoutMarker = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'netlify',
+      APP_DEPLOY_ENV: undefined,
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    netlifyWithoutMarker.errors.some((item) => item.code === 'NETLIFY_APP_DEPLOY_ENV_MISSING'),
+  );
+
+  const netlifyWithMarker = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'netlify',
+      APP_DEPLOY_ENV: 'production',
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    !netlifyWithMarker.errors.some((item) => item.code === 'NETLIFY_APP_DEPLOY_ENV_MISSING'),
+  );
+});
+
 test('evaluateReleaseReadiness enforces prelaunch protection on staging and blocks secret leaks in PUBLIC_* vars', () => {
   const stagingOk = evaluateReleaseReadiness(
     {
