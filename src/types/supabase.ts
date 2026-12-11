@@ -1069,7 +1069,21 @@ export interface Database {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      consume_public_rate_limit: {
+        Args: {
+          p_scope: string;
+          p_ip_hash: string;
+          p_max_requests: number;
+          p_window_seconds: number;
+        };
+        Returns: {
+          allowed: boolean;
+          retry_after_seconds: number;
+          request_count: number;
+        }[];
+      };
+    };
     Enums: {
       app_role: AppRole;
       publication_status: PublicationStatus;
