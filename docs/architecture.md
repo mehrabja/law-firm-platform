@@ -35,8 +35,8 @@ The application follows an **Islands + Static-First** architecture. Public pages
    - Handles all operations requiring server-side secrets, privileged verification, rate limiting, or third-party webhooks:
      - `publish-content.ts` (Vercel `/api/publish-content` & Netlify `/.netlify/functions/publish-content`): Verifies Supabase JWT & active `admin` role in `profiles`, updates content status, records `activity_logs`, enforces cooldown duplicate-build protection, and triggers `DEPLOY_BUILD_HOOK_URL` (or `VERCEL_DEPLOY_HOOK_URL` / `NETLIFY_BUILD_HOOK`) server-side with strict HTTPS + host allowlist validation.
      - `mux-create-upload.ts` (Vercel `/api/mux-create-upload` & Netlify `/.netlify/functions/mux-create-upload`): Verifies Supabase JWT, active role (`admin`/`editor`/`lawyer`), and video ownership, calls Mux Direct Uploads API with non-wildcard `cors_origin` and `passthrough: videoId`, and returns a one-time direct upload URL.
-     - `mux-webhook.ts` (Vercel `/api/mux-webhook` & Netlify `/.netlify/functions/mux-webhook`): Verifies `Mux-Signature` via HMAC-SHA256 + `timingSafeEqual` against the exact raw request body (`await req.text()`), enforces event idempotency (`last_mux_event_id`) and monotonic status transitions, and updates `educational_videos` with `mux_asset_id`, `mux_playback_id`, duration, and processing status.
-     - `submit-consultation.ts` (Phase 9): Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, enforces rate limiting, inserts into `consultation_requests` using server-side credentials.
+     - `mux-webhook.ts` (Vercel `/api/mux-webhook` & Netlify `/.netlify/functions/mux-webhook`): Verifies `Mux-Signature` via HMAC-SHA256 + `timingSafeEqual` against the exact raw request body read through the bounded streaming reader, enforces event idempotency (`last_mux_event_id`) and monotonic status transitions, and updates `educational_videos` with `mux_asset_id`, `mux_playback_id`, duration, and processing status.
+     - `submit-consultation.ts` (Phase 9): Validates & normalizes Persian phone numbers and form fields, verifies Cloudflare Turnstile token, consumes an atomic PostgreSQL sliding-window rate limit (`consume_public_rate_limit` in Migration 007), and inserts into `consultation_requests` using server-side credentials.
      - `submit-comment.ts` (optional, disabled by default): Validates and stores visitor comments in `pending` moderation status.
 
 4. **Shared Domain & Data Access Layer (`src/lib/**`, `src/types/**`)**
@@ -73,7 +73,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-05-1-report.md
 │   └── phase-06-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # Phase 4/4.1/4.1.1 forward-only SQL migrations (001-006), dev-only seed.sql, tests/rls_security.sql
+├── supabase/                       # Phase 4/4.1/4.1.1/7 forward-only SQL migrations (001-007), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
@@ -161,7 +161,7 @@ Generic Persian Confirmation Message (no submitted secrets or row dumps returned
   - Build command: `npm run build`
   - Publish directory: `dist`
   - Functions directory: `netlify/functions`
-  - Node.js runtime: Node 22 LTS (matching Astro 7 engine requirement `>=22.23.4`)
+  - Node.js runtime: Node 22 LTS (project engine baseline `>=22.24.0`; CI also verifies Node 24 and 26)
 - **No Astro Netlify SSR Adapter:** The site remains pure static Astro (`output: 'static'`). Netlify Functions operate independently in `netlify/functions/`, avoiding unnecessary SSR cold starts on public legal pages.
 - **Environment Separation:**
   - **Production:** Real firm data only, `is_demo` content excluded from public queries, search engine indexing enabled, production Supabase/Mux/Turnstile credentials.
@@ -236,7 +236,7 @@ The CMS is custom-built (no Directus, WordPress, or headless SaaS CMS) and tailo
         │  • Displays real-time upload progress bar, cancel, and retry controls
         ▼
 4. Mux transcodes asset & sends webhooks to /api/mux-webhook or /.netlify/functions/mux-webhook
-        │  • Reads exact raw unparsed request body (`await req.text()`)
+        │  • Reads the exact webhook body through a streaming UTF-8 byte limit before signature verification
         │  • Cryptographically verifies `Mux-Signature` (HMAC-SHA256 + timingSafeEqual + 300s window)
         │  • Enforces event idempotency (`last_mux_event_id`) & monotonic status transitions
         │  • Handles `video.upload.asset_created`, `video.asset.ready`,
