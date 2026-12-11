@@ -9,10 +9,16 @@ function isProductionEnvironment(env: EnvRecord): boolean {
   // Prefer host-specific deployment context so a production-optimized Preview
   // build is not mistaken for a live Production deployment.
   const vercelEnvironment = env.VERCEL_ENV?.trim().toLowerCase();
-  if (vercelEnvironment) return vercelEnvironment === 'production';
+  if (vercelEnvironment) {
+    // Only documented Preview/Development contexts are non-production.
+    // Unknown host values fail closed.
+    return !['preview', 'development'].includes(vercelEnvironment);
+  }
 
   const netlifyContext = env.CONTEXT?.trim().toLowerCase();
-  if (netlifyContext) return netlifyContext === 'production';
+  if (netlifyContext) {
+    return !['deploy-preview', 'branch-deploy', 'dev'].includes(netlifyContext);
+  }
 
   return (
     env.NODE_ENV?.trim().toLowerCase() === 'production' ||
