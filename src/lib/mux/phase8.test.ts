@@ -671,7 +671,7 @@ test('ID-less Mux delivery does not overwrite prior event ID replay protection',
   const idless = await deliver(eventWithoutId);
   assert.equal(idless.status, 200);
   assert.equal(storedRow.last_mux_event_id, 'evt_asset_created_preserved');
-  assert.equal(storedRow.last_mux_event_digest?.startsWith('sha256:'), true);
+  assert.equal(String(storedRow.last_mux_event_digest).startsWith('sha256:'), true);
   assert.equal(updateCount, 2);
 
   const replayId = await deliver(eventWithId);
