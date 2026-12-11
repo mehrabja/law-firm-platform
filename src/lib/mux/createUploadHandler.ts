@@ -12,6 +12,7 @@ import {
   resolveMuxApiCredentials,
   resolveMuxCorsOrigin,
 } from './muxSecurity';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
 
 export interface MuxCreateUploadRequestBody {
   readonly videoId?: string;
@@ -318,24 +319,18 @@ export async function handleMuxCreateUpload(
     });
   }
 
-  let rawBodyText = '';
-  try {
-    rawBodyText = await request.text();
-  } catch {
-    return jsonResponse(request, env, 400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_BODY_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(request, env, tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'خواندن بدنه درخواست ناموفق بود.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'حجم درخواست بیش از حد مجاز است.'
+        : 'خواندن بدنه درخواست ناموفق بود.',
     });
   }
-
-  if (new TextEncoder().encode(rawBodyText).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(request, env, 413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'حجم درخواست بیش از حد مجاز است.',
-    });
-  }
+  const rawBodyText = bodyRead.text;
 
   let parsedBody: MuxCreateUploadRequestBody;
   try {
