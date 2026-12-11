@@ -179,6 +179,18 @@ export function evaluateReleaseReadiness(
           'TRUSTED_PROXY_PLATFORM must explicitly match the production ingress proxy: cloudflare, netlify, or vercel.',
       });
     }
+
+    if (
+      trustedProxyPlatform === 'netlify' &&
+      (env.APP_DEPLOY_ENV ?? '').trim().toLowerCase() !== 'production'
+    ) {
+      errors.push({
+        code: 'NETLIFY_APP_DEPLOY_ENV_MISSING',
+        severity: 'error',
+        message:
+          'APP_DEPLOY_ENV=production must be set with Functions scope for Netlify Production. Configure context-specific Preview/Staging values explicitly.',
+      });
+    }
   } else if (!turnstileSiteKey || !turnstileSecretKey) {
     warnings.push({
       code: 'STAGING_TURNSTILE_OPTIONAL',
