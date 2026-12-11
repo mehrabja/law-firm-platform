@@ -534,18 +534,18 @@ test('Migration 008 preserves Mux event ID and ID-less digest separately without
 
   assert.match(
     muxDigestSql,
-    /ALTER TABLE public\\.educational_videos ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
+    /ALTER TABLE public\.educational_videos ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
   );
   assert.match(
     muxDigestSql,
-    /REVOKE SELECT \\(last_mux_event_digest\\) ON TABLE public\\.educational_videos FROM PUBLIC, anon, authenticated/i,
+    /REVOKE SELECT \(last_mux_event_digest\) ON TABLE public\.educational_videos FROM PUBLIC, anon, authenticated/i,
   );
 
   const databaseTypes = fs.readFileSync(path.join(ROOT_DIR, 'src/types/supabase.ts'), 'utf8');
-  assert.match(databaseTypes, /last_mux_event_digest: string \\| null/);
+  assert.match(databaseTypes, /last_mux_event_digest: string \| null/);
   assert.match(
     databaseTypes,
-    /'mux_upload_id' \\| 'mux_asset_id' \\| 'last_mux_event_id' \\| 'last_mux_event_digest' \\| 'status'/,
+    /'mux_upload_id' \| 'mux_asset_id' \| 'last_mux_event_id' \| 'last_mux_event_digest' \| 'status'/,
     'The public educational video view must omit the internal event digest column',
   );
 });
