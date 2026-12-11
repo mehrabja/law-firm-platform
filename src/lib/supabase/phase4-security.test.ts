@@ -538,7 +538,7 @@ test('Migration 008 preserves Mux event ID and ID-less digest separately without
   );
   assert.match(
     muxDigestSql,
-    /REVOKE SELECT \(last_mux_event_digest\) ON TABLE public\.educational_videos FROM PUBLIC, anon, authenticated/i,
+    /REVOKE SELECT \(last_mux_event_digest\)\s+ON TABLE public\.educational_videos\s+FROM PUBLIC, anon, authenticated/i,
   );
 
   const databaseTypes = fs.readFileSync(path.join(ROOT_DIR, 'src/types/supabase.ts'), 'utf8');
