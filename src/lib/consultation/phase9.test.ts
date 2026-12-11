@@ -443,8 +443,14 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
     }),
     {
       env: BASE_ENV,
+      rateLimiter: new InMemoryRateLimiter(),
       areCommentsEnabled: async () => true,
       verifyPublishedTarget: async () => false,
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch,
       insertPendingComment: async () => {
         insertedInvalidTarget = true;
       },
