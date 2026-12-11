@@ -14,6 +14,8 @@ import {
   resolveRateLimitConfig,
   verifyTurnstileToken,
 } from './turnstile';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
+import { consumePublicRateLimit, type PublicRateLimitResult, type PublicRateLimitScope } from './rateLimit';
 
 export interface ConsultationInsertInput {
   readonly full_name: string;
@@ -41,7 +43,12 @@ export interface SubmitConsultationDeps {
   readonly nowMs?: () => number;
   readonly fetchImpl?: typeof fetch;
   readonly rateLimiter?: InMemoryRateLimiter;
-  readonly countRecentByIpHash?: (ipHash: string, sinceIso: string) => Promise<number>;
+  readonly consumeRateLimit?: (
+    scope: PublicRateLimitScope,
+    ipHash: string,
+    maxRequests: number,
+    windowSeconds: number,
+  ) => Promise<PublicRateLimitResult>;
   readonly insertConsultation?: (input: ConsultationInsertInput) => Promise<void>;
   readonly recordAuditLog?: (entry: {
     practiceAreaSlug: string;
@@ -98,23 +105,14 @@ function jsonResponse(
 function createSupabaseDeps(env: EnvRecord): Required<
   Pick<
     SubmitConsultationDeps,
-    'countRecentByIpHash' | 'insertConsultation' | 'recordAuditLog'
+    'consumeRateLimit' | 'insertConsultation' | 'recordAuditLog'
   >
 > {
   const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
 
   return {
-    async countRecentByIpHash(ipHash: string, sinceIso: string) {
-      const { count, error } = await supabase
-        .from('consultation_requests')
-        .select('id', { count: 'exact', head: true })
-        .eq('ip_hash', ipHash)
-        .gte('created_at', sinceIso);
-
-      if (error || typeof count !== 'number') {
-        throw new Error('Persistent consultation rate-limit lookup failed.');
-      }
-      return count;
+    async consumeRateLimit(scope, ipHash, maxRequests, windowSeconds) {
+      return consumePublicRateLimit(supabase, scope, ipHash, maxRequests, windowSeconds);
     },
 
     async insertConsultation(input: ConsultationInsertInput) {
@@ -172,24 +170,18 @@ export async function handleSubmitConsultation(
   }
 
   // 1. Read & bound raw body size
-  let rawBodyText = '';
-  try {
-    rawBodyText = await request.text();
-  } catch {
-    return jsonResponse(request, env, 400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_BODY_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(request, env, tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'خواندن اطلاعات فرم ناموفق بود.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'حجم اطلاعات ارسال‌شده بیش از حد مجاز است.'
+        : 'خواندن اطلاعات فرم ناموفق بود.',
     });
   }
-
-  if (new TextEncoder().encode(rawBodyText).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(request, env, 413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'حجم اطلاعات ارسال‌شده بیش از حد مجاز است.',
-    });
-  }
+  const rawBodyText = bodyRead.text;
 
   let parsedBody: unknown;
   try {
@@ -292,10 +284,10 @@ export async function handleSubmitConsultation(
   let resolvedDeps: ReturnType<typeof createSupabaseDeps>;
   try {
     const needsSupabase =
-      !deps.countRecentByIpHash || !deps.insertConsultation || !deps.recordAuditLog;
+      !deps.consumeRateLimit || !deps.insertConsultation || !deps.recordAuditLog;
     const fallback = needsSupabase ? createSupabaseDeps(env) : null;
     resolvedDeps = {
-      countRecentByIpHash: deps.countRecentByIpHash ?? fallback!.countRecentByIpHash,
+      consumeRateLimit: deps.consumeRateLimit ?? fallback!.consumeRateLimit,
       insertConsultation: deps.insertConsultation ?? fallback!.insertConsultation,
       recordAuditLog: deps.recordAuditLog ?? fallback!.recordAuditLog,
     };
@@ -308,11 +300,15 @@ export async function handleSubmitConsultation(
     });
   }
 
-  // 6. Persistent cross-cold-start rate limit verification via hashed IP
-  const sinceIso = new Date(currentMs - rateConfig.windowMs).toISOString();
-  let recentCount: number;
+  // 6. Atomic sliding-window rate limiting across all serverless instances.
+  let persistentRateLimit: PublicRateLimitResult;
   try {
-    recentCount = await resolvedDeps.countRecentByIpHash(ipHash, sinceIso);
+    persistentRateLimit = await resolvedDeps.consumeRateLimit(
+      'consultation',
+      ipHash,
+      rateConfig.maxRequests,
+      Math.ceil(rateConfig.windowMs / 1000),
+    );
   } catch {
     return jsonResponse(request, env, 503, {
       ok: false,
@@ -320,8 +316,8 @@ export async function handleSubmitConsultation(
       message: 'بررسی محدودیت تعداد درخواست‌ها موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
     });
   }
-  if (recentCount >= rateConfig.maxRequests) {
-    const retryAfterSeconds = Math.ceil(rateConfig.windowMs / 1000);
+  if (!persistentRateLimit.allowed) {
+    const retryAfterSeconds = Math.max(1, persistentRateLimit.retryAfterSeconds);
     return jsonResponse(
       request,
       env,
