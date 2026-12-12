@@ -73,7 +73,7 @@ The application follows an **Islands + Static-First** architecture. Public pages
 │   ├── phase-05-1-report.md
 │   └── phase-06-report.md
 ├── public/                         # Static public assets (favicon.svg, robots.txt prelaunch disallow, fonts/README.md)
-├── supabase/                       # Phase 4/4.1/4.1.1/7 forward-only SQL migrations (001-008), dev-only seed.sql, tests/rls_security.sql
+├── supabase/                       # Phase 4/4.1/4.1.1/7 forward-only SQL migrations (001-009), dev-only seed.sql, tests/rls_security.sql
 ├── netlify/                        # (Phases 7-9) Netlify Functions v2
 └── src/
     ├── assets/images/              # Local editorial photography optimized via astro:assets <Image />
