@@ -10,6 +10,7 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 6. `20261203000006_phase4_storage_owner_id_fix.sql` — **Phase 4.1.1 forward-only Storage ownership fix**: replaces deprecated `storage.objects.owner` with `owner_id = (SELECT auth.uid()::text)` on `private-documents` `SELECT` and `INSERT` policies.
 7. `20261212000007_public_rate_limit_windows.sql` — **Atomic public endpoint rate limiting**: adds a private-by-privilege sliding-window bucket table that stores only salted IP fingerprints, and a `SECURITY DEFINER` RPC with row locking; `EXECUTE` is granted only to `service_role`.
 8. `20261212000008_mux_webhook_digest_idempotency.sql` — **Mux webhook replay protection**: adds a separate internal `last_mux_event_digest` for signed events without a Mux event ID; it remains excluded from the anonymous column grants and public video view.
+9. `20261212000009_profiles_privilege_guard_invoker.sql` — **Profile privilege-escalation guard hardening**: switches `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` so the trigger evaluates the invoking role.
 
 ---
 
