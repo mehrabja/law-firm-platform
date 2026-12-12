@@ -6,13 +6,36 @@
 --   psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
 --
 -- Prerequisites:
---   Migrations 001 through 008 must already be applied to the target dev database.
+--   Migrations 001 through 009 must already be applied to the target dev database.
 --
 -- Every test runs inside a single transaction ending with ROLLBACK so zero
 -- synthetic test fixtures remain in the database.
 -- =============================================================================
 
 BEGIN;
+
+-- Migration 009 verification: the profile privilege guard must run as INVOKER.
+DO $
+DECLARE
+  v_security_definer boolean;
+BEGIN
+  SELECT p.prosecdef
+    INTO v_security_definer
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'private'
+     AND p.proname = 'prevent_profile_privilege_escalation'
+     AND pg_catalog.pg_get_function_identity_arguments(p.oid) = '';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'FAIL [profiles]: privilege-escalation trigger function is missing';
+  END IF;
+
+  IF v_security_definer IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL [profiles]: privilege-escalation trigger function must use SECURITY INVOKER';
+  END IF;
+END
+$;
 
 -- Atomic sliding-window limiter verification (synthetic fingerprint; transaction rolls back).
 DO $$
