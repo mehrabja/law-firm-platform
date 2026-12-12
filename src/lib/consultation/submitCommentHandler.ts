@@ -1,17 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CommentTargetType, Database } from '../../types/supabase';
-import { resolveAllowedRequestOrigin } from '../mux/muxSecurity';
+import { resolveAllowedRequestOrigin } from '../mux/muxSecurity.js';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
-import { validateCommentPayload } from './consultationValidation';
+import { createServerSupabaseClient } from '../supabase/server.js';
+import { validateCommentPayload } from './consultationValidation.js';
 import {
   extractClientIp,
   hashClientIp,
   InMemoryRateLimiter,
   verifyTurnstileToken,
-} from './turnstile';
-import { readRequestBodyWithLimit } from '../http/readRequestBody';
-import { consumePublicRateLimit, type PublicRateLimitResult } from './rateLimit';
+} from './turnstile.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
+import { consumePublicRateLimit, type PublicRateLimitResult } from './rateLimit.js';
 
 export interface SubmitCommentDeps {
   readonly env?: EnvRecord;
