@@ -110,7 +110,7 @@ test('Migration 009 executes the profile privilege guard as SECURITY INVOKER', (
 
   assert.match(
     profileGuardSql,
-    /ALTER FUNCTION private\\.prevent_profile_privilege_escalation\\(\\)\\s+SECURITY INVOKER;/i,
+    /ALTER FUNCTION private\.prevent_profile_privilege_escalation\(\)\s+SECURITY INVOKER;/i,
   );
 });
 
