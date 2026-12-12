@@ -22,6 +22,7 @@ const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
 const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id_fix.sql';
 const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql';
 const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency.sql';
+const PROFILE_GUARD_INVOKER_MIGRATION_FILE = '20261212000009_profiles_privilege_guard_invoker.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -100,7 +101,17 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     STORAGE_OWNER_FIX_MIGRATION_FILE,
     RATE_LIMIT_MIGRATION_FILE,
     MUX_DIGEST_MIGRATION_FILE,
+    PROFILE_GUARD_INVOKER_MIGRATION_FILE,
   ]);
+});
+
+test('Migration 009 executes the profile privilege guard as SECURITY INVOKER', () => {
+  const profileGuardSql = stripSqlComments(readMigration(PROFILE_GUARD_INVOKER_MIGRATION_FILE));
+
+  assert.match(
+    profileGuardSql,
+    /ALTER FUNCTION private\\.prevent_profile_privilege_escalation\\(\\)\\s+SECURITY INVOKER;/i,
+  );
 });
 
 test('SQL migrations create all 20 required tables plus 6 join tables and enable RLS on all 26', () => {
