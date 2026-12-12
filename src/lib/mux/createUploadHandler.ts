@@ -6,13 +6,13 @@ import type {
   VideoProcessingStatus,
 } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
+import { createServerSupabaseClient } from '../supabase/server.js';
 import {
   resolveAllowedRequestOrigin,
   resolveMuxApiCredentials,
   resolveMuxCorsOrigin,
-} from './muxSecurity';
-import { readRequestBodyWithLimit } from '../http/readRequestBody';
+} from './muxSecurity.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
 
 export interface MuxCreateUploadRequestBody {
   readonly videoId?: string;
