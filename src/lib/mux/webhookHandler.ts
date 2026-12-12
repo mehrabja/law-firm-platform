@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, VideoProcessingStatus } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
+import { createServerSupabaseClient } from '../supabase/server.js';
 import {
   canWebhookTransitionProcessingStatus,
   formatDurationDisplay,
   isValidMuxPlaybackId,
   verifyMuxWebhookSignature,
-} from './muxSecurity';
-import { readRequestBodyWithLimit } from '../http/readRequestBody';
+} from './muxSecurity.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
 
 export interface MuxWebhookVideoRow {
   readonly id: string;
