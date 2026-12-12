@@ -37,8 +37,9 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 8 forward-only migrations in exact order (`20260401000001` through `20261212000008`) to Development/Staging first; do not run the new migration against Production during Preview setup.
+- [ ] Apply all 9 forward-only migrations in exact order (`20260401000001` through `20261212000009`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
 - [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
+- [ ] Verify Migration 009 sets `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` (`prosecdef = false`).
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
