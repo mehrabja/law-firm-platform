@@ -15,7 +15,7 @@
 BEGIN;
 
 -- Migration 009 verification: the profile privilege guard must run as INVOKER.
-DO $
+DO $verify$
 DECLARE
   v_security_definer boolean;
 BEGIN
@@ -35,7 +35,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL [profiles]: privilege-escalation trigger function must use SECURITY INVOKER';
   END IF;
 END
-$;
+$verify$;
 
 -- Atomic sliding-window limiter verification (synthetic fingerprint; transaction rolls back).
 DO $$
