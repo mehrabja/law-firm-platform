@@ -1,21 +1,21 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database, PreferredContactMethod } from '../../types/supabase';
-import { resolveAllowedRequestOrigin } from '../mux/muxSecurity';
-import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
+import type { Database, PreferredContactMethod } from '../../types/supabase.js';
+import { resolveAllowedRequestOrigin } from '../mux/muxSecurity.js';
+import type { EnvRecord } from '../supabase/env.js';
+import { createServerSupabaseClient } from '../supabase/server.js';
 import {
   validateConsultationPayload,
   type ConsultationFieldKey,
-} from './consultationValidation';
+} from './consultationValidation.js';
 import {
   extractClientIp,
   hashClientIp,
   InMemoryRateLimiter,
   resolveRateLimitConfig,
   verifyTurnstileToken,
-} from './turnstile';
-import { readRequestBodyWithLimit } from '../http/readRequestBody';
-import { consumePublicRateLimit, type PublicRateLimitResult, type PublicRateLimitScope } from './rateLimit';
+} from './turnstile.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
+import { consumePublicRateLimit, type PublicRateLimitResult, type PublicRateLimitScope } from './rateLimit.js';
 
 export interface ConsultationInsertInput {
   readonly full_name: string;
