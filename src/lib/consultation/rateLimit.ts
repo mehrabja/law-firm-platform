@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '../../types/supabase';
+import type { Database } from '../../types/supabase.js';
 
 export type PublicRateLimitScope = 'consultation' | 'comment';
 
