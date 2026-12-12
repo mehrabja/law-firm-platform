@@ -20,6 +20,10 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 | `TURNSTILE_SECRET_KEY` | **Server-Only** | Cloudflare Turnstile staging secret | Production Turnstile secret |
 | `REQUIRE_TURNSTILE` | **Server-Only** | `true` (recommended) | `true` (**required — fail closed**) |
 | `CONSULTATION_RATE_LIMIT_SALT` | **Server-Only** | Random 32-char staging secret | Random 32+ char production secret |
+| `TRUSTED_PROXY_PLATFORM` | **Server-Only** | Set only after verifying the staging ingress | Exact production ingress: `cloudflare`, `netlify`, or `vercel` |
+| `APP_DEPLOY_ENV` | **Function-Only** | Netlify Preview/Staging: `preview` or `staging` | Netlify Production: `production`; Vercel uses `VERCEL_ENV` |
+| `CONSULTATION_RATE_LIMIT_MAX` | Server-Only | `5` (default) | `5` (default; tune after traffic review) |
+| `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` | Server-Only | `15` (default) | `15` (default) |
 | `MUX_TOKEN_ID` | **Server-Only** | Staging Mux token ID | Production Mux token ID |
 | `MUX_TOKEN_SECRET` | **Server-Only** | Staging Mux token secret | Production Mux token secret |
 | `MUX_WEBHOOK_SECRET` | **Server-Only** | Staging Mux webhook signing secret | Production Mux webhook signing secret |
@@ -33,7 +37,9 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 6 forward-only migrations in exact order (`supabase/migrations/20260401000001` through `20261204000006`).
+- [ ] Apply all 9 forward-only migrations in exact order (`20260401000001` through `20261212000009`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
+- [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
+- [ ] Verify Migration 009 sets `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` (`prosecdef = false`).
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
@@ -46,7 +52,8 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 
 ### Option A — Vercel
 - [ ] Connect Git repository to Vercel (`vercel.json` is already configured with `npm run build` and `dist`).
-- [ ] Add all environment variables from Section 1 in **Project Settings → Environment Variables** (split cleanly by Preview/Staging vs. Production).
+- [ ] For the first safe Preview-only stage, set the Ignored Build Step behavior to **Only build preview**. This cancels Production builds from `main` while allowing branch/PR Preview builds. Keep this setting until a separate go-live approval.
+- [ ] Add only Preview-scoped variables needed for the chosen test mode. For a UI-only Preview without a confirmed staging database, use `PUBLIC_PRELAUNCH_MODE=true` and `ALLOW_DEMO_FALLBACK=true`; do not add any Production secrets or a production Supabase URL/key.
 - [ ] Create a **Deploy Hook** in **Project Settings → Git → Deploy Hooks** and store it in `DEPLOY_BUILD_HOOK_URL`.
 - [ ] Verify serverless endpoints are reachable:
   - `/api/publish-content`
@@ -54,7 +61,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
   - `/api/mux-webhook`
   - `/api/submit-consultation`
   - `/api/submit-comment`
-- [ ] Attach custom HTTPS domain and verify automatic SSL + apex/www canonical redirect.
+- [ ] Attach custom HTTPS domain and verify automatic SSL + apex/www canonical redirect only during the approved Production launch stage; do not configure domain or DNS for Preview.
 
 ### Option B — Netlify
 - [ ] Connect Git repository to Netlify (`netlify.toml` is already configured with `npm run build`, `dist`, and `netlify/functions`).

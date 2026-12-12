@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { VideoProcessingStatus } from '../../types/supabase';
-import type { EnvRecord } from '../supabase/env';
+import type { VideoProcessingStatus } from '../../types/supabase.js';
+import type { EnvRecord } from '../supabase/env.js';
 
 export const MUX_WEBHOOK_TOLERANCE_SECONDS = 300;
 export const MUX_PLAYBACK_ID_REGEX = /^[A-Za-z0-9_-]{8,128}$/;

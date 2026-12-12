@@ -1,0 +1,54 @@
+name: Phase 7 branch verification
+
+on:
+  push:
+    branches:
+      - security/phase7-remediation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase7-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Install, check, test, and build (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.24.0', '24', '26']
+    timeout-minutes: 20
+    steps:
+      - name: Check out the remediation branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Show runtime versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Install exact dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Astro and TypeScript checks
+        run: npm run check
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build static site (isolated preview mode)
+        env:
+          VERCEL_ENV: preview
+          ALLOW_DEMO_FALLBACK: 'true'
+        run: npm run build
+

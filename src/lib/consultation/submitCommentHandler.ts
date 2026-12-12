@@ -1,15 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CommentTargetType, Database } from '../../types/supabase';
-import { resolveAllowedRequestOrigin } from '../mux/muxSecurity';
+import { resolveAllowedRequestOrigin } from '../mux/muxSecurity.js';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
-import { validateCommentPayload } from './consultationValidation';
+import { createServerSupabaseClient } from '../supabase/server.js';
+import { validateCommentPayload } from './consultationValidation.js';
 import {
   extractClientIp,
   hashClientIp,
   InMemoryRateLimiter,
   verifyTurnstileToken,
-} from './turnstile';
+} from './turnstile.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
+import { consumePublicRateLimit, type PublicRateLimitResult } from './rateLimit.js';
 
 export interface SubmitCommentDeps {
   readonly env?: EnvRecord;
@@ -17,6 +19,16 @@ export interface SubmitCommentDeps {
   readonly fetchImpl?: typeof fetch;
   readonly rateLimiter?: InMemoryRateLimiter;
   readonly areCommentsEnabled?: () => Promise<boolean>;
+  readonly consumeRateLimit?: (
+    scope: 'comment',
+    ipHash: string,
+    maxRequests: number,
+    windowSeconds: number,
+  ) => Promise<PublicRateLimitResult>;
+  readonly verifyPublishedTarget?: (
+    targetType: CommentTargetType,
+    targetId: string,
+  ) => Promise<boolean>;
   readonly insertPendingComment?: (input: {
     target_type: CommentTargetType;
     target_id: string;
@@ -64,7 +76,7 @@ function jsonResponse(
 }
 
 function createSupabaseDeps(env: EnvRecord): Required<
-  Pick<SubmitCommentDeps, 'areCommentsEnabled' | 'insertPendingComment'>
+  Pick<SubmitCommentDeps, 'areCommentsEnabled' | 'consumeRateLimit' | 'verifyPublishedTarget' | 'insertPendingComment'>
 > {
   const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
 
@@ -77,6 +89,46 @@ function createSupabaseDeps(env: EnvRecord): Required<
         .maybeSingle();
       if (error || !data) return false;
       return Boolean(data.comments_enabled);
+    },
+
+    async consumeRateLimit(scope, ipHash, maxRequests, windowSeconds) {
+      return consumePublicRateLimit(supabase, scope, ipHash, maxRequests, windowSeconds);
+    },
+
+    async verifyPublishedTarget(targetType, targetId) {
+      if (targetType === 'article') {
+        const { data, error } = await supabase
+          .from('legal_articles')
+          .select('id')
+          .eq('id', targetId)
+          .eq('status', 'published')
+          .eq('is_demo', false)
+          .maybeSingle();
+        if (error) throw new Error('Failed to validate comment target.');
+        return Boolean(data);
+      }
+
+      if (targetType === 'blog') {
+        const { data, error } = await supabase
+          .from('blog_posts')
+          .select('id')
+          .eq('id', targetId)
+          .eq('status', 'published')
+          .eq('is_demo', false)
+          .maybeSingle();
+        if (error) throw new Error('Failed to validate comment target.');
+        return Boolean(data);
+      }
+
+      const { data, error } = await supabase
+        .from('educational_videos')
+        .select('id')
+        .eq('id', targetId)
+        .eq('status', 'published')
+        .eq('is_demo', false)
+        .maybeSingle();
+      if (error) throw new Error('Failed to validate comment target.');
+      return Boolean(data);
     },
 
     async insertPendingComment(input) {
@@ -119,10 +171,16 @@ export async function handleSubmitComment(
 
   let resolvedDeps: ReturnType<typeof createSupabaseDeps>;
   try {
-    const needsSupabase = !deps.areCommentsEnabled || !deps.insertPendingComment;
+    const needsSupabase =
+      !deps.areCommentsEnabled ||
+      !deps.consumeRateLimit ||
+      !deps.verifyPublishedTarget ||
+      !deps.insertPendingComment;
     const fallback = needsSupabase ? createSupabaseDeps(env) : null;
     resolvedDeps = {
       areCommentsEnabled: deps.areCommentsEnabled ?? fallback!.areCommentsEnabled,
+      consumeRateLimit: deps.consumeRateLimit ?? fallback!.consumeRateLimit,
+      verifyPublishedTarget: deps.verifyPublishedTarget ?? fallback!.verifyPublishedTarget,
       insertPendingComment: deps.insertPendingComment ?? fallback!.insertPendingComment,
     };
   } catch {
@@ -143,24 +201,18 @@ export async function handleSubmitComment(
     });
   }
 
-  let rawBody = '';
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse(request, env, 400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_BODY_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(request, env, tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'خواندن اطلاعات دیدگاه ناموفق بود.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'حجم دیدگاه بیش از حد مجاز است.'
+        : 'خواندن اطلاعات دیدگاه ناموفق بود.',
     });
   }
-
-  if (rawBody.length > MAX_BODY_BYTES) {
-    return jsonResponse(request, env, 413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'حجم دیدگاه بیش از حد مجاز است.',
-    });
-  }
+  const rawBody = bodyRead.text;
 
   let parsed: unknown;
   try {
@@ -188,8 +240,17 @@ export async function handleSubmitComment(
     });
   }
 
-  const clientIp = extractClientIp(request);
-  const ipHash = hashClientIp(clientIp, env);
+  const clientIp = extractClientIp(request, env);
+  let ipHash: string;
+  try {
+    ipHash = hashClientIp(clientIp, env);
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'RATE_LIMIT_CONFIG_MISSING',
+      message: 'سامانه محدودسازی درخواست در این محیط به‌درستی پیکربندی نشده است.',
+    });
+  }
   const limitCheck = rateLimiter.checkAndRecord(ipHash, 5, 15 * 60 * 1000, nowMs());
   if (!limitCheck.allowed) {
     return jsonResponse(request, env, 429, {
@@ -206,10 +267,54 @@ export async function handleSubmitComment(
     fetchImpl,
   );
   if (!turnstile.ok) {
-    return jsonResponse(request, env, turnstile.reason === 'missing_secret_required' ? 503 : 403, {
+    const configurationFailure =
+      turnstile.reason === 'missing_secret_required' ||
+      turnstile.reason === 'production_configuration_missing';
+    return jsonResponse(request, env, configurationFailure ? 503 : 403, {
       ok: false,
       code: 'TURNSTILE_FAILED',
       message: 'اعتبارسنجی امنیتی تایید نشد. لطفاً دوباره تلاش کنید.',
+    });
+  }
+
+  let persistentRateLimit: PublicRateLimitResult;
+  try {
+    persistentRateLimit = await resolvedDeps.consumeRateLimit('comment', ipHash, 5, 900);
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'RATE_LIMIT_UNAVAILABLE',
+      message: 'بررسی محدودیت تعداد دیدگاه‌ها موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
+    });
+  }
+  if (!persistentRateLimit.allowed) {
+    return jsonResponse(request, env, 429, {
+      ok: false,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: Math.max(1, persistentRateLimit.retryAfterSeconds),
+      message: 'تعداد دیدگاه‌های ارسالی بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.',
+    });
+  }
+
+  let targetIsPubliclyVisible: boolean;
+  try {
+    targetIsPubliclyVisible = await resolvedDeps.verifyPublishedTarget(
+      validation.data.targetType,
+      validation.data.targetId,
+    );
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'TARGET_VALIDATION_UNAVAILABLE',
+      message: 'بررسی محتوای مرجع دیدگاه موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
+    });
+  }
+
+  if (!targetIsPubliclyVisible) {
+    return jsonResponse(request, env, 400, {
+      ok: false,
+      code: 'INVALID_COMMENT_TARGET',
+      message: 'محتوای مرجع دیدگاه معتبر یا قابل نمایش نیست.',
     });
   }
 

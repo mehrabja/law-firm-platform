@@ -1,8 +1,50 @@
 import { createHmac } from 'node:crypto';
-import type { EnvRecord } from '../supabase/env';
+import { isIP } from 'node:net';
+import type { EnvRecord } from '../supabase/env.js';
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TURNSTILE_TIMEOUT_MS = 6_000;
+
+function isProductionEnvironment(env: EnvRecord): boolean {
+  // Vercel provides VERCEL_ENV at Function runtime, including for Preview.
+  const vercelEnvironment = env.VERCEL_ENV?.trim().toLowerCase();
+  if (vercelEnvironment) {
+    return !['preview', 'development'].includes(vercelEnvironment);
+  }
+
+  // Netlify's CONTEXT is build metadata and is not guaranteed in Functions.
+  // APP_DEPLOY_ENV must therefore be configured with Functions scope on Netlify.
+  // Unknown values deliberately fail closed.
+  const explicitDeploymentEnvironment = env.APP_DEPLOY_ENV?.trim().toLowerCase();
+  if (explicitDeploymentEnvironment) {
+    return ![
+      'development',
+      'test',
+      'preview',
+      'staging',
+      'deploy-preview',
+      'branch-deploy',
+      'dev',
+    ].includes(explicitDeploymentEnvironment);
+  }
+
+  // CONTEXT remains useful during Netlify builds, but is not relied on at runtime.
+  const netlifyContext = env.CONTEXT?.trim().toLowerCase();
+  if (netlifyContext) {
+    return !['deploy-preview', 'branch-deploy', 'dev'].includes(netlifyContext);
+  }
+
+  // Netlify Functions always expose SITE_ID/SITE_NAME. Without an explicit
+  // non-production APP_DEPLOY_ENV, treat them as Production.
+  if (env.SITE_ID?.trim() || env.SITE_NAME?.trim()) {
+    return true;
+  }
+
+  return (
+    env.NODE_ENV?.trim().toLowerCase() === 'production' ||
+    env.PROD?.trim().toLowerCase() === 'true'
+  );
+}
 
 export interface TurnstileVerificationResult {
   readonly ok: boolean;
@@ -10,6 +52,7 @@ export interface TurnstileVerificationResult {
   readonly required: boolean;
   readonly reason?:
     | 'missing_secret_required'
+    | 'production_configuration_missing'
     | 'missing_token'
     | 'verification_failed'
     | 'network_error';
@@ -19,8 +62,9 @@ export interface TurnstileVerificationResult {
 /**
  * Verifies a Cloudflare Turnstile token server-side against Cloudflare's siteverify API.
  * - If `TURNSTILE_SECRET_KEY` is configured: token is strictly required & verified.
- * - If `TURNSTILE_SECRET_KEY` is missing and `REQUIRE_TURNSTILE === 'true'`: fails closed (`ok: false`).
- * - If `TURNSTILE_SECRET_KEY` is missing in dev/staging without `REQUIRE_TURNSTILE=true`: returns `{ ok: true, configured: false }`.
+ * - Production always requires both a secret key and REQUIRE_TURNSTILE=true.
+ * - Development/staging may bypass verification only when no secret is configured
+ *   and REQUIRE_TURNSTILE is not explicitly enabled.
  */
 export async function verifyTurnstileToken(
   token: string | null | undefined,
@@ -30,9 +74,10 @@ export async function verifyTurnstileToken(
 ): Promise<TurnstileVerificationResult> {
   const secretKey = env.TURNSTILE_SECRET_KEY?.trim() ?? '';
   const requireTurnstile = env.REQUIRE_TURNSTILE?.trim().toLowerCase() === 'true';
+  const production = isProductionEnvironment(env);
 
   if (!secretKey) {
-    if (requireTurnstile) {
+    if (requireTurnstile || production) {
       return {
         ok: false,
         configured: false,
@@ -44,6 +89,15 @@ export async function verifyTurnstileToken(
       ok: true,
       configured: false,
       required: false,
+    };
+  }
+
+  if (production && !requireTurnstile) {
+    return {
+      ok: false,
+      configured: true,
+      required: true,
+      reason: 'production_configuration_missing',
     };
   }
 
@@ -119,35 +173,62 @@ export async function verifyTurnstileToken(
 }
 
 /**
- * Extracts visitor IP address across Cloudflare, Netlify, Vercel, and standard reverse proxies.
+ * Reads only the forwarding header associated with the explicitly selected hosting
+ * proxy. Production deliberately returns "unknown" when the platform is not set.
  */
-export function extractClientIp(request: Request): string {
-  const candidates = [
-    request.headers.get('cf-connecting-ip'),
-    request.headers.get('x-nf-client-connection-ip'),
-    request.headers.get('x-real-ip'),
-    request.headers.get('x-forwarded-for')?.split(',')[0],
-  ];
+export function extractClientIp(request: Request, env: EnvRecord = {}): string {
+  const platform = env.TRUSTED_PROXY_PLATFORM?.trim().toLowerCase();
+  let candidate: string | null = null;
 
-  for (const candidate of candidates) {
-    const clean = candidate?.trim();
-    if (clean && clean.length <= 64 && /^[0-9a-fA-F:.]+$/.test(clean)) {
-      return clean;
-    }
+  switch (platform) {
+    case 'cloudflare':
+      candidate = request.headers.get('cf-connecting-ip');
+      break;
+    case 'netlify':
+      candidate = request.headers.get('x-nf-client-connection-ip');
+      break;
+    case 'vercel':
+      candidate =
+        request.headers.get('x-vercel-forwarded-for')?.split(',')[0] ??
+        request.headers.get('x-forwarded-for')?.split(',')[0] ??
+        null;
+      break;
+    default:
+      if (isProductionEnvironment(env)) return 'unknown';
+      // Local development/test fallback only; never used in Production.
+      candidate =
+        request.headers.get('x-forwarded-for')?.split(',')[0] ??
+        request.headers.get('x-real-ip');
+      break;
   }
-  return 'unknown';
+
+  const clean = candidate?.trim();
+  return clean && clean.length <= 64 && isIP(clean) !== 0 ? clean : 'unknown';
 }
 
 /**
  * Computes a one-way salted HMAC-SHA256 fingerprint of the visitor IP so raw IPs
  * are NEVER stored in PostgreSQL while still enabling cross-instance rate limiting.
+ * Production requires a dedicated salt and a validated client IP; no other secret
+ * or static fallback is accepted.
  */
 export function hashClientIp(ip: string, env: EnvRecord): string {
-  const salt =
-    env.CONSULTATION_RATE_LIMIT_SALT?.trim() ||
-    env.TURNSTILE_SECRET_KEY?.trim() ||
-    env.SUPABASE_SECRET_KEY?.trim() ||
-    'mizan-consultation-default-salt';
+  const production = isProductionEnvironment(env);
+  const dedicatedSalt = env.CONSULTATION_RATE_LIMIT_SALT?.trim() ?? '';
+
+  if (production && dedicatedSalt.length < 16) {
+    throw new Error('Production rate-limit salt is missing or too weak.');
+  }
+  if (production && (ip === 'unknown' || isIP(ip) === 0)) {
+    throw new Error('A trusted client IP is unavailable in Production.');
+  }
+
+  const salt = production
+    ? dedicatedSalt
+    : dedicatedSalt ||
+      env.TURNSTILE_SECRET_KEY?.trim() ||
+      env.SUPABASE_SECRET_KEY?.trim() ||
+      'mizan-consultation-default-salt';
 
   return createHmac('sha256', salt).update(ip, 'utf8').digest('hex').slice(0, 32);
 }

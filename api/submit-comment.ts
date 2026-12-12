@@ -1,4 +1,4 @@
-import { handleSubmitComment } from '../src/lib/consultation/submitCommentHandler';
+import { handleSubmitComment } from '../src/lib/consultation/submitCommentHandler.js';
 
 /**
  * Vercel Serverless Function entrypoint (`/api/submit-comment`).

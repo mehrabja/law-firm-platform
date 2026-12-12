@@ -1,13 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AppRole, Database } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
+import { createServerSupabaseClient } from '../supabase/server.js';
 import {
   evaluateCooldown,
   parseCooldownSeconds,
   resolveDeployHookConfig,
   type DeployProvider,
-} from './deployHook';
+} from './deployHook.js';
 
 export const PUBLISHABLE_ENTITIES = [
   'legal_articles',

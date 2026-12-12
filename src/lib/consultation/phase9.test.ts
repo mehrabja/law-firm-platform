@@ -19,6 +19,7 @@ import {
   type ConsultationInsertInput,
 } from './submitConsultationHandler';
 import { handleSubmitComment } from './submitCommentHandler';
+import { readRequestBodyWithLimit } from '../http/readRequestBody';
 import {
   resolveConsultationEndpoints,
   submitConsultationRequest,
@@ -28,6 +29,7 @@ const BASE_ENV = {
   PUBLIC_SITE_URL: 'https://mizan-law.ir',
   TURNSTILE_SECRET_KEY: '0x4AAA_turnstile_secret_test_key',
   CONSULTATION_RATE_LIMIT_SALT: 'super-secret-rate-limit-salt-999',
+  TRUSTED_PROXY_PLATFORM: 'vercel',
   CONSULTATION_RATE_LIMIT_MAX: '3',
   CONSULTATION_RATE_LIMIT_WINDOW_MINUTES: '15',
 };
@@ -56,6 +58,31 @@ function collectFilesRecursively(dir: string): string[] {
   }
   return out;
 }
+
+test('readRequestBodyWithLimit stops reading immediately after the byte cap is exceeded', async () => {
+  const encoder = new TextEncoder();
+  let pullCount = 0;
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pullCount += 1;
+      controller.enqueue(encoder.encode(pullCount === 1 ? '12345678' : 'abcdefgh'));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const request = new Request('https://mizan-law.ir/api/test', {
+    method: 'POST',
+    body: stream,
+    duplex: 'half',
+  } as RequestInit);
+
+  const result = await readRequestBodyWithLimit(request, 10);
+  assert.deepEqual(result, { ok: false, reason: 'too_large' });
+  assert.equal(cancelled, true);
+  assert.ok(pullCount <= 2, 'The body reader must stop after detecting the first over-limit chunk.');
+});
 
 /* =========================== 1. PHONE & PAYLOAD VALIDATION =========================== */
 
@@ -155,18 +182,111 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
   const devBypass = await verifyTurnstileToken(null, {}, '203.0.113.10');
   assert.equal(devBypass.ok, true);
   assert.equal(devBypass.configured, false);
+
+  const productionMissingSecret = await verifyTurnstileToken(
+    'token',
+    { NODE_ENV: 'production' },
+    '203.0.113.10',
+  );
+  assert.equal(productionMissingSecret.ok, false);
+  assert.equal(productionMissingSecret.reason, 'missing_secret_required');
+
+  const productionMissingFlag = await verifyTurnstileToken(
+    'token',
+    { NODE_ENV: 'production', TURNSTILE_SECRET_KEY: 'configured-secret' },
+    '203.0.113.10',
+  );
+  assert.equal(productionMissingFlag.ok, false);
+  assert.equal(productionMissingFlag.reason, 'production_configuration_missing');
+
+  const previewBuild = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', VERCEL_ENV: 'preview' },
+    '203.0.113.10',
+  );
+  assert.equal(previewBuild.ok, true);
+  assert.equal(previewBuild.configured, false);
+
+  const netlifyPreviewBuild = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', CONTEXT: 'deploy-preview' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyPreviewBuild.ok, true);
+
+  const netlifyProductionMissingSecret = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', CONTEXT: 'production' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyProductionMissingSecret.ok, false);
+  assert.equal(netlifyProductionMissingSecret.reason, 'missing_secret_required');
+
+  const netlifyFunctionRuntimeWithoutMarker = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', SITE_NAME: 'mizan-law' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyFunctionRuntimeWithoutMarker.ok, false);
+  assert.equal(netlifyFunctionRuntimeWithoutMarker.reason, 'missing_secret_required');
+
+  const netlifyPreviewFunctionRuntime = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', APP_DEPLOY_ENV: 'preview' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyPreviewFunctionRuntime.ok, true);
+  assert.equal(netlifyPreviewFunctionRuntime.configured, false);
+
+  const netlifyProductionFunctionRuntime = await verifyTurnstileToken(
+    null,
+    { SITE_ID: 'netlify-site-id', APP_DEPLOY_ENV: 'production' },
+    '203.0.113.10',
+  );
+  assert.equal(netlifyProductionFunctionRuntime.ok, false);
+  assert.equal(netlifyProductionFunctionRuntime.reason, 'missing_secret_required');
+
+  const unknownVercelContext = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'development', VERCEL_ENV: 'unexpected' },
+    '203.0.113.10',
+  );
+  assert.equal(unknownVercelContext.ok, false);
+  assert.equal(unknownVercelContext.reason, 'missing_secret_required');
 });
 
 test('extractClientIp, hashClientIp, and InMemoryRateLimiter protect raw IPs and enforce limits', () => {
   const req = new Request('https://mizan-law.ir/api/submit-consultation', {
     headers: { 'x-forwarded-for': '198.51.100.42, 10.0.0.1' },
   });
-  const ip = extractClientIp(req);
+  const ip = extractClientIp(req, BASE_ENV);
   assert.equal(ip, '198.51.100.42');
+  assert.equal(
+    extractClientIp(req, { TRUSTED_PROXY_PLATFORM: 'netlify' }),
+    'unknown',
+    'Only the configured proxy header is trusted',
+  );
+  assert.equal(
+    extractClientIp(req, { NODE_ENV: 'production' }),
+    'unknown',
+    'Production without a configured proxy must not trust arbitrary forwarding headers',
+  );
 
   const hashed = hashClientIp(ip, BASE_ENV);
   assert.equal(hashed.length, 32);
   assert.equal(hashed.includes('198.51.100.42'), false);
+  assert.throws(
+    () => hashClientIp('198.51.100.42', { NODE_ENV: 'production' }),
+    /salt/i,
+  );
+  assert.throws(
+    () =>
+      hashClientIp('unknown', {
+        NODE_ENV: 'production',
+        CONSULTATION_RATE_LIMIT_SALT: 'a-valid-production-salt-value',
+      }),
+    /trusted client IP/i,
+  );
 
   const limiter = new InMemoryRateLimiter();
   const baseNow = 1_750_000_000_000;
@@ -208,7 +328,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
     {
       env: BASE_ENV,
       rateLimiter: limiter,
-      countRecentByIpHash: async () => 0,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       insertConsultation: async (row) => {
         inserted = row;
       },
@@ -226,7 +346,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
       method: 'POST',
       headers: {
         Origin: 'https://mizan-law.ir',
-        'x-real-ip': '203.0.113.77',
+        'x-forwarded-for': '203.0.113.77',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(VALID_CONSULTATION_BODY),
@@ -235,7 +355,7 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
       env: BASE_ENV,
       rateLimiter: limiter,
       fetchImpl: mockTurnstileOk,
-      countRecentByIpHash: async () => 0,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
       insertConsultation: async (row) => {
         inserted = row;
       },
@@ -268,14 +388,14 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
   const rateLimitedRes = await handleSubmitConsultation(
     new Request('https://mizan-law.ir/api/submit-consultation', {
       method: 'POST',
-      headers: { 'x-real-ip': '203.0.113.88' },
+      headers: { 'x-forwarded-for': '203.0.113.88' },
       body: JSON.stringify(VALID_CONSULTATION_BODY),
     }),
     {
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       fetchImpl: mockTurnstileOk,
-      countRecentByIpHash: async () => 5,
+      consumeRateLimit: async () => ({ allowed: false, retryAfterSeconds: 300, requestCount: 3 }),
       insertConsultation: async () => {
         throw new Error('Should not insert when rate limited');
       },
@@ -284,6 +404,64 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
   );
   assert.equal(rateLimitedRes.status, 429);
   assert.ok(rateLimitedRes.headers.get('Retry-After'));
+
+  let insertedAfterCounterFailure = false;
+  const counterFailureRes = await handleSubmitConsultation(
+    new Request('https://mizan-law.ir/api/submit-consultation', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.89' },
+      body: JSON.stringify(VALID_CONSULTATION_BODY),
+    }),
+    {
+      env: BASE_ENV,
+      rateLimiter: new InMemoryRateLimiter(),
+      fetchImpl: mockTurnstileOk,
+      consumeRateLimit: async () => {
+        throw new Error('database unavailable');
+      },
+      insertConsultation: async () => {
+        insertedAfterCounterFailure = true;
+      },
+      recordAuditLog: async () => {},
+    },
+  );
+  assert.equal(counterFailureRes.status, 503);
+  assert.equal(JSON.parse(await counterFailureRes.text()).code, 'RATE_LIMIT_UNAVAILABLE');
+  assert.equal(insertedAfterCounterFailure, false);
+});
+
+test('consultation and comment body limits count UTF-8 bytes rather than UTF-16 code units', async () => {
+  const oversizedConsultationBody = JSON.stringify({ summary: 'آ'.repeat(9_000) });
+  assert.ok(oversizedConsultationBody.length < 16_384);
+  assert.ok(new TextEncoder().encode(oversizedConsultationBody).byteLength > 16_384);
+
+  const consultationRes = await handleSubmitConsultation(
+    new Request('https://mizan-law.ir/api/submit-consultation', {
+      method: 'POST',
+      body: oversizedConsultationBody,
+    }),
+    { env: BASE_ENV },
+  );
+  assert.equal(consultationRes.status, 413);
+
+  const oversizedCommentBody = JSON.stringify({ body: 'آ'.repeat(4_200) });
+  assert.ok(oversizedCommentBody.length < 8_192);
+  assert.ok(new TextEncoder().encode(oversizedCommentBody).byteLength > 8_192);
+
+  const commentRes = await handleSubmitComment(
+    new Request('https://mizan-law.ir/api/submit-comment', {
+      method: 'POST',
+      body: oversizedCommentBody,
+    }),
+    {
+      env: BASE_ENV,
+      areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
+      verifyPublishedTarget: async () => true,
+      insertPendingComment: async () => {},
+    },
+  );
+  assert.equal(commentRes.status, 413);
 });
 
 /* =========================== 4. OPTIONAL COMMENTS HANDLER =========================== */
@@ -307,6 +485,8 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
     {
       env: BASE_ENV,
       areCommentsEnabled: async () => false,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
+      verifyPublishedTarget: async () => true,
       insertPendingComment: async () => {
         throw new Error('Should not insert when disabled');
       },
@@ -324,6 +504,8 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
       env: BASE_ENV,
       rateLimiter: new InMemoryRateLimiter(),
       areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
+      verifyPublishedTarget: async () => true,
       fetchImpl: (async () =>
         new Response(JSON.stringify({ success: true }), {
           status: 200,
@@ -336,6 +518,32 @@ test('handleSubmitComment stays disabled by default and saves pending comments w
   );
   assert.equal(enabledRes.status, 200);
   assert.equal(savedStatus, 'pending');
+
+  let insertedInvalidTarget = false;
+  const invalidTargetRes = await handleSubmitComment(
+    new Request('https://mizan-law.ir/api/submit-comment', {
+      method: 'POST',
+      body: JSON.stringify(validComment),
+    }),
+    {
+      env: BASE_ENV,
+      rateLimiter: new InMemoryRateLimiter(),
+      areCommentsEnabled: async () => true,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
+      verifyPublishedTarget: async () => false,
+      fetchImpl: (async () =>
+        new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch,
+      insertPendingComment: async () => {
+        insertedInvalidTarget = true;
+      },
+    },
+  );
+  assert.equal(invalidTargetRes.status, 400);
+  assert.equal(JSON.parse(await invalidTargetRes.text()).code, 'INVALID_COMMENT_TARGET');
+  assert.equal(insertedInvalidTarget, false);
 });
 
 /* =========================== 5. CLIENT FALLBACK & SECRET BOUNDARIES =========================== */

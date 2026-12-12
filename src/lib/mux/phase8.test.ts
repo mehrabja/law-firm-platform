@@ -323,6 +323,7 @@ test('handleMuxWebhook rejects missing or tampered signatures and enforces idemp
     mux_playback_id: null,
     processing_status: 'uploading',
     last_mux_event_id: null,
+    last_mux_event_digest: null,
   };
   let updateCount = 0;
 
@@ -474,6 +475,7 @@ test('handleMuxWebhook marks video errored on video.asset.errored', async () => 
     mux_playback_id: null,
     processing_status: 'processing',
     last_mux_event_id: null,
+    last_mux_event_digest: null,
   };
 
   const errBody = JSON.stringify({
@@ -513,6 +515,174 @@ test('handleMuxWebhook marks video errored on video.asset.errored', async () => 
 
   assert.equal(res.status, 200);
   assert.equal(storedRow.processing_status, 'errored');
+});
+
+test('Mux handlers enforce request size limits using UTF-8 byte counts', async () => {
+  const oversizedUploadBody = JSON.stringify({ title: 'آ'.repeat(9_000) });
+  assert.ok(oversizedUploadBody.length < 16_384);
+  assert.ok(new TextEncoder().encode(oversizedUploadBody).byteLength > 16_384);
+
+  const uploadRes = await handleMuxCreateUpload(
+    new Request('https://mizan-law.ir/api/mux-create-upload', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid.jwt.token' },
+      body: oversizedUploadBody,
+    }),
+    { env: BASE_ENV },
+  );
+  assert.equal(uploadRes.status, 413);
+
+  const oversizedWebhookBody = JSON.stringify({ note: 'آ'.repeat(140_000) });
+  assert.ok(oversizedWebhookBody.length < 262_144);
+  assert.ok(new TextEncoder().encode(oversizedWebhookBody).byteLength > 262_144);
+
+  const webhookRes = await handleMuxWebhook(
+    new Request('https://mizan-law.ir/api/mux-webhook', {
+      method: 'POST',
+      body: oversizedWebhookBody,
+    }),
+    { env: BASE_ENV },
+  );
+  assert.equal(webhookRes.status, 413);
+});
+
+test('Mux webhook uses a signed-body SHA-256 idempotency key when event ID is absent', async () => {
+  const now = 1_750_000_000;
+  let storedRow: MuxWebhookVideoRow = {
+    id: SAMPLE_VIDEO_UUID,
+    mux_upload_id: 'mux_upload_no_event_id',
+    mux_asset_id: null,
+    mux_playback_id: null,
+    processing_status: 'uploading',
+    last_mux_event_id: null,
+    last_mux_event_digest: null,
+  };
+  let updateCount = 0;
+  const rawBody = JSON.stringify({
+    type: 'video.upload.asset_created',
+    data: {
+      id: 'mux_upload_no_event_id',
+      asset_id: 'mux_asset_no_event_id',
+      new_asset_settings: { passthrough: SAMPLE_VIDEO_UUID },
+    },
+  });
+  const deps = {
+    env: BASE_ENV,
+    nowSeconds: () => now,
+    findVideoById: async (id: string) => (id === storedRow.id ? storedRow : null),
+    findVideoByAssetId: async () => null,
+    findVideoByUploadId: async () => storedRow,
+    updateVideo: async (_id: string, patch: MuxWebhookVideoPatch) => {
+      updateCount += 1;
+      storedRow = { ...storedRow, ...patch };
+    },
+    recordAuditLog: async () => {},
+  };
+  const makeRequest = () =>
+    new Request('https://mizan-law.ir/api/mux-webhook', {
+      method: 'POST',
+      headers: {
+        'Mux-Signature': buildMuxWebhookSignatureHeader(
+          rawBody,
+          BASE_ENV.MUX_WEBHOOK_SECRET,
+          now,
+        ),
+      },
+      body: rawBody,
+    });
+
+  const first = await handleMuxWebhook(makeRequest(), deps);
+  assert.equal(first.status, 200);
+  assert.equal(storedRow.last_mux_event_id, null);
+  assert.equal(String(storedRow.last_mux_event_digest).startsWith('sha256:'), true);
+  assert.equal(updateCount, 1);
+
+  const second = await handleMuxWebhook(makeRequest(), deps);
+  assert.equal(second.status, 200);
+  assert.equal(((await second.json()) as { duplicate?: boolean }).duplicate, true);
+  assert.equal(updateCount, 1);
+});
+
+test('ID-less Mux delivery does not overwrite prior event ID replay protection', async () => {
+  const now = 1_750_000_000;
+  let storedRow: MuxWebhookVideoRow = {
+    id: SAMPLE_VIDEO_UUID,
+    mux_upload_id: 'mux_upload_replay_guard',
+    mux_asset_id: null,
+    mux_playback_id: null,
+    processing_status: 'uploading',
+    last_mux_event_id: null,
+    last_mux_event_digest: null,
+  };
+  let updateCount = 0;
+  const deps = {
+    env: BASE_ENV,
+    nowSeconds: () => now,
+    findVideoById: async () => storedRow,
+    findVideoByAssetId: async () => storedRow,
+    findVideoByUploadId: async () => storedRow,
+    updateVideo: async (_id: string, patch: MuxWebhookVideoPatch) => {
+      updateCount += 1;
+      storedRow = { ...storedRow, ...patch };
+    },
+    recordAuditLog: async () => {},
+  };
+  const eventWithId = JSON.stringify({
+    id: 'evt_asset_created_preserved',
+    type: 'video.upload.asset_created',
+    data: {
+      id: 'mux_upload_replay_guard',
+      asset_id: 'mux_asset_replay_guard',
+      new_asset_settings: { passthrough: SAMPLE_VIDEO_UUID },
+    },
+  });
+  const eventWithoutId = JSON.stringify({
+    type: 'video.asset.ready',
+    data: {
+      id: 'mux_asset_replay_guard',
+      upload_id: 'mux_upload_replay_guard',
+      passthrough: SAMPLE_VIDEO_UUID,
+      duration: 120,
+      playback_ids: [{ id: 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe', policy: 'public' }],
+    },
+  });
+  const deliver = (body: string) =>
+    handleMuxWebhook(
+      new Request('https://mizan-law.ir/api/mux-webhook', {
+        method: 'POST',
+        headers: {
+          'Mux-Signature': buildMuxWebhookSignatureHeader(
+            body,
+            BASE_ENV.MUX_WEBHOOK_SECRET,
+            now,
+          ),
+        },
+        body,
+      }),
+      deps,
+    );
+
+  const first = await deliver(eventWithId);
+  assert.equal(first.status, 200);
+  assert.equal(storedRow.last_mux_event_id, 'evt_asset_created_preserved');
+  assert.equal(storedRow.last_mux_event_digest, null);
+  assert.equal(updateCount, 1);
+
+  const idless = await deliver(eventWithoutId);
+  assert.equal(idless.status, 200);
+  assert.equal(storedRow.last_mux_event_id, 'evt_asset_created_preserved');
+  assert.equal(String(storedRow.last_mux_event_digest).startsWith('sha256:'), true);
+  assert.equal(updateCount, 2);
+
+  const replayId = await deliver(eventWithId);
+  assert.equal(replayId.status, 200);
+  assert.equal(((await replayId.json()) as { duplicate?: boolean }).duplicate, true);
+  assert.equal(updateCount, 2);
+
+  const replayIdless = await deliver(eventWithoutId);
+  assert.equal(replayIdless.status, 200);
+  assert.equal(((await replayIdless.json()) as { duplicate?: boolean }).duplicate, true);
+  assert.equal(updateCount, 2);
 });
 
 /* =========================== 4. CLIENT FALLBACK & VALIDATION =========================== */

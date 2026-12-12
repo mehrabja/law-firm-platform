@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { evaluateReleaseReadiness } from './envAudit';
+import { shouldAllowDemoFallback, shouldFallbackOnMissingSchema } from '../repositories/publicContentUtils';
 
 const ROOT = process.cwd();
 
@@ -15,6 +16,7 @@ const VALID_BASE_ENV = {
   TURNSTILE_SECRET_KEY: '0x4AAAAAA_secret_key',
   REQUIRE_TURNSTILE: 'true',
   CONSULTATION_RATE_LIMIT_SALT: 'a-very-strong-random-32-char-salt-value',
+  TRUSTED_PROXY_PLATFORM: 'vercel',
   STRICT_SUPABASE_BUILD: 'true',
   MUX_TOKEN_ID: 'mux-token-id',
   MUX_TOKEN_SECRET: 'mux-token-secret',
@@ -61,6 +63,64 @@ test('evaluateReleaseReadiness blocks unsafe production setups (placeholder doma
   assert.ok(errorCodes.includes('TURNSTILE_NOT_FAIL_CLOSED'));
   assert.ok(errorCodes.includes('RATE_LIMIT_SALT_WEAK'));
   assert.ok(report.warnings.some((w) => w.code === 'PROD_PRELAUNCH_STILL_ON'));
+});
+
+test('evaluateReleaseReadiness requires an explicit trusted proxy platform in production', () => {
+  const missingPlatform = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: undefined,
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    missingPlatform.errors.some((item) => item.code === 'TRUSTED_PROXY_PLATFORM_INVALID'),
+  );
+
+  const invalidPlatform = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'untrusted-proxy',
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    invalidPlatform.errors.some((item) => item.code === 'TRUSTED_PROXY_PLATFORM_INVALID'),
+  );
+});
+
+test('evaluateReleaseReadiness requires a runtime deployment marker for Netlify Production', () => {
+  const netlifyWithoutMarker = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'netlify',
+      APP_DEPLOY_ENV: undefined,
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    netlifyWithoutMarker.errors.some((item) => item.code === 'NETLIFY_APP_DEPLOY_ENV_MISSING'),
+  );
+
+  const netlifyWithMarker = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      TRUSTED_PROXY_PLATFORM: 'netlify',
+      APP_DEPLOY_ENV: 'production',
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+    },
+    'production',
+  );
+  assert.ok(
+    !netlifyWithMarker.errors.some((item) => item.code === 'NETLIFY_APP_DEPLOY_ENV_MISSING'),
+  );
 });
 
 test('evaluateReleaseReadiness enforces prelaunch protection on staging and blocks secret leaks in PUBLIC_* vars', () => {
@@ -164,4 +224,70 @@ test('Repository hygiene: .gitignore protects .env files and all handover docs +
       `Missing required handover artifact: ${relPath}`,
     );
   }
+});
+
+
+test('public content fallback honors explicit Preview deployment context without weakening Production', () => {
+  const vercelPreview = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    VERCEL_ENV: 'preview',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(vercelPreview), true);
+  assert.equal(shouldFallbackOnMissingSchema(vercelPreview), true);
+
+  const vercelProduction = {
+    ...vercelPreview,
+    VERCEL_ENV: 'production',
+  };
+  assert.equal(shouldAllowDemoFallback(vercelProduction), false);
+  assert.equal(shouldFallbackOnMissingSchema(vercelProduction), false);
+
+  const netlifyPreview = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    CONTEXT: 'deploy-preview',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyPreview), true);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyPreview), true);
+
+  const netlifyProduction = {
+    ...netlifyPreview,
+    CONTEXT: 'production',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyProduction), false);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyProduction), false);
+
+  const netlifyFunctionRuntimeWithoutMarker = {
+    NODE_ENV: 'production',
+    PROD: 'true',
+    SITE_ID: 'netlify-site-id',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyFunctionRuntimeWithoutMarker), false);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyFunctionRuntimeWithoutMarker), false);
+
+  const netlifyPreviewFunctionRuntime = {
+    ...netlifyFunctionRuntimeWithoutMarker,
+    APP_DEPLOY_ENV: 'preview',
+  };
+  assert.equal(shouldAllowDemoFallback(netlifyPreviewFunctionRuntime), true);
+  assert.equal(shouldFallbackOnMissingSchema(netlifyPreviewFunctionRuntime), true);
+
+  const unknownVercelContext = {
+    NODE_ENV: 'development',
+    VERCEL_ENV: 'unexpected',
+    ALLOW_DEMO_FALLBACK: 'true',
+  };
+  assert.equal(shouldAllowDemoFallback(unknownVercelContext), false);
+
+  assert.equal(
+    shouldAllowDemoFallback({
+      ...vercelPreview,
+      STRICT_SUPABASE_BUILD: 'true',
+    }),
+    false,
+  );
 });

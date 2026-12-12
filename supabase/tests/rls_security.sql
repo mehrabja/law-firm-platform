@@ -6,13 +6,97 @@
 --   psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
 --
 -- Prerequisites:
---   Migrations 001 through 006 must already be applied to the target dev database.
+--   Migrations 001 through 009 must already be applied to the target dev database.
 --
 -- Every test runs inside a single transaction ending with ROLLBACK so zero
 -- synthetic test fixtures remain in the database.
 -- =============================================================================
 
 BEGIN;
+
+-- Migration 009 verification: the profile privilege guard must run as INVOKER.
+DO $verify$
+DECLARE
+  v_security_definer boolean;
+BEGIN
+  SELECT p.prosecdef
+    INTO v_security_definer
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'private'
+     AND p.proname = 'prevent_profile_privilege_escalation'
+     AND pg_catalog.pg_get_function_identity_arguments(p.oid) = '';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'FAIL [profiles]: privilege-escalation trigger function is missing';
+  END IF;
+
+  IF v_security_definer IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL [profiles]: privilege-escalation trigger function must use SECURITY INVOKER';
+  END IF;
+END
+$verify$;
+
+-- Atomic sliding-window limiter verification (synthetic fingerprint; transaction rolls back).
+DO $$
+DECLARE
+  v_first record;
+  v_second record;
+  v_blocked record;
+  v_other_scope record;
+BEGIN
+  SELECT * INTO v_first
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_first.allowed IS DISTINCT FROM true OR v_first.request_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: First request should be allowed';
+  END IF;
+
+  SELECT * INTO v_second
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_second.allowed IS DISTINCT FROM true OR v_second.request_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Second request should be allowed';
+  END IF;
+
+  SELECT * INTO v_blocked
+    FROM public.consume_public_rate_limit('consultation', repeat('a', 32), 2, 60);
+  IF v_blocked.allowed IS DISTINCT FROM false OR v_blocked.retry_after_seconds < 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Third request should be blocked with a retry delay';
+  END IF;
+
+  SELECT * INTO v_other_scope
+    FROM public.consume_public_rate_limit('comment', repeat('a', 32), 2, 60);
+  IF v_other_scope.allowed IS DISTINCT FROM true OR v_other_scope.request_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL [rate-limit]: Scopes must be isolated';
+  END IF;
+END
+$$;
+
+-- Verify Migration 008's operational digest stays outside the public video view.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'educational_videos'
+       AND column_name = 'last_mux_event_digest'
+  ) THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: Migration 008 column is missing';
+  END IF;
+
+  IF has_column_privilege('anon', 'public.educational_videos', 'last_mux_event_digest', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: anon can read the operational digest column';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'public_educational_videos'
+       AND column_name = 'last_mux_event_digest'
+  ) THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: operational digest leaked into public video view';
+  END IF;
+END
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Setup Synthetic Test Identities, Content Fixtures (Non-Demo vs Demo, Draft vs
@@ -635,7 +719,7 @@ $$;
 
 DO $$
 BEGIN
-  RAISE NOTICE 'ALL PHASE 4.1.1 RLS & STORAGE SECURITY TESTS PASSED — rolling back synthetic fixtures.';
+  RAISE NOTICE 'ALL DATABASE SECURITY, RATE-LIMIT & MUX DEDUPLICATION TESTS PASSED — rolling back synthetic fixtures.';
 END
 $$;
 
