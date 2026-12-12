@@ -1,4 +1,4 @@
-import { handleMuxWebhook } from '../src/lib/mux/webhookHandler';
+import { handleMuxWebhook } from '../src/lib/mux/webhookHandler.js';
 
 /**
  * Vercel Serverless Function entrypoint (`/api/mux-webhook`).
