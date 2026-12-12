@@ -1,4 +1,4 @@
-import { handleSubmitConsultation } from '../src/lib/consultation/submitConsultationHandler';
+import { handleSubmitConsultation } from '../src/lib/consultation/submitConsultationHandler.js';
 
 /**
  * Vercel Serverless Function entrypoint (/api/submit-consultation).
