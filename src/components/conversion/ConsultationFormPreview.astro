@@ -23,15 +23,16 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
     data-endpoint={consultationEndpoint}
     data-turnstile-site-key={turnstileSiteKey}
   >
-    <!-- Honeypot field (hidden from human visitors, catches automated bots) -->
-    <div class="sr-only" aria-hidden="true">
-      <label for="consult-website">وب‌سایت</label>
+    <!-- Honeypot field: hidden from browsers/autofill, retained as a bot trap. -->
+    <div hidden aria-hidden="true">
+      <label for="consult-reference-check">کد مرجع</label>
       <input
-        id="consult-website"
-        name="website"
+        id="consult-reference-check"
+        name="contactReferenceCode"
         type="text"
         tabindex="-1"
         autocomplete="off"
+        readonly
       />
     </div>
 
@@ -371,7 +372,7 @@ const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? ''
         contactMethod: String(data.get('contactMethod') ?? ''),
         summary: String(data.get('summary') ?? ''),
         confidentialityAccepted: data.get('confidentialityAccepted') === 'on',
-        website: String(data.get('website') ?? ''),
+        website: String(data.get('contactReferenceCode') ?? ''),
         turnstileToken: turnstileToken || null,
       };
 
