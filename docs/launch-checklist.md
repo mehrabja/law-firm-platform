@@ -37,9 +37,10 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 9 forward-only migrations in exact order (`20260401000001` through `20261212000009`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
+- [ ] Apply all 10 forward-only migrations in exact order (`20260401000001` through `20261213000010`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
 - [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
 - [ ] Verify Migration 009 sets `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` (`prosecdef = false`).
+- [ ] Verify Migration 010 removes table-wide `SELECT` from `authenticated` on `educational_videos`, denies access to `last_mux_event_digest`, and preserves safe column reads plus `service_role` access.
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
@@ -54,7 +55,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ### Option A — Vercel
 - [ ] Connect Git repository to Vercel (`vercel.json` is already configured with `npm run build` and `dist`).
 - [ ] For the first safe Preview-only stage, set the Ignored Build Step behavior to **Only build preview**. This cancels Production builds from `main` while allowing branch/PR Preview builds. Keep this setting until a separate go-live approval.
-- [ ] Add only Preview-scoped variables needed for the chosen test mode. For a UI-only Preview without a confirmed staging database, use `PUBLIC_PRELAUNCH_MODE=true` and `ALLOW_DEMO_FALLBACK=true`; do not add any Production secrets or a production Supabase URL/key.
+- [ ] Add only Preview-scoped variables needed for the chosen test mode. For a UI-only Preview without a confirmed staging database, use `PUBLIC_PRELAUNCH_MODE=true` and `ALLOW_DEMO_FALLBACK=true`. For a database-connected Preview, point all Supabase variables to the isolated staging/test project and set `ALLOW_DEMO_FALLBACK=false`. Never add Production secrets or a Production Supabase URL/key to Preview.
 - [ ] Create a **Deploy Hook** in **Project Settings → Git → Deploy Hooks** and store it in `DEPLOY_BUILD_HOOK_URL`.
 - [ ] Verify serverless endpoints are reachable:
   - `/api/publish-content`
@@ -110,6 +111,6 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 - [ ] Verify `https://<your-domain>/robots.txt` returns `Allow: /`, `Disallow: /admin`, and `Sitemap: https://<your-domain>/sitemap-index.xml`.
 - [ ] Verify `https://<your-domain>/sitemap-index.xml` and `sitemap-0.xml` list public routes and exclude `/admin` and `/404`.
 - [ ] Verify `https://<your-domain>/admin` returns HTTP header `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
-- [ ] Submit a real end-to-end test consultation on `/consultation` with Turnstile enabled, confirm it appears in `/admin?section=consultations`, verify lawyer role scoping, and delete the test entry.
+- [ ] Submit a synthetic end-to-end test consultation on `/consultation` with `REQUIRE_TURNSTILE=false` and built-in anti-abuse controls active, confirm it appears in `/admin?section=consultations`, verify lawyer role scoping, and delete the test entry.
 - [ ] Test a real Mux video upload (if Mux is configured) and confirm lazy-loaded `<mux-player>` playback on `/videos/[slug]`.
 - [ ] Submit `https://<your-domain>/sitemap-index.xml` to Google Search Console and validate structured data with Google Rich Results Test.
