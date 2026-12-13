@@ -23,6 +23,7 @@ const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id
 const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql';
 const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency.sql';
 const PROFILE_GUARD_INVOKER_MIGRATION_FILE = '20261212000009_profiles_privilege_guard_invoker.sql';
+const VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE = '20261213000010_educational_videos_digest_column_privileges.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -102,6 +103,7 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     RATE_LIMIT_MIGRATION_FILE,
     MUX_DIGEST_MIGRATION_FILE,
     PROFILE_GUARD_INVOKER_MIGRATION_FILE,
+    VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE,
   ]);
 });
 
@@ -539,6 +541,34 @@ test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () =
   );
 });
 
+
+
+test('Migration 010 restricts authenticated access to the internal Mux digest while preserving safe column reads', () => {
+  const privilegeSql = stripSqlComments(readMigration(VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE));
+
+  assert.match(
+    privilegeSql,
+    /REVOKE SELECT ON TABLE public\\.educational_videos\\s+FROM authenticated/i,
+  );
+  assert.match(
+    privilegeSql,
+    /REVOKE SELECT \\(last_mux_event_digest\\)\\s+ON TABLE public\\.educational_videos\\s+FROM authenticated/i,
+  );
+  assert.match(
+    privilegeSql,
+    /column_name <> 'last_mux_event_digest'/i,
+  );
+  assert.match(
+    privilegeSql,
+    /GRANT SELECT \\(%s\\) ON TABLE public\\.educational_videos TO authenticated/i,
+    'Authenticated users should retain column-scoped access to non-digest columns',
+  );
+  assert.doesNotMatch(
+    privilegeSql,
+    /GRANT SELECT ON TABLE public\\.educational_videos\\s+TO authenticated/i,
+    'Migration 010 must not restore table-wide SELECT for authenticated',
+  );
+});
 
 test('Migration 008 preserves Mux event ID and ID-less digest separately without public exposure', () => {
   const muxDigestSql = stripSqlComments(readMigration(MUX_DIGEST_MIGRATION_FILE));
