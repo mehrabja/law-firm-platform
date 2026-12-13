@@ -548,11 +548,11 @@ test('Migration 010 restricts authenticated access to the internal Mux digest wh
 
   assert.match(
     privilegeSql,
-    /REVOKE SELECT ON TABLE public\\.educational_videos\\s+FROM authenticated/i,
+    /REVOKE SELECT ON TABLE public\.educational_videos\s+FROM authenticated/i,
   );
   assert.match(
     privilegeSql,
-    /REVOKE SELECT \\(last_mux_event_digest\\)\\s+ON TABLE public\\.educational_videos\\s+FROM authenticated/i,
+    /REVOKE SELECT \(last_mux_event_digest\)\s+ON TABLE public\.educational_videos\s+FROM authenticated/i,
   );
   assert.match(
     privilegeSql,
@@ -560,12 +560,12 @@ test('Migration 010 restricts authenticated access to the internal Mux digest wh
   );
   assert.match(
     privilegeSql,
-    /GRANT SELECT \\(%s\\) ON TABLE public\\.educational_videos TO authenticated/i,
+    /GRANT SELECT \(%s\) ON TABLE public\.educational_videos TO authenticated/i,
     'Authenticated users should retain column-scoped access to non-digest columns',
   );
   assert.doesNotMatch(
     privilegeSql,
-    /GRANT SELECT ON TABLE public\\.educational_videos\\s+TO authenticated/i,
+    /GRANT SELECT ON TABLE public\.educational_videos\s+TO authenticated/i,
     'Migration 010 must not restore table-wide SELECT for authenticated',
   );
 });
