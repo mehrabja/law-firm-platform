@@ -1,4 +1,4 @@
-# Database Schema — Persian Law Firm Platform (Phase 4 & 4.1)
+# Database Schema — Persian Law Firm Platform (Phases 4, 4.1, 4.1.1 & 7 remediation)
 
 All database schema definitions live as ordered, forward-only SQL migrations under `supabase/migrations/`:
 
@@ -8,6 +8,9 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 4. `20260401000004_storage_buckets_and_policies.sql` — `public-media` and `private-documents` storage buckets with MIME/size caps and baseline `storage.objects` RLS policies.
 5. `20261203000005_phase4_security_hardening.sql` — **Phase 4.1 forward-only security hardening**: admin-only publishing/archiving, read-only reviewer scope, `status = 'published' AND is_demo = false` across all public content tables/joins/views, and least-privilege `anon` column-level grants.
 6. `20261203000006_phase4_storage_owner_id_fix.sql` — **Phase 4.1.1 forward-only Storage ownership fix**: replaces deprecated `storage.objects.owner` with `owner_id = (SELECT auth.uid()::text)` on `private-documents` `SELECT` and `INSERT` policies.
+7. `20261212000007_public_rate_limit_windows.sql` — **Atomic public endpoint rate limiting**: adds a private-by-privilege sliding-window bucket table that stores only salted IP fingerprints, and a `SECURITY DEFINER` RPC with row locking; `EXECUTE` is granted only to `service_role`.
+8. `20261212000008_mux_webhook_digest_idempotency.sql` — **Mux webhook replay protection**: adds a separate internal `last_mux_event_digest` for signed events without a Mux event ID; it remains excluded from the anonymous column grants and public video view.
+9. `20261212000009_profiles_privilege_guard_invoker.sql` — **Profile privilege-escalation guard hardening**: switches `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` so the trigger evaluates the invoking role.
 
 ---
 
@@ -38,7 +41,7 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 | 5 | `public.lawyers` | `uuid` | Public counsel profiles with optional unique `profile_id` link (hidden from `anon`) and `verified_credentials` flag (admin-controlled). |
 | 6 | `public.legal_articles` | `uuid` | Long-form legal publications storing structured ProseMirror/Tiptap JSONB in `body_json` (never unsanitized HTML). |
 | 7 | `public.blog_posts` | `uuid` | Shorter firm commentary and legal updates storing structured JSONB in `body_json`. |
-| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `last_mux_event_id` hidden from `anon`; `mux_playback_id` public when published & non-demo). |
+| 8 | `public.educational_videos` | `uuid` | Mux-ready streaming records (`mux_upload_id`, `mux_asset_id`, `last_mux_event_id`, `last_mux_event_digest` hidden from `anon`; `mux_playback_id` public when published & non-demo). |
 | 9 | `public.categories` | `uuid` | Scoped Persian categories with unique slugs, `sort_order`, and `is_demo`. |
 | 10 | `public.tags` | `uuid` | Reusable Persian tags with unique slugs and `is_demo`. |
 | 11 | `public.article_tags` | `(article_id, tag_id)` | M:N relationship between `legal_articles` and `tags` (public only when both sides are published/non-demo). |
@@ -94,3 +97,25 @@ There are **11 public content views** (each running with `security_invoker = tru
 - Every publishable content, taxonomy, and media table carries `is_demo boolean NOT NULL DEFAULT false`.
 - Development/staging fixtures in `supabase/seed.sql` set `is_demo = true`.
 - As of Migration 005 (`20261203000005_phase4_security_hardening.sql`), PostgreSQL RLS and all `public_*` views enforce `is_demo = false` directly at the database layer — demo fixtures can **never** appear publicly even if marked `status = 'published'`.
+
+
+## 6. Public Endpoint Rate Limiting (Migration 007)
+
+Migration `20261212000007_public_rate_limit_windows.sql` adds:
+
+- `public.public_rate_limit_windows`: stores a scope (`consultation` or `comment`), a 32-character HMAC fingerprint of the visitor IP, timestamps for the current rolling window, and the last update time. Raw IP addresses are never stored.
+- `public.consume_public_rate_limit(...)`: a `SECURITY DEFINER` PostgreSQL function with an empty `search_path`. It locks the scope/fingerprint row using `FOR UPDATE`, filters timestamps outside the configured window, and atomically decides whether to consume a request.
+- Table access is revoked from `PUBLIC`, `anon`, `authenticated`, and `service_role`; the function's `EXECUTE` privilege is granted only to `service_role`. The function performs the table operation as its owner.
+- Old fingerprint buckets are opportunistically removed in bounded batches after 30 days. The function accepts a maximum of 1–50 requests and a window from 1–7200 seconds.
+
+The consultation endpoint uses `CONSULTATION_RATE_LIMIT_MAX` and `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` (defaults: 5 and 15). The optional comments endpoint uses 5 requests per 15 minutes. A database/RPC failure is fail-closed (HTTP 503); exhausted windows return HTTP 429.
+
+
+## 7. Mux Webhook Deduplication (Migration 008)
+
+Migration `20261212000008_mux_webhook_digest_idempotency.sql` separates replay markers for Mux webhooks:
+
+- `last_mux_event_id` stores the actual Mux event ID when present.
+- `last_mux_event_digest` stores the SHA-256 digest of the exact signed request body only when the event ID is absent.
+- An ID-less delivery no longer overwrites a previously stored real event ID; both replay markers can be checked independently.
+- The digest column is excluded from `public_educational_videos` and anonymous SELECT privileges. Apply and verify this migration on Development/Staging before enabling the webhook against that database.

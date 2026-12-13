@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
-import { validateServerSupabaseEnv, type EnvRecord } from './env';
+import { validateServerSupabaseEnv, type EnvRecord } from './env.js';
 
 export type ServerSupabaseClient = SupabaseClient<Database>;
 

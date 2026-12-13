@@ -139,28 +139,30 @@ export function evaluateReleaseReadiness(
     else warnings.push(item);
   }
 
-  // 5. Cloudflare Turnstile & Consultation Rate-Limit Salt
+  // 5. Optional third-party CAPTCHA. Built-in anti-abuse controls are the default.
   const turnstileSiteKey = (env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
   const turnstileSecretKey = (env.TURNSTILE_SECRET_KEY ?? '').trim();
   const turnstileRequired = (env.REQUIRE_TURNSTILE ?? '').trim().toLowerCase() === 'true';
+
+  if (turnstileRequired && (!turnstileSiteKey || !turnstileSecretKey)) {
+    errors.push({
+      code: 'TURNSTILE_MISSING',
+      severity: 'error',
+      message:
+        'Turnstile is explicitly enabled, but PUBLIC_TURNSTILE_SITE_KEY or TURNSTILE_SECRET_KEY is missing.',
+    });
+  } else if (!turnstileRequired && (turnstileSiteKey || turnstileSecretKey)) {
+    warnings.push({
+      code: 'TURNSTILE_CONFIGURED_BUT_DISABLED',
+      severity: 'warning',
+      message:
+        'Turnstile credentials exist but REQUIRE_TURNSTILE is not true; the external challenge is intentionally disabled.',
+    });
+  }
+
   const rateLimitSalt = (env.CONSULTATION_RATE_LIMIT_SALT ?? '').trim();
 
   if (target === 'production') {
-    if (!turnstileSiteKey || !turnstileSecretKey) {
-      errors.push({
-        code: 'TURNSTILE_MISSING',
-        severity: 'error',
-        message:
-          'Both PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are required in production to protect /consultation.',
-      });
-    }
-    if (!turnstileRequired) {
-      errors.push({
-        code: 'TURNSTILE_NOT_FAIL_CLOSED',
-        severity: 'error',
-        message: 'REQUIRE_TURNSTILE must be set to "true" in production so spam protection fails closed.',
-      });
-    }
     if (rateLimitSalt.length < 16) {
       errors.push({
         code: 'RATE_LIMIT_SALT_WEAK',
@@ -169,12 +171,28 @@ export function evaluateReleaseReadiness(
           'CONSULTATION_RATE_LIMIT_SALT must be set to a random secret (>= 16 chars) in production.',
       });
     }
-  } else if (!turnstileSiteKey || !turnstileSecretKey) {
-    warnings.push({
-      code: 'STAGING_TURNSTILE_OPTIONAL',
-      severity: 'warning',
-      message: 'Turnstile keys are not set on staging (recommended to test with Cloudflare test keys).',
-    });
+
+    const trustedProxyPlatform = (env.TRUSTED_PROXY_PLATFORM ?? '').trim().toLowerCase();
+    if (!['cloudflare', 'netlify', 'vercel'].includes(trustedProxyPlatform)) {
+      errors.push({
+        code: 'TRUSTED_PROXY_PLATFORM_INVALID',
+        severity: 'error',
+        message:
+          'TRUSTED_PROXY_PLATFORM must explicitly match the production ingress proxy: cloudflare, netlify, or vercel.',
+      });
+    }
+
+    if (
+      trustedProxyPlatform === 'netlify' &&
+      (env.APP_DEPLOY_ENV ?? '').trim().toLowerCase() !== 'production'
+    ) {
+      errors.push({
+        code: 'NETLIFY_APP_DEPLOY_ENV_MISSING',
+        severity: 'error',
+        message:
+          'APP_DEPLOY_ENV=production must be set with Functions scope for Netlify Production. Configure context-specific Preview/Staging values explicitly.',
+      });
+    }
   }
 
   // 6. Mux Video credentials (optional warning if firm does not upload videos immediately, required for video workflow)

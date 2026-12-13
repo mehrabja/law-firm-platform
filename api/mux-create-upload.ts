@@ -1,4 +1,4 @@
-import { handleMuxCreateUpload } from '../src/lib/mux/createUploadHandler';
+import { handleMuxCreateUpload } from '../src/lib/mux/createUploadHandler.js';
 
 /**
  * Vercel Serverless Function entrypoint (`/api/mux-create-upload`).

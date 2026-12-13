@@ -1,4 +1,4 @@
-import { handlePublishRequest } from '../src/lib/publish/publishHandler';
+import { handlePublishRequest } from '../src/lib/publish/publishHandler.js';
 
 /**
  * Vercel Serverless Function entrypoint (`/api/publish-content`).

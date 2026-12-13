@@ -1,13 +1,15 @@
+import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, VideoProcessingStatus } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
-import { createServerSupabaseClient } from '../supabase/server';
+import { createServerSupabaseClient } from '../supabase/server.js';
 import {
   canWebhookTransitionProcessingStatus,
   formatDurationDisplay,
   isValidMuxPlaybackId,
   verifyMuxWebhookSignature,
-} from './muxSecurity';
+} from './muxSecurity.js';
+import { readRequestBodyWithLimit } from '../http/readRequestBody.js';
 
 export interface MuxWebhookVideoRow {
   readonly id: string;
@@ -16,6 +18,7 @@ export interface MuxWebhookVideoRow {
   readonly mux_playback_id: string | null;
   readonly processing_status: VideoProcessingStatus;
   readonly last_mux_event_id: string | null;
+  readonly last_mux_event_digest: string | null;
 }
 
 export interface MuxWebhookVideoPatch {
@@ -26,6 +29,7 @@ export interface MuxWebhookVideoPatch {
   readonly duration_display?: string;
   readonly processing_status?: VideoProcessingStatus;
   readonly last_mux_event_id?: string | null;
+  readonly last_mux_event_digest?: string | null;
 }
 
 export interface MuxWebhookDeps {
@@ -100,7 +104,7 @@ function createSupabaseDeps(env: EnvRecord): Required<
 > {
   const supabase: SupabaseClient<Database> = createServerSupabaseClient(env);
   const columns =
-    'id, mux_upload_id, mux_asset_id, mux_playback_id, processing_status, last_mux_event_id';
+    'id, mux_upload_id, mux_asset_id, mux_playback_id, processing_status, last_mux_event_id, last_mux_event_digest';
 
   return {
     async findVideoById(id: string) {
@@ -185,24 +189,18 @@ export async function handleMuxWebhook(
   }
 
   // 1. Read exact raw unparsed request body BEFORE any JSON parsing
-  let rawBody = '';
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse(400, {
+  const bodyRead = await readRequestBodyWithLimit(request, MAX_WEBHOOK_BYTES);
+  if (!bodyRead.ok) {
+    const tooLarge = bodyRead.reason === 'too_large';
+    return jsonResponse(tooLarge ? 413 : 400, {
       ok: false,
-      code: 'INVALID_BODY',
-      message: 'Unable to read request body.',
+      code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_BODY',
+      message: tooLarge
+        ? 'Webhook payload exceeds maximum allowed size.'
+        : 'Unable to read request body.',
     });
   }
-
-  if (rawBody.length > MAX_WEBHOOK_BYTES) {
-    return jsonResponse(413, {
-      ok: false,
-      code: 'PAYLOAD_TOO_LARGE',
-      message: 'Webhook payload exceeds maximum allowed size.',
-    });
-  }
+  const rawBody = bodyRead.text;
 
   // 2. Cryptographically verify Mux-Signature header against rawBody
   const signatureHeader =
@@ -236,6 +234,10 @@ export async function handleMuxWebhook(
   }
 
   const eventId = asNonEmptyString(payload.id);
+  const idempotencyDigest = `sha256:${createHash('sha256').update(rawBody, 'utf8').digest('hex')}`;
+  // Keep the most recent real event ID and ID-less body digest in separate
+  // columns so an ID-less delivery cannot overwrite ID-based replay protection.
+  const idempotencyKey = eventId ?? idempotencyDigest;
   const eventType = asNonEmptyString(payload.type);
   const data = asRecord(payload.data);
 
@@ -324,8 +326,11 @@ export async function handleMuxWebhook(
     });
   }
 
-  // 6. Idempotency check against last_mux_event_id
-  if (eventId && video.last_mux_event_id === eventId) {
+  // 6. Check the matching marker without allowing one form to overwrite the other.
+  const isDuplicate = eventId
+    ? video.last_mux_event_id === eventId
+    : video.last_mux_event_digest === idempotencyDigest;
+  if (isDuplicate) {
     return jsonResponse(200, {
       ok: true,
       duplicate: true,
@@ -345,6 +350,7 @@ export async function handleMuxWebhook(
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
       last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   } else if (eventType === 'video.asset.ready') {
     nextStatus = 'ready';
@@ -373,6 +379,7 @@ export async function handleMuxWebhook(
         durationSeconds !== null ? formatDurationDisplay(durationSeconds) : undefined,
       processing_status: nextStatus,
       last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   } else {
     // video.asset.errored | video.upload.errored | video.upload.cancelled
@@ -382,6 +389,7 @@ export async function handleMuxWebhook(
       mux_asset_id: assetId ?? video.mux_asset_id,
       processing_status: nextStatus,
       last_mux_event_id: eventId ?? video.last_mux_event_id,
+      last_mux_event_digest: eventId ? video.last_mux_event_digest : idempotencyDigest,
     };
   }
 
@@ -405,6 +413,7 @@ export async function handleMuxWebhook(
       entityId: video.id,
       metadata: {
         mux_event_id: eventId,
+        mux_idempotency_key: idempotencyKey,
         mux_event_type: eventType,
         mux_asset_id: patch.mux_asset_id ?? null,
         mux_playback_id: patch.mux_playback_id ?? null,

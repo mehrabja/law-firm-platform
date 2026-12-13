@@ -20,6 +20,10 @@ const ROOT_DIR = process.cwd();
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'supabase', 'migrations');
 const HARDENING_MIGRATION_FILE = '20261203000005_phase4_security_hardening.sql';
 const STORAGE_OWNER_FIX_MIGRATION_FILE = '20261203000006_phase4_storage_owner_id_fix.sql';
+const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql';
+const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency.sql';
+const PROFILE_GUARD_INVOKER_MIGRATION_FILE = '20261212000009_profiles_privilege_guard_invoker.sql';
+const VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE = '20261213000010_educational_videos_digest_column_privileges.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -96,7 +100,20 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     '20260401000004_storage_buckets_and_policies.sql',
     HARDENING_MIGRATION_FILE,
     STORAGE_OWNER_FIX_MIGRATION_FILE,
+    RATE_LIMIT_MIGRATION_FILE,
+    MUX_DIGEST_MIGRATION_FILE,
+    PROFILE_GUARD_INVOKER_MIGRATION_FILE,
+    VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE,
   ]);
+});
+
+test('Migration 009 executes the profile privilege guard as SECURITY INVOKER', () => {
+  const profileGuardSql = stripSqlComments(readMigration(PROFILE_GUARD_INVOKER_MIGRATION_FILE));
+
+  assert.match(
+    profileGuardSql,
+    /ALTER FUNCTION private\.prevent_profile_privilege_escalation\(\)\s+SECURITY INVOKER;/i,
+  );
 });
 
 test('SQL migrations create all 20 required tables plus 6 join tables and enable RLS on all 26', () => {
@@ -127,7 +144,7 @@ test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metad
   assert.match(executableSql, /FUNCTION private\.prevent_profile_privilege_escalation\(\)/i);
 
   const definerBlocks = executableSql.split(/SECURITY DEFINER/i).slice(1);
-  assert.equal(definerBlocks.length, 7, 'Expected all 7 SECURITY DEFINER functions');
+  assert.equal(definerBlocks.length, 8, 'Expected all 8 SECURITY DEFINER functions');
   for (const block of definerBlocks) {
     assert.match(
       block.slice(0, 120),
@@ -494,3 +511,82 @@ test('inspectPublicSupabaseEnv accurately diagnoses missing or malformed keys wi
   assert.equal(valid.issue, 'none');
 });
 
+
+
+test('Migration 007 exposes only an atomic rate-limit RPC to service_role', () => {
+  const rateLimitSql = stripSqlComments(readMigration(RATE_LIMIT_MIGRATION_FILE));
+
+  assert.match(rateLimitSql, /CREATE TABLE IF NOT EXISTS public\.public_rate_limit_windows/i);
+  assert.match(rateLimitSql, /ALTER TABLE public\.public_rate_limit_windows ENABLE ROW LEVEL SECURITY/i);
+  assert.match(
+    rateLimitSql,
+    /REVOKE ALL ON TABLE public\.public_rate_limit_windows\s+FROM PUBLIC, anon, authenticated, service_role/i,
+  );
+  assert.match(
+    rateLimitSql,
+    /FUNCTION public\.consume_public_rate_limit\([\s\S]*?SECURITY DEFINER\s+SET search_path = ''/i,
+  );
+  assert.match(rateLimitSql, /FOR UPDATE/i);
+  assert.match(
+    rateLimitSql,
+    /REVOKE ALL ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\)\s+FROM PUBLIC, anon, authenticated/i,
+  );
+  assert.match(
+    rateLimitSql,
+    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit\(text, text, integer, integer\)\s+TO service_role/i,
+  );
+  assert.doesNotMatch(
+    rateLimitSql,
+    /GRANT EXECUTE ON FUNCTION public\.consume_public_rate_limit[\s\S]*?TO\s+(?:anon|authenticated)/i,
+  );
+});
+
+
+
+test('Migration 010 restricts authenticated access to the internal Mux digest while preserving safe column reads', () => {
+  const privilegeSql = stripSqlComments(readMigration(VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE));
+
+  assert.match(
+    privilegeSql,
+    /REVOKE SELECT ON TABLE public\.educational_videos\s+FROM authenticated/i,
+  );
+  assert.match(
+    privilegeSql,
+    /REVOKE SELECT \(last_mux_event_digest\)\s+ON TABLE public\.educational_videos\s+FROM authenticated/i,
+  );
+  assert.match(
+    privilegeSql,
+    /column_name <> 'last_mux_event_digest'/i,
+  );
+  assert.match(
+    privilegeSql,
+    /GRANT SELECT \(%s\) ON TABLE public\.educational_videos TO authenticated/i,
+    'Authenticated users should retain column-scoped access to non-digest columns',
+  );
+  assert.doesNotMatch(
+    privilegeSql,
+    /GRANT SELECT ON TABLE public\.educational_videos\s+TO authenticated/i,
+    'Migration 010 must not restore table-wide SELECT for authenticated',
+  );
+});
+
+test('Migration 008 preserves Mux event ID and ID-less digest separately without public exposure', () => {
+  const muxDigestSql = stripSqlComments(readMigration(MUX_DIGEST_MIGRATION_FILE));
+
+  assert.match(
+    muxDigestSql,
+    /ALTER TABLE public\.educational_videos\s+ADD COLUMN IF NOT EXISTS last_mux_event_digest text/i,
+  );
+  assert.match(
+    muxDigestSql,
+    /REVOKE SELECT \(last_mux_event_digest\)\s+ON TABLE public\.educational_videos\s+FROM PUBLIC, anon, authenticated/i,
+  );
+
+  const databaseTypes = fs.readFileSync(path.join(ROOT_DIR, 'src/types/supabase.ts'), 'utf8');
+  assert.match(databaseTypes, /last_mux_event_digest: string \| null/);
+  assert.match(
+    databaseTypes,
+    /'mux_upload_id' \| 'mux_asset_id' \| 'last_mux_event_id' \| 'last_mux_event_digest' \| 'status'/,
+    'The public educational video view must omit the internal event digest column',
+  );
+});

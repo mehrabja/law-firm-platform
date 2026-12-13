@@ -1,4 +1,4 @@
-import type { CommentTargetType, PreferredContactMethod } from '../../types/supabase';
+import type { CommentTargetType, PreferredContactMethod } from '../../types/supabase.js';
 
 const PERSIAN_ARABIC_DIGITS: Readonly<Record<string, string>> = {
   '۰': '0',

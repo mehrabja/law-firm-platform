@@ -339,7 +339,13 @@ export function VideosManager({
     setViewMode('form');
     try {
       const [videoRes, paRelRes, artRelRes] = await Promise.all([
-        client.from('educational_videos').select('*').eq('id', videoId).single(),
+        client
+          .from('educational_videos')
+          .select(
+            'id, slug, title, summary, description, key_takeaways, primary_category_id, presenter_lawyer_id, cover_media_id, duration_display, duration_seconds, mux_upload_id, mux_asset_id, mux_playback_id, processing_status, status, featured, published_at, seo_title, seo_description, created_by',
+          )
+          .eq('id', videoId)
+          .single(),
         client
           .from('video_practice_areas')
           .select('practice_area_id')

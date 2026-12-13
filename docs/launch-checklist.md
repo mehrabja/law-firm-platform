@@ -16,10 +16,14 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 | `STRICT_SUPABASE_BUILD` | Build / CI | `true` | `true` (**required**) |
 | `DEPLOY_BUILD_HOOK_URL` | **Server-Only** | Staging Vercel/Netlify Deploy Hook | Production Vercel/Netlify Deploy Hook |
 | `PUBLISH_COOLDOWN_SECONDS` | Server-Only | `45` | `45` (or `60`) |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Public / Build | Cloudflare Turnstile test or staging key | Production Turnstile site key |
-| `TURNSTILE_SECRET_KEY` | **Server-Only** | Cloudflare Turnstile staging secret | Production Turnstile secret |
-| `REQUIRE_TURNSTILE` | **Server-Only** | `true` (recommended) | `true` (**required — fail closed**) |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Optional public | Leave empty by default | Leave empty unless a third-party CAPTCHA is explicitly approved |
+| `TURNSTILE_SECRET_KEY` | Optional server-only | Leave empty by default | Leave empty unless a third-party CAPTCHA is explicitly approved |
+| `REQUIRE_TURNSTILE` | Server-Only | `false` (default) | `false` (default; built-in anti-abuse controls remain active) |
 | `CONSULTATION_RATE_LIMIT_SALT` | **Server-Only** | Random 32-char staging secret | Random 32+ char production secret |
+| `TRUSTED_PROXY_PLATFORM` | **Server-Only** | Set only after verifying the staging ingress | Exact production ingress: `cloudflare`, `netlify`, or `vercel` |
+| `APP_DEPLOY_ENV` | **Function-Only** | Netlify Preview/Staging: `preview` or `staging` | Netlify Production: `production`; Vercel uses `VERCEL_ENV` |
+| `CONSULTATION_RATE_LIMIT_MAX` | Server-Only | `5` (default) | `5` (default; tune after traffic review) |
+| `CONSULTATION_RATE_LIMIT_WINDOW_MINUTES` | Server-Only | `15` (default) | `15` (default) |
 | `MUX_TOKEN_ID` | **Server-Only** | Staging Mux token ID | Production Mux token ID |
 | `MUX_TOKEN_SECRET` | **Server-Only** | Staging Mux token secret | Production Mux token secret |
 | `MUX_WEBHOOK_SECRET` | **Server-Only** | Staging Mux webhook signing secret | Production Mux webhook signing secret |
@@ -33,12 +37,16 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 6 forward-only migrations in exact order (`supabase/migrations/20260401000001` through `20261204000006`).
+- [ ] Apply all 10 forward-only migrations in exact order (`20260401000001` through `20261213000010`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
+- [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
+- [ ] Verify Migration 009 sets `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` (`prosecdef = false`).
+- [ ] Verify Migration 010 removes table-wide `SELECT` from `authenticated` on `educational_videos`, denies access to `last_mux_event_digest`, and preserves safe column reads plus `service_role` access.
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
 - [ ] Confirm **zero** `is_demo = true` rows remain in Production before public launch.
 - [ ] Confirm modern keys (`sb_publishable_...` and `sb_secret_...`) are used everywhere and legacy `service_role` keys are never exposed.
+- [ ] Verify Production anti-abuse settings: `TRUSTED_PROXY_PLATFORM=vercel`, a dedicated random `CONSULTATION_RATE_LIMIT_SALT`, and `REQUIRE_TURNSTILE=false` unless a third-party CAPTCHA has been deliberately approved.
 
 ---
 
@@ -46,7 +54,8 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 
 ### Option A — Vercel
 - [ ] Connect Git repository to Vercel (`vercel.json` is already configured with `npm run build` and `dist`).
-- [ ] Add all environment variables from Section 1 in **Project Settings → Environment Variables** (split cleanly by Preview/Staging vs. Production).
+- [ ] For the first safe Preview-only stage, set the Ignored Build Step behavior to **Only build preview**. This cancels Production builds from `main` while allowing branch/PR Preview builds. Keep this setting until a separate go-live approval.
+- [ ] Add only Preview-scoped variables needed for the chosen test mode. For a UI-only Preview without a confirmed staging database, use `PUBLIC_PRELAUNCH_MODE=true` and `ALLOW_DEMO_FALLBACK=true`. For a database-connected Preview, point all Supabase variables to the isolated staging/test project and set `ALLOW_DEMO_FALLBACK=false`. Never add Production secrets or a Production Supabase URL/key to Preview.
 - [ ] Create a **Deploy Hook** in **Project Settings → Git → Deploy Hooks** and store it in `DEPLOY_BUILD_HOOK_URL`.
 - [ ] Verify serverless endpoints are reachable:
   - `/api/publish-content`
@@ -54,7 +63,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
   - `/api/mux-webhook`
   - `/api/submit-consultation`
   - `/api/submit-comment`
-- [ ] Attach custom HTTPS domain and verify automatic SSL + apex/www canonical redirect.
+- [ ] Attach custom HTTPS domain and verify automatic SSL + apex/www canonical redirect only during the approved Production launch stage; do not configure domain or DNS for Preview.
 
 ### Option B — Netlify
 - [ ] Connect Git repository to Netlify (`netlify.toml` is already configured with `npm run build`, `dist`, and `netlify/functions`).
@@ -72,7 +81,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 
 ## 4. External Services Registration
 
-- [ ] **Cloudflare Turnstile:** Register production hostname, copy Site Key → `PUBLIC_TURNSTILE_SITE_KEY` and Secret Key → `TURNSTILE_SECRET_KEY`, and set `REQUIRE_TURNSTILE=true`.
+- [ ] **Third-party CAPTCHA (optional):** Keep Turnstile disabled by default for the Iranian audience. Enable it only after confirming that its challenge assets and verification endpoint are reachable on the networks used by clients; when disabled, leave both Turnstile keys empty and keep `REQUIRE_TURNSTILE=false`.
 - [ ] **Mux Video (if using educational videos):**
   - Generate Access Token with `Mux Video: Write` permission → `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET`.
   - Register Webhook pointing to `https://<your-domain>/api/mux-webhook` (Vercel) or `https://<your-domain>/.netlify/functions/mux-webhook` (Netlify), copy signing secret → `MUX_WEBHOOK_SECRET`.
@@ -102,6 +111,6 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 - [ ] Verify `https://<your-domain>/robots.txt` returns `Allow: /`, `Disallow: /admin`, and `Sitemap: https://<your-domain>/sitemap-index.xml`.
 - [ ] Verify `https://<your-domain>/sitemap-index.xml` and `sitemap-0.xml` list public routes and exclude `/admin` and `/404`.
 - [ ] Verify `https://<your-domain>/admin` returns HTTP header `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
-- [ ] Submit a real end-to-end test consultation on `/consultation` with Turnstile enabled, confirm it appears in `/admin?section=consultations`, verify lawyer role scoping, and delete the test entry.
+- [ ] Submit a synthetic end-to-end test consultation on `/consultation` with `REQUIRE_TURNSTILE=false` and built-in anti-abuse controls active, confirm it appears in `/admin?section=consultations`, verify lawyer role scoping, and delete the test entry.
 - [ ] Test a real Mux video upload (if Mux is configured) and confirm lazy-loaded `<mux-player>` playback on `/videos/[slug]`.
 - [ ] Submit `https://<your-domain>/sitemap-index.xml` to Google Search Console and validate structured data with Google Rich Results Test.
