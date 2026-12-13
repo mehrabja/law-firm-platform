@@ -6,7 +6,7 @@
 --   psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
 --
 -- Prerequisites:
---   Migrations 001 through 009 must already be applied to the target dev database.
+--   Migrations 001 through 010 must already be applied to the target dev database.
 --
 -- Every test runs inside a single transaction ending with ROLLBACK so zero
 -- synthetic test fixtures remain in the database.
@@ -85,6 +85,22 @@ BEGIN
 
   IF has_column_privilege('anon', 'public.educational_videos', 'last_mux_event_digest', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL [mux-digest]: anon can read the operational digest column';
+  END IF;
+
+  IF has_column_privilege('authenticated', 'public.educational_videos', 'last_mux_event_digest', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: authenticated can read the operational digest column';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.educational_videos', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: authenticated retains table-wide SELECT';
+  END IF;
+
+  IF NOT has_column_privilege('authenticated', 'public.educational_videos', 'title', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: authenticated lost SELECT on safe content columns';
+  END IF;
+
+  IF NOT has_table_privilege('service_role', 'public.educational_videos', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL [mux-digest]: service_role lost table-wide SELECT';
   END IF;
 
   IF EXISTS (
