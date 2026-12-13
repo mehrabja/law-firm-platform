@@ -2,7 +2,8 @@
 import { getPublishedPracticeAreas } from '@/lib/repositories/publicContent';
 
 const practiceAreas = await getPublishedPracticeAreas();
-const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+const turnstileRequired = (import.meta.env.REQUIRE_TURNSTILE ?? '').trim().toLowerCase() === 'true';
+const turnstileSiteKey = turnstileRequired ? (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() : '';
 const consultationEndpoint = (import.meta.env.PUBLIC_CONSULTATION_ENDPOINT ?? '').trim();
 ---
 

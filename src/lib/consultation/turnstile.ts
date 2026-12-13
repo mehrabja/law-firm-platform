@@ -60,11 +60,11 @@ export interface TurnstileVerificationResult {
 }
 
 /**
- * Verifies a Cloudflare Turnstile token server-side against Cloudflare's siteverify API.
- * - If `TURNSTILE_SECRET_KEY` is configured: token is strictly required & verified.
- * - Production always requires both a secret key and REQUIRE_TURNSTILE=true.
- * - Development/staging may bypass verification only when no secret is configured
- *   and REQUIRE_TURNSTILE is not explicitly enabled.
+ * Optional Turnstile verification.
+ *
+ * The built-in anti-abuse controls (honeypot, strict validation, payload limits,
+ * trusted-proxy IP hashing and persistent rate limiting) are the default.
+ * No third-party challenge or network request is made unless REQUIRE_TURNSTILE=true.
  */
 export async function verifyTurnstileToken(
   token: string | null | undefined,
@@ -72,19 +72,11 @@ export async function verifyTurnstileToken(
   remoteIp?: string | null,
   fetchImpl: typeof fetch = fetch,
 ): Promise<TurnstileVerificationResult> {
-  const secretKey = env.TURNSTILE_SECRET_KEY?.trim() ?? '';
   const requireTurnstile = env.REQUIRE_TURNSTILE?.trim().toLowerCase() === 'true';
-  const production = isProductionEnvironment(env);
+  const secretKey = env.TURNSTILE_SECRET_KEY?.trim() ?? '';
 
-  if (!secretKey) {
-    if (requireTurnstile || production) {
-      return {
-        ok: false,
-        configured: false,
-        required: true,
-        reason: 'missing_secret_required',
-      };
-    }
+  // Default path: keep form submissions independent of third-party CAPTCHA services.
+  if (!requireTurnstile) {
     return {
       ok: true,
       configured: false,
@@ -92,12 +84,12 @@ export async function verifyTurnstileToken(
     };
   }
 
-  if (production && !requireTurnstile) {
+  if (!secretKey) {
     return {
       ok: false,
-      configured: true,
+      configured: false,
       required: true,
-      reason: 'production_configuration_missing',
+      reason: 'missing_secret_required',
     };
   }
 

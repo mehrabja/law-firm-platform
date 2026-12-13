@@ -16,9 +16,9 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 | `STRICT_SUPABASE_BUILD` | Build / CI | `true` | `true` (**required**) |
 | `DEPLOY_BUILD_HOOK_URL` | **Server-Only** | Staging Vercel/Netlify Deploy Hook | Production Vercel/Netlify Deploy Hook |
 | `PUBLISH_COOLDOWN_SECONDS` | Server-Only | `45` | `45` (or `60`) |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Public / Build | Cloudflare Turnstile test or staging key | Production Turnstile site key |
-| `TURNSTILE_SECRET_KEY` | **Server-Only** | Cloudflare Turnstile staging secret | Production Turnstile secret |
-| `REQUIRE_TURNSTILE` | **Server-Only** | `true` (recommended) | `true` (**required — fail closed**) |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Optional public | Leave empty by default | Leave empty unless a third-party CAPTCHA is explicitly approved |
+| `TURNSTILE_SECRET_KEY` | Optional server-only | Leave empty by default | Leave empty unless a third-party CAPTCHA is explicitly approved |
+| `REQUIRE_TURNSTILE` | Server-Only | `false` (default) | `false` (default; built-in anti-abuse controls remain active) |
 | `CONSULTATION_RATE_LIMIT_SALT` | **Server-Only** | Random 32-char staging secret | Random 32+ char production secret |
 | `TRUSTED_PROXY_PLATFORM` | **Server-Only** | Set only after verifying the staging ingress | Exact production ingress: `cloudflare`, `netlify`, or `vercel` |
 | `APP_DEPLOY_ENV` | **Function-Only** | Netlify Preview/Staging: `preview` or `staging` | Netlify Production: `production`; Vercel uses `VERCEL_ENV` |
@@ -45,6 +45,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.
 - [ ] Confirm **zero** `is_demo = true` rows remain in Production before public launch.
 - [ ] Confirm modern keys (`sb_publishable_...` and `sb_secret_...`) are used everywhere and legacy `service_role` keys are never exposed.
+- [ ] Verify Production anti-abuse settings: `TRUSTED_PROXY_PLATFORM=vercel`, a dedicated random `CONSULTATION_RATE_LIMIT_SALT`, and `REQUIRE_TURNSTILE=false` unless a third-party CAPTCHA has been deliberately approved.
 
 ---
 
@@ -79,7 +80,7 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 
 ## 4. External Services Registration
 
-- [ ] **Cloudflare Turnstile:** Register production hostname, copy Site Key → `PUBLIC_TURNSTILE_SITE_KEY` and Secret Key → `TURNSTILE_SECRET_KEY`, and set `REQUIRE_TURNSTILE=true`.
+- [ ] **Third-party CAPTCHA (optional):** Keep Turnstile disabled by default for the Iranian audience. Enable it only after confirming that its challenge assets and verification endpoint are reachable on the networks used by clients; when disabled, leave both Turnstile keys empty and keep `REQUIRE_TURNSTILE=false`.
 - [ ] **Mux Video (if using educational videos):**
   - Generate Access Token with `Mux Video: Write` permission → `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET`.
   - Register Webhook pointing to `https://<your-domain>/api/mux-webhook` (Vercel) or `https://<your-domain>/.netlify/functions/mux-webhook` (Netlify), copy signing secret → `MUX_WEBHOOK_SECRET`.

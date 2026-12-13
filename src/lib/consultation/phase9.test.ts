@@ -28,6 +28,7 @@ import {
 const BASE_ENV = {
   PUBLIC_SITE_URL: 'https://mizan-law.ir',
   TURNSTILE_SECRET_KEY: '0x4AAA_turnstile_secret_test_key',
+  REQUIRE_TURNSTILE: 'true',
   CONSULTATION_RATE_LIMIT_SALT: 'super-secret-rate-limit-salt-999',
   TRUSTED_PROXY_PLATFORM: 'vercel',
   CONSULTATION_RATE_LIMIT_MAX: '3',
@@ -183,21 +184,49 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
   assert.equal(devBypass.ok, true);
   assert.equal(devBypass.configured, false);
 
-  const productionMissingSecret = await verifyTurnstileToken(
-    'token',
+  let disabledProviderCalls = 0;
+  const productionWithoutTurnstile = await verifyTurnstileToken(
+    null,
     { NODE_ENV: 'production' },
     '203.0.113.10',
+    (async () => {
+      disabledProviderCalls += 1;
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }) as typeof fetch,
   );
-  assert.equal(productionMissingSecret.ok, false);
-  assert.equal(productionMissingSecret.reason, 'missing_secret_required');
+  assert.equal(productionWithoutTurnstile.ok, true);
+  assert.equal(productionWithoutTurnstile.configured, false);
+  assert.equal(productionWithoutTurnstile.required, false);
+  assert.equal(disabledProviderCalls, 0, 'The disabled CAPTCHA provider must not receive network requests.');
 
-  const productionMissingFlag = await verifyTurnstileToken(
+  const productionSecretWithoutOptIn = await verifyTurnstileToken(
     'token',
     { NODE_ENV: 'production', TURNSTILE_SECRET_KEY: 'configured-secret' },
     '203.0.113.10',
+    (async () => {
+      disabledProviderCalls += 1;
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }) as typeof fetch,
   );
-  assert.equal(productionMissingFlag.ok, false);
-  assert.equal(productionMissingFlag.reason, 'production_configuration_missing');
+  assert.equal(productionSecretWithoutOptIn.ok, true);
+  assert.equal(productionSecretWithoutOptIn.required, false);
+  assert.equal(disabledProviderCalls, 0, 'Credentials alone must not enable an external CAPTCHA provider.');
+
+  const productionOptInWithoutSecret = await verifyTurnstileToken(
+    'token',
+    { NODE_ENV: 'production', REQUIRE_TURNSTILE: 'true' },
+    '203.0.113.10',
+  );
+  assert.equal(productionOptInWithoutSecret.ok, false);
+  assert.equal(productionOptInWithoutSecret.reason, 'missing_secret_required');
+
+  const productionOptInWithoutToken = await verifyTurnstileToken(
+    null,
+    { NODE_ENV: 'production', REQUIRE_TURNSTILE: 'true', TURNSTILE_SECRET_KEY: 'configured-secret' },
+    '203.0.113.10',
+  );
+  assert.equal(productionOptInWithoutToken.ok, false);
+  assert.equal(productionOptInWithoutToken.reason, 'missing_token');
 
   const previewBuild = await verifyTurnstileToken(
     null,
@@ -251,8 +280,8 @@ test('verifyTurnstileToken validates against Cloudflare API and respects fail-cl
     { NODE_ENV: 'development', VERCEL_ENV: 'unexpected' },
     '203.0.113.10',
   );
-  assert.equal(unknownVercelContext.ok, false);
-  assert.equal(unknownVercelContext.reason, 'missing_secret_required');
+  assert.equal(unknownVercelContext.ok, true);
+  assert.equal(unknownVercelContext.required, false);
 });
 
 test('extractClientIp, hashClientIp, and InMemoryRateLimiter protect raw IPs and enforce limits', () => {

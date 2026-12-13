@@ -43,13 +43,33 @@ test('evaluateReleaseReadiness passes clean production configuration without war
   assert.equal(report.summary.muxConfigured, true);
 });
 
-test('evaluateReleaseReadiness blocks unsafe production setups (placeholder domain, disabled strict build, weak salt, non-fail-closed Turnstile)', () => {
+test('evaluateReleaseReadiness permits Production with built-in anti-abuse controls and no third-party CAPTCHA', () => {
+  const report = evaluateReleaseReadiness(
+    {
+      ...VALID_BASE_ENV,
+      PUBLIC_SITE_URL: 'https://mizan-law.ir',
+      PUBLIC_PRELAUNCH_MODE: 'false',
+      PUBLIC_TURNSTILE_SITE_KEY: undefined,
+      TURNSTILE_SECRET_KEY: undefined,
+      REQUIRE_TURNSTILE: 'false',
+    },
+    'production',
+  );
+
+  assert.equal(report.ready, true);
+  assert.equal(report.errors.length, 0);
+  assert.equal(report.summary.turnstileRequired, false);
+});
+
+test('evaluateReleaseReadiness blocks unsafe production setups (placeholder domain, disabled strict build, weak salt, explicitly enabled Turnstile without credentials)', () => {
   const report = evaluateReleaseReadiness(
     {
       ...VALID_BASE_ENV,
       PUBLIC_SITE_URL: 'https://example-lawfirm.ir',
       STRICT_SUPABASE_BUILD: 'false',
-      REQUIRE_TURNSTILE: 'false',
+      REQUIRE_TURNSTILE: 'true',
+      PUBLIC_TURNSTILE_SITE_KEY: undefined,
+      TURNSTILE_SECRET_KEY: undefined,
       CONSULTATION_RATE_LIMIT_SALT: 'short',
       PUBLIC_PRELAUNCH_MODE: 'true',
     },
@@ -60,7 +80,7 @@ test('evaluateReleaseReadiness blocks unsafe production setups (placeholder doma
   const errorCodes = report.errors.map((e) => e.code);
   assert.ok(errorCodes.includes('PROD_PLACEHOLDER_DOMAIN'));
   assert.ok(errorCodes.includes('PROD_STRICT_BUILD_DISABLED'));
-  assert.ok(errorCodes.includes('TURNSTILE_NOT_FAIL_CLOSED'));
+  assert.ok(errorCodes.includes('TURNSTILE_MISSING'));
   assert.ok(errorCodes.includes('RATE_LIMIT_SALT_WEAK'));
   assert.ok(report.warnings.some((w) => w.code === 'PROD_PRELAUNCH_STILL_ON'));
 });
