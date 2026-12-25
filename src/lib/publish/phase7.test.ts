@@ -300,7 +300,7 @@ test('handlePublishRequest enforces POST, Bearer auth, active admin role, and re
 test('handlePublishRequest triggers Vercel & Netlify hooks for active admin without leaking hook URL', async () => {
   const calledUrls: string[] = [];
   const auditEvents: string[] = [];
-  let updatedTimestamp: string | null = null;
+  let cooldownCommitted = false;
 
   // Test Vercel trigger
   const vercelRes = await handlePublishRequest(
@@ -318,8 +318,8 @@ test('handlePublishRequest triggers Vercel & Netlify hooks for active admin with
         calledUrls.push(String(input));
         return new Response('{}', { status: 201 });
       },
-      setLastPublishTriggeredAt: async (ts) => {
-        updatedTimestamp = ts;
+      completePublishCooldown: async (_claimToken, succeeded) => {
+        cooldownCommitted = succeeded;
       },
       recordAuditLog: async (entry) => {
         auditEvents.push(entry.action);
@@ -336,7 +336,7 @@ test('handlePublishRequest triggers Vercel & Netlify hooks for active admin with
   assert.equal(vercelJson.triggered, true);
   assert.equal(vercelJson.provider, 'vercel');
   assert.equal(calledUrls[0], VERCEL_HOOK);
-  assert.ok(updatedTimestamp);
+  assert.equal(cooldownCommitted, true);
   assert.equal(auditEvents[0], 'publish_triggered_vercel');
 
   // Test Netlify trigger
