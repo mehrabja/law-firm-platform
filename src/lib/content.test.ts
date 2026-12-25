@@ -15,6 +15,7 @@ import {
   mergeSiteSettingsRow,
   parseSitePageSections,
 } from './repositories/siteSettingsMapper.ts';
+import { PUBLIC_CATEGORY_SELECT_COLUMNS, PUBLIC_TAG_SELECT_COLUMNS } from './repositories/publicContent.ts';
 
 test('PRELAUNCH_MODE enforces noindex centrally by default', () => {
   assert.equal(PRELAUNCH_MODE, true);
@@ -244,4 +245,49 @@ test('Source files contain zero legacy @/data or @/lib/content static data impor
       `Legacy static data import found in ${path.relative(srcRoot, filePath)}`,
     );
   }
+});
+
+
+test('public category/tag snapshot reads use only anon-granted columns', () => {
+  assert.equal(
+    PUBLIC_CATEGORY_SELECT_COLUMNS,
+    'id, slug, name, description, scope, sort_order, is_demo',
+  );
+  assert.equal(PUBLIC_TAG_SELECT_COLUMNS, 'id, slug, name, is_demo');
+
+  const hardeningSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/20261203000005_phase4_security_hardening.sql'),
+    'utf8',
+  );
+  assert.match(
+    hardeningSql,
+    /GRANT SELECT\s*\(\s*id, slug, name, description, scope, sort_order, is_demo\s*\) ON public\.categories TO anon;/i,
+  );
+  assert.match(
+    hardeningSql,
+    /GRANT SELECT\s*\(\s*id, slug, name, is_demo\s*\) ON public\.tags TO anon;/i,
+  );
+});
+
+
+test('public snapshot fails closed when any Supabase read query errors', () => {
+  const repositorySource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/repositories/publicContent.ts'),
+    'utf8',
+  );
+  for (const source of [
+    'categories', 'tags', 'public_site_settings', 'public_pages',
+    'public_practice_areas', 'public_lawyers', 'public_legal_articles',
+    'public_blog_posts', 'public_educational_videos', 'public_faqs',
+    'public_offices', 'public_testimonials', 'public_case_studies',
+    'public_comments', 'media_metadata', 'article_tags', 'blog_tags',
+    'article_practice_areas', 'lawyer_practice_areas', 'video_practice_areas',
+    'video_related_articles',
+  ]) {
+    assert.ok(
+      repositorySource.includes(`['${source}',`),
+      `Missing read-error check for ${source}`,
+    );
+  }
+  assert.ok(repositorySource.includes('const failedSources = queryErrors.filter'));
 });

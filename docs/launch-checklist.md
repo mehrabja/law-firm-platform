@@ -37,10 +37,12 @@ This checklist governs moving the **Persian Law Firm Web Platform** from staging
 ## 2. Database & Security Setup (Supabase)
 
 - [ ] Provision separate **Staging** and **Production** Supabase projects.
-- [ ] Apply all 10 forward-only migrations in exact order (`20260401000001` through `20261213000010`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
+- [ ] Apply all 12 forward-only migrations in exact order (`20260401000001` through `20261213000010`) to the isolated test/staging database first; do not run new migrations against Production during Preview setup.
 - [ ] Verify Migration 008 adds `last_mux_event_digest`, keeps it out of `public_educational_videos`, and does not grant `anon` SELECT access.
 - [ ] Verify Migration 009 sets `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` (`prosecdef = false`).
 - [ ] Verify Migration 010 removes table-wide `SELECT` from `authenticated` on `educational_videos`, denies access to `last_mux_event_digest`, and preserves safe column reads plus `service_role` access.
+- [ ] Verify Migration 011 allows Persian/Arabic CMS slugs while preserving rejection of malformed slugs.
+- [ ] Verify Migration 012 adds all missing FK indexes, preserves the exact effective join-table RLS predicates, and exposes the atomic rebuild cooldown only to `service_role`.
 - [ ] Verify Storage buckets `public-media` (public read, authenticated role write) and `private-documents` (private, `owner_id`-scoped RLS) exist.
 - [ ] Execute `supabase/tests/rls_security.sql` on Staging and verify every assertion passes (rolls back cleanly).
 - [ ] Create the initial `admin` user in Supabase Auth and assign role `admin` (`is_active = true`) in `user_roles` / `profiles`.

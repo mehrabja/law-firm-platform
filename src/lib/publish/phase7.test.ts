@@ -241,8 +241,8 @@ function makeBaseDeps(overrides: Partial<PublishHandlerDeps> = {}): PublishHandl
     verifyBearerUser: async (token) => (token === 'valid-jwt' ? { userId: 'admin-1' } : null),
     getActorProfile: async (userId) => ({ userId, role: 'admin', isActive: true }),
     updateEntityStatus: async () => {},
-    getLastPublishTriggeredAt: async () => null,
-    setLastPublishTriggeredAt: async () => {},
+    claimPublishCooldown: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+    completePublishCooldown: async () => {},
     recordAuditLog: async () => {},
     fetchImpl: async () => new Response(JSON.stringify({ ok: true }), { status: 201 }),
     ...overrides,
@@ -300,7 +300,7 @@ test('handlePublishRequest enforces POST, Bearer auth, active admin role, and re
 test('handlePublishRequest triggers Vercel & Netlify hooks for active admin without leaking hook URL', async () => {
   const calledUrls: string[] = [];
   const auditEvents: string[] = [];
-  let updatedTimestamp: string | null = null;
+  let cooldownCommitted = false;
 
   // Test Vercel trigger
   const vercelRes = await handlePublishRequest(
@@ -318,8 +318,8 @@ test('handlePublishRequest triggers Vercel & Netlify hooks for active admin with
         calledUrls.push(String(input));
         return new Response('{}', { status: 201 });
       },
-      setLastPublishTriggeredAt: async (ts) => {
-        updatedTimestamp = ts;
+      completePublishCooldown: async (_claimToken, succeeded) => {
+        cooldownCommitted = succeeded;
       },
       recordAuditLog: async (entry) => {
         auditEvents.push(entry.action);
@@ -336,7 +336,7 @@ test('handlePublishRequest triggers Vercel & Netlify hooks for active admin with
   assert.equal(vercelJson.triggered, true);
   assert.equal(vercelJson.provider, 'vercel');
   assert.equal(calledUrls[0], VERCEL_HOOK);
-  assert.ok(updatedTimestamp);
+  assert.equal(cooldownCommitted, true);
   assert.equal(auditEvents[0], 'publish_triggered_vercel');
 
   // Test Netlify trigger
@@ -363,7 +363,7 @@ test('handlePublishRequest debounces rapid duplicate builds within cooldown wind
     makeRequest('POST', { action: 'rebuild_only' }, { Authorization: 'Bearer valid-jwt' }),
     makeBaseDeps({
       now: () => Date.parse('2026-12-05T12:00:20.000Z'),
-      getLastPublishTriggeredAt: async () => '2026-12-05T12:00:00.000Z',
+      claimPublishCooldown: async () => ({ allowed: false, retryAfterSeconds: 25 }),
       fetchImpl: async () => {
         fetchCalled = true;
         return new Response('{}', { status: 200 });
@@ -377,6 +377,60 @@ test('handlePublishRequest debounces rapid duplicate builds within cooldown wind
   assert.equal(body.debounced, true);
   assert.equal(body.retryAfterSeconds, 25);
   assert.equal(fetchCalled, false);
+});
+
+
+
+test('handlePublishRequest fails closed when the atomic rebuild cooldown is unavailable', async () => {
+  let fetchCalled = false;
+  const response = await handlePublishRequest(
+    makeRequest('POST', { action: 'rebuild_only' }, { Authorization: 'Bearer valid-jwt' }),
+    makeBaseDeps({
+      claimPublishCooldown: async () => {
+        throw new Error('database unavailable');
+      },
+      fetchImpl: async () => {
+        fetchCalled = true;
+        return new Response('{}', { status: 201 });
+      },
+    }),
+  );
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.code, 'PUBLISH_COOLDOWN_UNAVAILABLE');
+  assert.equal(fetchCalled, false);
+});
+
+test('handlePublishRequest releases a rebuild claim after a failed outbound hook request', async () => {
+  let completedWith: boolean | null = null;
+  const response = await handlePublishRequest(
+    makeRequest('POST', { action: 'rebuild_only' }, { Authorization: 'Bearer valid-jwt' }),
+    makeBaseDeps({
+      completePublishCooldown: async (_claimToken, succeeded) => {
+        completedWith = succeeded;
+      },
+      fetchImpl: async () => {
+        throw new TypeError('fetch failed');
+      },
+    }),
+  );
+  assert.equal(response.status, 502);
+  assert.equal(completedWith, false);
+});
+
+test('handlePublishRequest commits the successful cooldown after the hook accepts the request', async () => {
+  let completedWith: boolean | null = null;
+  const response = await handlePublishRequest(
+    makeRequest('POST', { action: 'rebuild_only' }, { Authorization: 'Bearer valid-jwt' }),
+    makeBaseDeps({
+      completePublishCooldown: async (_claimToken, succeeded) => {
+        completedWith = succeeded;
+      },
+      fetchImpl: async () => new Response('{}', { status: 201 }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  assert.equal(completedWith, true);
 });
 
 test('handlePublishRequest never emits wildcard CORS for untrusted origins', async () => {

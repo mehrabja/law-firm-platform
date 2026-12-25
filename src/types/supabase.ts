@@ -1086,6 +1086,24 @@ export interface Database {
           request_count: number;
         }[];
       };
+      claim_publish_rebuild: {
+        Args: {
+          p_claim_token: string;
+          p_cooldown_seconds: number;
+          p_lock_seconds: number;
+        };
+        Returns: {
+          allowed: boolean;
+          retry_after_seconds: number;
+        }[];
+      };
+      complete_publish_rebuild: {
+        Args: {
+          p_claim_token: string;
+          p_succeeded: boolean;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       app_role: AppRole;

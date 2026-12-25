@@ -333,7 +333,8 @@ export async function handleSubmitConsultation(
     );
   }
 
-  // 7. Persist consultation request safely server-side
+  // 7. Persist consultation request safely server-side.
+  // This is the critical write: failure must stop the success response.
   try {
     await resolvedDeps.insertConsultation({
       full_name: validation.data.fullName,
@@ -347,17 +348,25 @@ export async function handleSubmitConsultation(
       status: 'new',
       ip_hash: ipHash,
     });
-
-    await resolvedDeps.recordAuditLog({
-      practiceAreaSlug: validation.data.practiceAreaSlug,
-      contactMethod: validation.data.preferredContactMethod,
-    });
   } catch {
     return jsonResponse(request, env, 500, {
       ok: false,
       code: 'PERSIST_FAILED',
       message:
         'ثبت درخواست مشاوره در حال حاضر با اختلال فنی مواجه شد. لطفاً لحظاتی بعد دوباره تلاش کنید یا با دفتر تماس بگیرید.',
+    });
+  }
+
+  // Audit metadata is secondary. Its failure must not make a successfully
+  // persisted consultation look unsaved and cause a duplicate retry.
+  try {
+    await resolvedDeps.recordAuditLog({
+      practiceAreaSlug: validation.data.practiceAreaSlug,
+      contactMethod: validation.data.preferredContactMethod,
+    });
+  } catch (error) {
+    console.error('[consultation] audit log write failed', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
     });
   }
 

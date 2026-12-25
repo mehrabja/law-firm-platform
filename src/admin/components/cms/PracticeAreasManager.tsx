@@ -429,11 +429,16 @@ export function PracticeAreasManager({
         practiceAreaId = inserted.id;
       }
 
+      // Preserve the saved row identity before syncing relations so retries update,
+      // rather than duplicate, the practice area if a relation operation fails.
+      setForm((prev) => ({ ...prev, id: practiceAreaId, slug }));
+
       // Sync lawyer_practice_areas and article_practice_areas
-      await client
+      const { error: deleteLawyerRelationsError } = await client
         .from('lawyer_practice_areas')
         .delete()
         .eq('practice_area_id', practiceAreaId);
+      if (deleteLawyerRelationsError) throw deleteLawyerRelationsError;
       if (form.selectedLawyerIds.length > 0) {
         const { error: lpaErr } = await client.from('lawyer_practice_areas').insert(
           form.selectedLawyerIds.map((lawyerId) => ({
@@ -444,10 +449,11 @@ export function PracticeAreasManager({
         if (lpaErr) throw lpaErr;
       }
 
-      await client
+      const { error: deleteArticleRelationsError } = await client
         .from('article_practice_areas')
         .delete()
         .eq('practice_area_id', practiceAreaId);
+      if (deleteArticleRelationsError) throw deleteArticleRelationsError;
       if (form.selectedArticleIds.length > 0) {
         const { error: apaErr } = await client.from('article_practice_areas').insert(
           form.selectedArticleIds.map((articleId) => ({

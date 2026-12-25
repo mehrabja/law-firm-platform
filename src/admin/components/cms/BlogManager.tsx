@@ -403,8 +403,16 @@ export function BlogManager({
         postId = inserted.id;
       }
 
-      // Sync blog_tags
-      await client.from('blog_tags').delete().eq('blog_post_id', postId);
+      // Keep the new/edited post identifiable if a subsequent relation sync fails.
+      // This prevents a retry from inserting a duplicate post after the base row persisted.
+      setForm((prev) => ({ ...prev, id: postId, slug }));
+
+      // Sync blog_tags. Never silently continue when stale relations cannot be removed.
+      const { error: deleteTagsError } = await client
+        .from('blog_tags')
+        .delete()
+        .eq('blog_post_id', postId);
+      if (deleteTagsError) throw deleteTagsError;
       if (form.selectedTagIds.length > 0) {
         const { error: tagErr } = await client.from('blog_tags').insert(
           form.selectedTagIds.map((tagId) => ({ blog_post_id: postId, tag_id: tagId })),

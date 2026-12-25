@@ -673,29 +673,42 @@ export function VideosManager({
         savedId = inserted.id;
       }
 
+      // Preserve the saved row identity before syncing relations so retries update,
+      // rather than duplicate, the video if a relation operation fails.
+      setForm((prev) => ({ ...prev, id: savedId, slug }));
+
       if (savedId) {
-        // Sync video_practice_areas and video_related_articles
-        await Promise.all([
+        // Sync video_practice_areas and video_related_articles. Check every
+        // relation mutation; Supabase returns errors rather than throwing them.
+        const [deletePracticeResult, deleteArticleResult] = await Promise.all([
           client.from('video_practice_areas').delete().eq('video_id', savedId),
           client.from('video_related_articles').delete().eq('video_id', savedId),
         ]);
+        if (deletePracticeResult.error) throw deletePracticeResult.error;
+        if (deleteArticleResult.error) throw deleteArticleResult.error;
 
         if (form.selectedPracticeAreaIds.length > 0) {
-          await client.from('video_practice_areas').insert(
-            form.selectedPracticeAreaIds.map((practiceAreaId) => ({
-              video_id: savedId!,
-              practice_area_id: practiceAreaId,
-            })),
-          );
+          const { error: insertPracticeError } = await client
+            .from('video_practice_areas')
+            .insert(
+              form.selectedPracticeAreaIds.map((practiceAreaId) => ({
+                video_id: savedId!,
+                practice_area_id: practiceAreaId,
+              })),
+            );
+          if (insertPracticeError) throw insertPracticeError;
         }
 
         if (form.selectedArticleIds.length > 0) {
-          await client.from('video_related_articles').insert(
-            form.selectedArticleIds.map((articleId) => ({
-              video_id: savedId!,
-              article_id: articleId,
-            })),
-          );
+          const { error: insertArticleError } = await client
+            .from('video_related_articles')
+            .insert(
+              form.selectedArticleIds.map((articleId) => ({
+                video_id: savedId!,
+                article_id: articleId,
+              })),
+            );
+          if (insertArticleError) throw insertArticleError;
         }
 
         await logAdminActivity(

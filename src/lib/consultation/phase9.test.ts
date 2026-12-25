@@ -459,6 +459,42 @@ test('handleSubmitConsultation enforces validation, honeypot, Turnstile, rate li
   assert.equal(insertedAfterCounterFailure, false);
 });
 
+
+
+test('handleSubmitConsultation returns success when the critical row persisted but audit logging failed', async () => {
+  let persisted = false;
+  const response = await handleSubmitConsultation(
+    new Request('https://mizan-law.ir/api/submit-consultation', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://mizan-law.ir',
+        'x-forwarded-for': '203.0.113.91',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(VALID_CONSULTATION_BODY),
+    }),
+    {
+      env: BASE_ENV,
+      rateLimiter: new InMemoryRateLimiter(),
+      fetchImpl: (async () => new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch,
+      consumeRateLimit: async () => ({ allowed: true, retryAfterSeconds: 0, requestCount: 1 }),
+      insertConsultation: async () => {
+        persisted = true;
+      },
+      recordAuditLog: async () => {
+        throw new Error('audit sink unavailable');
+      },
+    },
+  );
+
+  assert.equal(persisted, true);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(await response.text()).ok, true);
+});
+
 test('consultation and comment body limits count UTF-8 bytes rather than UTF-16 code units', async () => {
   const oversizedConsultationBody = JSON.stringify({ summary: 'آ'.repeat(9_000) });
   assert.ok(oversizedConsultationBody.length < 16_384);

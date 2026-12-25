@@ -73,3 +73,11 @@ This document defines the exact database-level security model enforced by Migrat
    psql "$DEV_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_security.sql
    ```
    Executes live role-switched transactions (`anon`, inactive `authenticated`, `editor`, `lawyer`, `reviewer`, `admin`) covering non-demo isolation, column-level denials, publishing blocks, storage ownership, admin self-demotion blocks, and immutable audit logs, ending with `ROLLBACK`.
+
+
+## 6. Production Audit Hardening (Migration 012)
+
+- Public taxonomy reads use only the explicit `anon` column grants on `categories` and `tags`; public snapshot code must never use `SELECT *` on these base tables.
+- Six relation-table write policies are separated into `INSERT`, `UPDATE`, and `DELETE` rules. Their predicates remain unchanged; active-staff read policies remain separate, removing duplicate permissive SELECT policies without expanding access.
+- All 26 previously-unindexed foreign keys have supporting B-tree indexes.
+- Deploy rebuild cooldown state lives in a private singleton table. The `public.claim_publish_rebuild` and `public.complete_publish_rebuild` RPCs are `SECURITY DEFINER`, use an empty `search_path`, and are executable only by `service_role`. The table has no direct role grants and RLS is enabled/forced.

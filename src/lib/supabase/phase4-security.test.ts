@@ -24,6 +24,8 @@ const RATE_LIMIT_MIGRATION_FILE = '20261212000007_public_rate_limit_windows.sql'
 const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency.sql';
 const PROFILE_GUARD_INVOKER_MIGRATION_FILE = '20261212000009_profiles_privilege_guard_invoker.sql';
 const VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE = '20261213000010_educational_videos_digest_column_privileges.sql';
+const PERSIAN_SLUG_MIGRATION_FILE = '20261225022023_allow_persian_cms_slugs.sql';
+const SUPABASE_AUDIT_MIGRATION_FILE = '20261225024027_supabase_audit_hardening.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
@@ -104,8 +106,75 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     MUX_DIGEST_MIGRATION_FILE,
     PROFILE_GUARD_INVOKER_MIGRATION_FILE,
     VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE,
-    '20261225022023_allow_persian_cms_slugs.sql',
+    PERSIAN_SLUG_MIGRATION_FILE,
+    SUPABASE_AUDIT_MIGRATION_FILE,
   ]);
+});
+
+
+
+test('Supabase audit migration indexes every outstanding foreign key', () => {
+  const sql = stripSqlComments(readMigration(SUPABASE_AUDIT_MIGRATION_FILE));
+  const expected = [
+    ['blog_posts', 'cover_media_id'], ['blog_posts', 'reviewed_by'],
+    ['case_studies', 'created_by'], ['case_studies', 'practice_area_id'],
+    ['case_studies', 'reviewed_by'], ['comments', 'moderated_by'],
+    ['educational_videos', 'cover_media_id'], ['educational_videos', 'created_by'],
+    ['educational_videos', 'primary_category_id'], ['educational_videos', 'reviewed_by'],
+    ['faqs', 'created_by'], ['lawyers', 'created_by'],
+    ['lawyers', 'portrait_media_id'], ['lawyers', 'reviewed_by'],
+    ['legal_articles', 'cover_media_id'], ['legal_articles', 'reviewed_by'],
+    ['offices', 'cover_media_id'], ['pages', 'author_profile_id'],
+    ['pages', 'reviewed_by'], ['practice_areas', 'cover_media_id'],
+    ['practice_areas', 'created_by'], ['practice_areas', 'reviewed_by'],
+    ['site_settings', 'updated_by'], ['testimonials', 'approved_by'],
+    ['testimonials', 'created_by'], ['testimonials', 'practice_area_id'],
+  ] as const;
+
+  assert.equal(expected.length, 26);
+  for (const [table, column] of expected) {
+    assert.ok(
+      sql.includes(`CREATE INDEX IF NOT EXISTS idx_${table}_${column} ON public.${table} (${column});`),
+      `Missing supporting index for ${table}.${column}`,
+    );
+  }
+});
+
+test('Supabase audit migration splits each join-table write policy without recreating FOR ALL', () => {
+  const sql = stripSqlComments(readMigration(SUPABASE_AUDIT_MIGRATION_FILE));
+  for (const table of [
+    'article_categories',
+    'article_practice_areas',
+    'blog_categories',
+    'lawyer_practice_areas',
+    'video_practice_areas',
+    'video_related_articles',
+  ]) {
+    assert.ok(sql.includes(`DROP POLICY IF EXISTS "${table}_manage_staff" ON public.${table};`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_insert_staff"`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_update_staff"`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_delete_staff"`));
+    assert.ok(sql.includes(`ON public.${table} FOR INSERT TO authenticated`));
+    assert.ok(sql.includes(`ON public.${table} FOR UPDATE TO authenticated`));
+    assert.ok(sql.includes(`ON public.${table} FOR DELETE TO authenticated`));
+  }
+  for (const table of [
+    'article_categories', 'article_practice_areas', 'blog_categories',
+    'lawyer_practice_areas', 'video_practice_areas', 'video_related_articles',
+  ]) {
+    assert.ok(!sql.includes(`CREATE POLICY "${table}_manage_staff"`));
+  }
+});
+
+test('Publish rebuild cooldown is stored atomically outside the optional site_settings row', () => {
+  const sql = stripSqlComments(readMigration(SUPABASE_AUDIT_MIGRATION_FILE));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS private.publish_rebuild_state'));
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.claim_publish_rebuild'));
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.complete_publish_rebuild'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.claim_publish_rebuild(uuid, integer, integer) TO service_role;'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.complete_publish_rebuild(uuid, boolean) TO service_role;'));
+  assert.ok(sql.includes('REVOKE ALL ON TABLE private.publish_rebuild_state FROM PUBLIC, anon, authenticated, service_role;'));
+  assert.ok(sql.includes('FOR UPDATE'));
 });
 
 test('Migration 009 executes the profile privilege guard as SECURITY INVOKER', () => {
@@ -145,7 +214,14 @@ test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metad
   assert.match(executableSql, /FUNCTION private\.prevent_profile_privilege_escalation\(\)/i);
 
   const definerBlocks = executableSql.split(/SECURITY DEFINER/i).slice(1);
-  assert.equal(definerBlocks.length, 8, 'Expected all 8 SECURITY DEFINER functions');
+  assert.equal(definerBlocks.length, 10, 'Expected all 10 SECURITY DEFINER functions after the publish cooldown RPCs were added');
+
+  assert.ok(executableSql.includes('CREATE OR REPLACE FUNCTION public.claim_publish_rebuild('));
+  assert.ok(executableSql.includes('CREATE OR REPLACE FUNCTION public.complete_publish_rebuild('));
+  assert.ok(executableSql.includes('REVOKE ALL ON FUNCTION public.claim_publish_rebuild(uuid, integer, integer) FROM PUBLIC, anon, authenticated;'));
+  assert.ok(executableSql.includes('REVOKE ALL ON FUNCTION public.complete_publish_rebuild(uuid, boolean) FROM PUBLIC, anon, authenticated;'));
+  assert.ok(executableSql.includes('GRANT EXECUTE ON FUNCTION public.claim_publish_rebuild(uuid, integer, integer) TO service_role;'));
+  assert.ok(executableSql.includes('GRANT EXECUTE ON FUNCTION public.complete_publish_rebuild(uuid, boolean) TO service_role;'));
   for (const block of definerBlocks) {
     assert.match(
       block.slice(0, 120),
