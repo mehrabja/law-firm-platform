@@ -43,6 +43,12 @@ import {
 
 export { buildPublicMediaUrl, filterPublicProductionRows, shouldAllowDemoFallback };
 
+// Exact columns granted to anon by Migration 005. Do not replace these projections
+// with SELECT *: the underlying tables intentionally keep editorial timestamps private.
+export const PUBLIC_CATEGORY_SELECT_COLUMNS =
+  'id, slug, name, description, scope, sort_order, is_demo';
+export const PUBLIC_TAG_SELECT_COLUMNS = 'id, slug, name, is_demo';
+
 /**
  * Complete snapshot of published public website data loaded at Astro SSG/SSR time.
  * Every entity is guaranteed to come from Supabase `public_*` views or an honest empty state.
@@ -342,8 +348,8 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
   ] = await Promise.all([
     client.from('public_site_settings').select('*').limit(1).maybeSingle(),
     client.from('public_pages').select('*').order('slug', { ascending: true }),
-    client.from('categories').select('*').order('sort_order', { ascending: true }),
-    client.from('tags').select('*').order('name', { ascending: true }),
+    client.from('categories').select(PUBLIC_CATEGORY_SELECT_COLUMNS).order('sort_order', { ascending: true }),
+    client.from('tags').select(PUBLIC_TAG_SELECT_COLUMNS).order('name', { ascending: true }),
     client.from('public_practice_areas').select('*').order('display_order', { ascending: true }),
     client.from('public_lawyers').select('*').order('featured', { ascending: false }),
     client.from('public_legal_articles').select('*').order('published_at', { ascending: false }),
@@ -367,21 +373,38 @@ async function fetchSupabasePublicSnapshot(env: EnvRecord): Promise<PublicConten
     client.from('video_related_articles').select('video_id, article_id'),
   ]);
 
-  const criticalErrors = [
-    practiceAreasRes.error,
-    lawyersRes.error,
-    articlesRes.error,
-    blogPostsRes.error,
-  ].filter(Boolean);
-
-  if (criticalErrors.length > 0) {
-    const firstErr = criticalErrors[0];
+  // A failed read must never be silently converted into an empty taxonomy or content
+  // section. In particular, categories/tags are column-granted base tables, not views.
+  const queryErrors = [
+    ['public_site_settings', settingsRes.error],
+    ['public_pages', pagesRes.error],
+    ['categories', categoriesRes.error],
+    ['tags', tagsRes.error],
+    ['public_practice_areas', practiceAreasRes.error],
+    ['public_lawyers', lawyersRes.error],
+    ['public_legal_articles', articlesRes.error],
+    ['public_blog_posts', blogPostsRes.error],
+    ['public_educational_videos', videosRes.error],
+    ['public_faqs', faqsRes.error],
+    ['public_offices', officesRes.error],
+    ['public_testimonials', testimonialsRes.error],
+    ['public_case_studies', caseStudiesRes.error],
+    ['public_comments', commentsRes.error],
+    ['media_metadata', mediaRes.error],
+    ['article_tags', articleTagsRes.error],
+    ['blog_tags', blogTagsRes.error],
+    ['article_practice_areas', articlePaRes.error],
+    ['lawyer_practice_areas', lawyerPaRes.error],
+    ['video_practice_areas', videoPaRes.error],
+    ['video_related_articles', videoArticlesRes.error],
+  ] as const;
+  const failedSources = queryErrors.filter(([, error]) => error !== null);
+  if (failedSources.length > 0) {
+    const firstError = failedSources[0]?.[1];
     const err = new Error(
-      `Failed to fetch published public content from Supabase: ${firstErr?.message ?? 'Unknown error'}`,
+      `Failed to fetch public Supabase data for: ${failedSources.map(([source]) => source).join(', ')}.`,
     ) as Error & { code?: string };
-    if (firstErr?.code) {
-      err.code = firstErr.code;
-    }
+    if (firstError?.code) err.code = firstError.code;
     throw err;
   }
 
