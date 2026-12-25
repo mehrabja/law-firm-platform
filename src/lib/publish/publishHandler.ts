@@ -3,7 +3,6 @@ import type { AppRole, Database } from '../../types/supabase';
 import type { EnvRecord } from '../supabase/env';
 import { createServerSupabaseClient } from '../supabase/server.js';
 import {
-  evaluateCooldown,
   parseCooldownSeconds,
   resolveDeployHookConfig,
   type DeployProvider,
@@ -60,8 +59,12 @@ export interface PublishHandlerDeps {
     status: 'published' | 'archived',
     nowIso: string,
   ) => Promise<void>;
-  readonly getLastPublishTriggeredAt?: () => Promise<string | null>;
-  readonly setLastPublishTriggeredAt?: (isoTimestamp: string) => Promise<void>;
+  readonly claimPublishCooldown?: (
+    claimToken: string,
+    cooldownSeconds: number,
+    lockSeconds: number,
+  ) => Promise<{ allowed: boolean; retryAfterSeconds: number }>;
+  readonly completePublishCooldown?: (claimToken: string, succeeded: boolean) => Promise<void>;
   readonly recordAuditLog?: (entry: {
     actorId: string;
     action: string;
@@ -218,8 +221,8 @@ function createSupabaseDeps(env: EnvRecord): Required<
     | 'verifyBearerUser'
     | 'getActorProfile'
     | 'updateEntityStatus'
-    | 'getLastPublishTriggeredAt'
-    | 'setLastPublishTriggeredAt'
+    | 'claimPublishCooldown'
+    | 'completePublishCooldown'
     | 'recordAuditLog'
   >
 > {
@@ -278,29 +281,28 @@ function createSupabaseDeps(env: EnvRecord): Required<
       }
     },
 
-    async getLastPublishTriggeredAt() {
-      const { data, error } = await supabase
-        .from('site_settings')
-        .select('id, last_publish_triggered_at')
-        .limit(1)
-        .maybeSingle();
-
-      if (error || !data) return null;
-      return data.last_publish_triggered_at ?? null;
+    async claimPublishCooldown(claimToken: string, cooldownSeconds: number, lockSeconds: number) {
+      const { data, error } = await supabase.rpc('claim_publish_rebuild', {
+        p_claim_token: claimToken,
+        p_cooldown_seconds: cooldownSeconds,
+        p_lock_seconds: lockSeconds,
+      });
+      if (error || !data?.[0]) {
+        throw new Error('Failed to claim the atomic site rebuild cooldown.');
+      }
+      return {
+        allowed: data[0].allowed,
+        retryAfterSeconds: data[0].retry_after_seconds,
+      };
     },
 
-    async setLastPublishTriggeredAt(isoTimestamp: string) {
-      const { data } = await supabase
-        .from('site_settings')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (data?.id) {
-        await supabase
-          .from('site_settings')
-          .update({ last_publish_triggered_at: isoTimestamp })
-          .eq('id', data.id);
+    async completePublishCooldown(claimToken: string, succeeded: boolean) {
+      const { data, error } = await supabase.rpc('complete_publish_rebuild', {
+        p_claim_token: claimToken,
+        p_succeeded: succeeded,
+      });
+      if (error || data !== true) {
+        throw new Error('Failed to complete the atomic site rebuild cooldown.');
       }
     },
 
@@ -406,8 +408,8 @@ export async function handlePublishRequest(
     const needsSupabase =
       !deps.verifyBearerUser ||
       !deps.getActorProfile ||
-      !deps.getLastPublishTriggeredAt ||
-      !deps.setLastPublishTriggeredAt ||
+      !deps.claimPublishCooldown ||
+      !deps.completePublishCooldown ||
       !deps.updateEntityStatus ||
       !deps.recordAuditLog;
 
@@ -416,10 +418,8 @@ export async function handlePublishRequest(
       verifyBearerUser: deps.verifyBearerUser ?? fallbackDeps!.verifyBearerUser,
       getActorProfile: deps.getActorProfile ?? fallbackDeps!.getActorProfile,
       updateEntityStatus: deps.updateEntityStatus ?? fallbackDeps!.updateEntityStatus,
-      getLastPublishTriggeredAt:
-        deps.getLastPublishTriggeredAt ?? fallbackDeps!.getLastPublishTriggeredAt,
-      setLastPublishTriggeredAt:
-        deps.setLastPublishTriggeredAt ?? fallbackDeps!.setLastPublishTriggeredAt,
+      claimPublishCooldown: deps.claimPublishCooldown ?? fallbackDeps!.claimPublishCooldown,
+      completePublishCooldown: deps.completePublishCooldown ?? fallbackDeps!.completePublishCooldown,
       recordAuditLog: deps.recordAuditLog ?? fallbackDeps!.recordAuditLog,
     };
   } catch {
@@ -502,19 +502,42 @@ export async function handlePublishRequest(
     });
   }
 
-  // 5. Duplicate-build cooldown protection
+  // 5. Atomically claim a rebuild slot. This does not depend on a
+  // site_settings row (which may not exist during initial production setup).
   const cooldownSeconds = parseCooldownSeconds(env);
-  const lastTriggeredAt = await resolvedDeps.getLastPublishTriggeredAt();
-  const cooldown = evaluateCooldown(lastTriggeredAt, cooldownSeconds, nowMs);
+  const claimToken = globalThis.crypto.randomUUID();
+  const lockSeconds = Math.min(3600, cooldownSeconds + 15);
+  let cooldown: { allowed: boolean; retryAfterSeconds: number };
+  try {
+    cooldown = await resolvedDeps.claimPublishCooldown(
+      claimToken,
+      cooldownSeconds,
+      lockSeconds,
+    );
+  } catch {
+    return jsonResponse(request, env, 503, {
+      ok: false,
+      code: 'PUBLISH_COOLDOWN_UNAVAILABLE',
+      provider: hookConfig.provider,
+      message: 'کنترل هم‌زمانی بازسازی سایت موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.',
+    });
+  }
 
   if (!cooldown.allowed) {
-    await resolvedDeps.recordAuditLog({
-      actorId: actor.userId,
-      action: 'publish_debounced',
-      entityType: payload.entityType ?? 'site_settings',
-      entityId: payload.entityId ?? null,
-      summary: `درخواست بازسازی تکراری به دلیل بازه محافظت (${cooldown.retryAfterSeconds} ثانیه) ادغام شد.`,
-    });
+    try {
+      await resolvedDeps.recordAuditLog({
+        actorId: actor.userId,
+        action: 'publish_debounced',
+        entityType: payload.entityType ?? 'site_settings',
+        entityId: payload.entityId ?? null,
+        summary: `درخواست بازسازی تکراری به دلیل بازه محافظت (${cooldown.retryAfterSeconds} ثانیه) ادغام شد.`,
+      });
+    } catch (error) {
+      console.error('[publish] audit log write failed', {
+        action: 'publish_debounced',
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      });
+    }
 
     return jsonResponse(request, env, 200, {
       ok: true,
@@ -526,6 +549,20 @@ export async function handlePublishRequest(
       message: `بازسازی وب‌سایت لحظاتی قبل آغاز شده است. برای جلوگیری از بیلد تکراری، تا ${cooldown.retryAfterSeconds} ثانیه دیگر نیازی به ارسال مجدد نیست.`,
     });
   }
+
+  // Release the slot on all hook failures. A lease also expires if the runtime
+  // terminates before it can release the claim.
+  const releaseCooldown = async (succeeded: boolean) => {
+    try {
+      await resolvedDeps.completePublishCooldown(claimToken, succeeded);
+    } catch (error) {
+      console.error('[publish] cooldown completion failed', {
+        provider: hookConfig.provider,
+        succeeded,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+      });
+    }
+  };
 
   // 6. Trigger provider deploy/build hook server-side (URL never exposed to browser).
   // Vercel Deploy Hooks accept a plain POST; do not send an unnecessary JSON body.
@@ -551,6 +588,7 @@ export async function handlePublishRequest(
 
     hookRes = await fetchImpl(hookConfig.url, hookRequest);
   } catch (error) {
+    await releaseCooldown(false);
     const timedOut =
       controller.signal.aborted || (error instanceof Error && error.name === 'AbortError');
     const errorName = error instanceof Error ? error.name : 'UnknownError';
@@ -576,6 +614,7 @@ export async function handlePublishRequest(
   }
 
   if (!hookRes.ok) {
+    await releaseCooldown(false);
     return jsonResponse(request, env, 502, {
       ok: false,
       code: 'DEPLOY_HOOK_FAILED',
@@ -584,10 +623,11 @@ export async function handlePublishRequest(
     });
   }
 
-  // 7. Record cooldown timestamp & audit log
-  await Promise.all([
-    resolvedDeps.setLastPublishTriggeredAt(nowIso),
-    resolvedDeps.recordAuditLog({
+  // 7. Commit the successful build cooldown. Audit logging is best-effort:
+  // a log write failure must not turn a successfully triggered build into an error.
+  await releaseCooldown(true);
+  try {
+    await resolvedDeps.recordAuditLog({
       actorId: actor.userId,
       action: `publish_triggered_${hookConfig.provider ?? 'custom'}`,
       entityType: payload.entityType ?? 'site_settings',
@@ -595,8 +635,14 @@ export async function handlePublishRequest(
       summary: payload.reason
         ? `بازسازی وب‌سایت در ${providerLabelFa(hookConfig.provider)} آغاز شد: ${payload.reason}`
         : `بازسازی وب‌سایت در ${providerLabelFa(hookConfig.provider)} با موفقیت آغاز شد.`,
-    }),
-  ]);
+    });
+  } catch (error) {
+    console.error('[publish] audit log write failed', {
+      action: 'publish_triggered',
+      provider: hookConfig.provider,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    });
+  }
 
   return jsonResponse(request, env, 200, {
     ok: true,
