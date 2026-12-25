@@ -123,6 +123,21 @@ export function mapAuthErrorToPersian(error: unknown): string {
     return 'ایمیل یا رمز عبور نادرست است. لطفاً اطلاعات ورود خود را بررسی کنید.';
   }
 
+  // Preserve actionable database feedback instead of collapsing common Postgres
+  // constraint/permission failures into the generic fallback message.
+  if (code === '23505') {
+    return 'این شناسه نشانی قبلاً ثبت شده است. لطفاً شناسه دیگری انتخاب کنید.';
+  }
+  if (code === '23514') {
+    return 'یکی از مقادیر واردشده با قواعد ثبت سامانه سازگار نیست. نشانی و فیلدهای مقاله را بررسی کنید.';
+  }
+  if (code === '23503') {
+    return 'یکی از موارد وابسته مانند دسته‌بندی، نویسنده یا رسانه معتبر نیست. فهرست را تازه‌سازی و دوباره انتخاب کنید.';
+  }
+  if (code === '42501') {
+    return 'مجوز لازم برای این عملیات وجود ندارد. از معتبر بودن نشست و سطح دسترسی حساب اطمینان حاصل کنید.';
+  }
+
   if (lower.includes('email not confirmed')) {
     return 'نشانی ایمیل این حساب هنوز تأیید نشده است. لطفاً با مدیر سامانه تماس بگیرید.';
   }
