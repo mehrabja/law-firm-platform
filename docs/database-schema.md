@@ -11,6 +11,9 @@ All database schema definitions live as ordered, forward-only SQL migrations und
 7. `20261212000007_public_rate_limit_windows.sql` — **Atomic public endpoint rate limiting**: adds a private-by-privilege sliding-window bucket table that stores only salted IP fingerprints, and a `SECURITY DEFINER` RPC with row locking; `EXECUTE` is granted only to `service_role`.
 8. `20261212000008_mux_webhook_digest_idempotency.sql` — **Mux webhook replay protection**: adds a separate internal `last_mux_event_digest` for signed events without a Mux event ID; it remains excluded from the anonymous column grants and public video view.
 9. `20261212000009_profiles_privilege_guard_invoker.sql` — **Profile privilege-escalation guard hardening**: switches `private.prevent_profile_privilege_escalation()` to `SECURITY INVOKER` so the trigger evaluates the invoking role.
+10. `20261213000010_educational_videos_digest_column_privileges.sql` — **Mux internal digest column privilege guard**: keeps the internal replay digest inaccessible to authenticated editors while preserving safe column reads.
+11. `20261225022023_allow_persian_cms_slugs.sql` — aligns the database slug checks with the CMS Persian/Arabic Unicode validator for ten CMS tables.
+12. `20261225030000_supabase_audit_hardening.sql` — adds supporting indexes for 26 foreign keys, splits six redundant `FOR ALL` relation policies into command-specific write policies, and adds a service-role-only atomic rebuild cooldown independent of `site_settings`.
 
 ---
 
