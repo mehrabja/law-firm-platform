@@ -214,7 +214,14 @@ test('RBAC uses non-recursive private schema helpers and NEVER trusts user_metad
   assert.match(executableSql, /FUNCTION private\.prevent_profile_privilege_escalation\(\)/i);
 
   const definerBlocks = executableSql.split(/SECURITY DEFINER/i).slice(1);
-  assert.equal(definerBlocks.length, 8, 'Expected all 8 SECURITY DEFINER functions');
+  assert.equal(definerBlocks.length, 10, 'Expected all 10 SECURITY DEFINER functions after the publish cooldown RPCs were added');
+
+  assert.match(executableSql, /CREATE OR REPLACE FUNCTION public\\.claim_publish_rebuild\\([\\s\\S]*?SECURITY DEFINER[\\s\\S]*?SET search_path = ''/i);
+  assert.match(executableSql, /CREATE OR REPLACE FUNCTION public\\.complete_publish_rebuild\\([\\s\\S]*?SECURITY DEFINER[\\s\\S]*?SET search_path = ''/i);
+  assert.match(executableSql, /REVOKE ALL ON FUNCTION public\\.claim_publish_rebuild\\(uuid, integer, integer\\) FROM PUBLIC, anon, authenticated;/i);
+  assert.match(executableSql, /REVOKE ALL ON FUNCTION public\\.complete_publish_rebuild\\(uuid, boolean\\) FROM PUBLIC, anon, authenticated;/i);
+  assert.match(executableSql, /GRANT EXECUTE ON FUNCTION public\\.claim_publish_rebuild\\(uuid, integer, integer\\) TO service_role;/i);
+  assert.match(executableSql, /GRANT EXECUTE ON FUNCTION public\\.complete_publish_rebuild\\(uuid, boolean\\) TO service_role;/i);
   for (const block of definerBlocks) {
     assert.match(
       block.slice(0, 120),
