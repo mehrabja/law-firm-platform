@@ -481,3 +481,28 @@ test('browser & public repository files never reference server-only secret keys 
     }
   }
 });
+
+test('handlePublishRequest distinguishes a network exception from an actual deploy-hook timeout without leaking the hook URL', async () => {
+  const response = await handlePublishRequest(
+    makeRequest(
+      'POST',
+      { action: 'rebuild_only' },
+      { Authorization: 'Bearer valid-jwt' },
+    ),
+    makeBaseDeps({
+      fetchImpl: async () => {
+        throw new TypeError('fetch failed');
+      },
+    }),
+  );
+
+  const responseText = await response.text();
+  const payload = JSON.parse(responseText);
+
+  assert.equal(response.status, 502);
+  assert.equal(payload.ok, false);
+  assert.equal(payload.code, 'DEPLOY_HOOK_NETWORK_ERROR');
+  assert.equal(payload.provider, 'vercel');
+  assert.match(payload.message, /ارتباط شبکه/);
+  assert.equal(responseText.includes('secretToken'), false);
+});

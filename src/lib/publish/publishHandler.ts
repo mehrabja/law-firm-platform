@@ -527,43 +527,60 @@ export async function handlePublishRequest(
     });
   }
 
-  // 6. Trigger provider deploy/build hook server-side (URL never exposed to browser)
+  // 6. Trigger provider deploy/build hook server-side (URL never exposed to browser).
+  // Vercel Deploy Hooks accept a plain POST; do not send an unnecessary JSON body.
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), HOOK_TIMEOUT_MS);
+  let hookRes: Response;
+
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), HOOK_TIMEOUT_MS);
+    const hookRequest: RequestInit = {
+      method: 'POST',
+      signal: controller.signal,
+    };
 
-    let hookRes: Response;
-    try {
-      hookRes = await fetchImpl(hookConfig.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          trigger_title: payload.entityType
-            ? `CMS ${payload.action}: ${payload.entityType}`
-            : 'CMS manual site rebuild',
-        }),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeoutId);
-    }
-
-    if (!hookRes.ok) {
-      return jsonResponse(request, env, 502, {
-        ok: false,
-        code: 'DEPLOY_HOOK_FAILED',
-        provider: hookConfig.provider,
-        message: `سرویس ${providerLabelFa(hookConfig.provider)} درخواست بازسازی را نپذیرفت. لطفاً وضعیت هوک استقرار را در پنل میزبانی بررسی کنید.`,
+    // Preserve the descriptive payload for non-Vercel providers that may use it.
+    if (hookConfig.provider !== 'vercel') {
+      hookRequest.headers = { 'Content-Type': 'application/json' };
+      hookRequest.body = JSON.stringify({
+        trigger_title: payload.entityType
+          ? `CMS ${payload.action}: ${payload.entityType}`
+          : 'CMS manual site rebuild',
       });
     }
-  } catch {
-    return jsonResponse(request, env, 504, {
-      ok: false,
-      code: 'DEPLOY_HOOK_TIMEOUT',
+
+    hookRes = await fetchImpl(hookConfig.url, hookRequest);
+  } catch (error) {
+    const timedOut =
+      controller.signal.aborted || (error instanceof Error && error.name === 'AbortError');
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+
+    // Log only provider/hostname/error class. Never log the hook URL or its secret token.
+    console.error('[publish] deploy hook request failed', {
       provider: hookConfig.provider,
-      message: `ارتباط با هوک بازسازی ${providerLabelFa(hookConfig.provider)} برقرار نشد. لطفاً لحظاتی بعد دوباره تلاش کنید.`,
+      hostname: new URL(hookConfig.url).hostname,
+      errorName,
+      timedOut,
+    });
+
+    return jsonResponse(request, env, timedOut ? 504 : 502, {
+      ok: false,
+      code: timedOut ? 'DEPLOY_HOOK_TIMEOUT' : 'DEPLOY_HOOK_NETWORK_ERROR',
+      provider: hookConfig.provider,
+      message: timedOut
+        ? `مهلت پاسخ هوک بازسازی ${providerLabelFa(hookConfig.provider)} به پایان رسید. لطفاً گزارش‌های Runtime Logs را بررسی کنید.`
+        : `ارتباط شبکه با هوک بازسازی ${providerLabelFa(hookConfig.provider)} برقرار نشد. لطفاً گزارش‌های Runtime Logs را بررسی کنید.`,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  if (!hookRes.ok) {
+    return jsonResponse(request, env, 502, {
+      ok: false,
+      code: 'DEPLOY_HOOK_FAILED',
+      provider: hookConfig.provider,
+      message: `سرویس ${providerLabelFa(hookConfig.provider)} درخواست بازسازی را نپذیرفت. لطفاً وضعیت هوک استقرار را در پنل میزبانی بررسی کنید.`,
     });
   }
 

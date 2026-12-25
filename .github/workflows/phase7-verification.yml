@@ -1,9 +1,10 @@
-name: Phase 7 branch verification
+name: CMS and Phase 7 branch verification
 
 on:
   push:
     branches:
       - security/phase7-remediation
+      - 'fix/**'
   workflow_dispatch:
 
 permissions:
@@ -51,4 +52,3 @@ jobs:
           VERCEL_ENV: preview
           ALLOW_DEMO_FALLBACK: 'true'
         run: npm run build
-

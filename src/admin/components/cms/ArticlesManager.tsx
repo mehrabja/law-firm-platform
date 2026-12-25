@@ -431,8 +431,12 @@ export function ArticlesManager({
         articleId = inserted.id;
       }
 
-      // Sync article_tags
-      await client.from('article_tags').delete().eq('article_id', articleId);
+      // Sync article_tags. Do not silently continue if stale relations cannot be removed.
+      const { error: deleteTagsError } = await client
+        .from('article_tags')
+        .delete()
+        .eq('article_id', articleId);
+      if (deleteTagsError) throw deleteTagsError;
       if (form.selectedTagIds.length > 0) {
         const { error: tagErr } = await client.from('article_tags').insert(
           form.selectedTagIds.map((tagId) => ({ article_id: articleId, tag_id: tagId })),
@@ -442,7 +446,11 @@ export function ArticlesManager({
 
       // Sync article_practice_areas (admin & editor only per Migration 005 RLS)
       if (profile.role === 'admin' || profile.role === 'editor') {
-        await client.from('article_practice_areas').delete().eq('article_id', articleId);
+        const { error: deletePracticeAreasError } = await client
+          .from('article_practice_areas')
+          .delete()
+          .eq('article_id', articleId);
+        if (deletePracticeAreasError) throw deletePracticeAreasError;
         if (form.selectedPracticeAreaIds.length > 0) {
           const { error: paErr } = await client.from('article_practice_areas').insert(
             form.selectedPracticeAreaIds.map((paId) => ({
