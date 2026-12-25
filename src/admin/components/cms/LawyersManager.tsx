@@ -458,8 +458,16 @@ export function LawyersManager({
         lawyerId = inserted.id;
       }
 
+      // Preserve the saved row identity before syncing relations so retries update,
+      // rather than duplicate, the lawyer if a relation operation fails.
+      setForm((prev) => ({ ...prev, id: lawyerId, slug }));
+
       if (canEditPracticeRelations) {
-        await client.from('lawyer_practice_areas').delete().eq('lawyer_id', lawyerId);
+        const { error: deletePracticeAreasError } = await client
+          .from('lawyer_practice_areas')
+          .delete()
+          .eq('lawyer_id', lawyerId);
+        if (deletePracticeAreasError) throw deletePracticeAreasError;
         if (form.selectedPracticeAreaIds.length > 0) {
           const { error: lpaErr } = await client.from('lawyer_practice_areas').insert(
             form.selectedPracticeAreaIds.map((paId) => ({
