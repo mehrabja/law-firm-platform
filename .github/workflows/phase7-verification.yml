@@ -1,4 +1,4 @@
-name: Phase 7 branch verification
+name: CMS and Phase 7 branch verification
 
 on:
   push:
