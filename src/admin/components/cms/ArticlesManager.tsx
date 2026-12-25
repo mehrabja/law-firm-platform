@@ -431,6 +431,10 @@ export function ArticlesManager({
         articleId = inserted.id;
       }
 
+      // Keep the persisted article identifiable if a later relation sync fails.
+      // A retry must update the saved row rather than attempt a duplicate insert.
+      setForm((prev) => ({ ...prev, id: articleId, slug }));
+
       // Sync article_tags. Do not silently continue if stale relations cannot be removed.
       const { error: deleteTagsError } = await client
         .from('article_tags')
