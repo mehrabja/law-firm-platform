@@ -133,9 +133,8 @@ test('Supabase audit migration indexes every outstanding foreign key', () => {
 
   assert.equal(expected.length, 26);
   for (const [table, column] of expected) {
-    assert.match(
-      sql,
-      new RegExp(`CREATE INDEX IF NOT EXISTS idx_${table}_${column} ON public\\.${table} \\\\(${column}\\\\);`, 'i'),
+    assert.ok(
+      sql.includes(`CREATE INDEX IF NOT EXISTS idx_${table}_${column} ON public.${table} (${column});`),
       `Missing supporting index for ${table}.${column}`,
     );
   }
@@ -152,22 +151,30 @@ test('Supabase audit migration splits each join-table write policy without recre
     'video_related_articles',
   ]) {
     assert.ok(sql.includes(`DROP POLICY IF EXISTS "${table}_manage_staff" ON public.${table};`));
-    assert.match(sql, new RegExp(`CREATE POLICY "${table}_insert_staff"[\\s\\S]*?ON public\\.${table} FOR INSERT`));
-    assert.match(sql, new RegExp(`CREATE POLICY "${table}_update_staff"[\\s\\S]*?ON public\\.${table} FOR UPDATE`));
-    assert.match(sql, new RegExp(`CREATE POLICY "${table}_delete_staff"[\\s\\S]*?ON public\\.${table} FOR DELETE`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_insert_staff"`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_update_staff"`));
+    assert.ok(sql.includes(`CREATE POLICY "${table}_delete_staff"`));
+    assert.ok(sql.includes(`ON public.${table} FOR INSERT TO authenticated`));
+    assert.ok(sql.includes(`ON public.${table} FOR UPDATE TO authenticated`));
+    assert.ok(sql.includes(`ON public.${table} FOR DELETE TO authenticated`));
   }
-  assert.doesNotMatch(sql, /CREATE POLICY "[^"]+_manage_staff"[\\s\\S]*?FOR ALL/i);
+  for (const table of [
+    'article_categories', 'article_practice_areas', 'blog_categories',
+    'lawyer_practice_areas', 'video_practice_areas', 'video_related_articles',
+  ]) {
+    assert.ok(!sql.includes(`CREATE POLICY "${table}_manage_staff"`));
+  }
 });
 
 test('Publish rebuild cooldown is stored atomically outside the optional site_settings row', () => {
   const sql = stripSqlComments(readMigration(SUPABASE_AUDIT_MIGRATION_FILE));
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS private\\.publish_rebuild_state/i);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION public\\.claim_publish_rebuild/i);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION public\\.complete_publish_rebuild/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.claim_publish_rebuild[\\s\\S]*?TO service_role/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.complete_publish_rebuild[\\s\\S]*?TO service_role/i);
-  assert.match(sql, /REVOKE ALL ON TABLE private\\.publish_rebuild_state FROM PUBLIC, anon, authenticated, service_role/i);
-  assert.match(sql, /FOR UPDATE/);
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS private.publish_rebuild_state'));
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.claim_publish_rebuild'));
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.complete_publish_rebuild'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.claim_publish_rebuild(uuid, integer, integer) TO service_role;'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.complete_publish_rebuild(uuid, boolean) TO service_role;'));
+  assert.ok(sql.includes('REVOKE ALL ON TABLE private.publish_rebuild_state FROM PUBLIC, anon, authenticated, service_role;'));
+  assert.ok(sql.includes('FOR UPDATE'));
 });
 
 test('Migration 009 executes the profile privilege guard as SECURITY INVOKER', () => {
