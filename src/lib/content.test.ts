@@ -268,3 +268,26 @@ test('public category/tag snapshot reads use only anon-granted columns', () => {
     /GRANT SELECT\s*\(\s*id, slug, name, is_demo\s*\) ON public\.tags TO anon;/i,
   );
 });
+
+
+test('public snapshot fails closed when any Supabase read query errors', () => {
+  const repositorySource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/repositories/publicContent.ts'),
+    'utf8',
+  );
+  for (const source of [
+    'categories', 'tags', 'public_site_settings', 'public_pages',
+    'public_practice_areas', 'public_lawyers', 'public_legal_articles',
+    'public_blog_posts', 'public_educational_videos', 'public_faqs',
+    'public_offices', 'public_testimonials', 'public_case_studies',
+    'public_comments', 'media_metadata', 'article_tags', 'blog_tags',
+    'article_practice_areas', 'lawyer_practice_areas', 'video_practice_areas',
+    'video_related_articles',
+  ]) {
+    assert.ok(
+      repositorySource.includes(`['${source}',`),
+      `Missing read-error check for ${source}`,
+    );
+  }
+  assert.ok(repositorySource.includes('const failedSources = queryErrors.filter'));
+});
