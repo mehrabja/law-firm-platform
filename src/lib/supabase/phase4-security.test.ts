@@ -25,7 +25,7 @@ const MUX_DIGEST_MIGRATION_FILE = '20261212000008_mux_webhook_digest_idempotency
 const PROFILE_GUARD_INVOKER_MIGRATION_FILE = '20261212000009_profiles_privilege_guard_invoker.sql';
 const VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE = '20261213000010_educational_videos_digest_column_privileges.sql';
 const PERSIAN_SLUG_MIGRATION_FILE = '20261225022023_allow_persian_cms_slugs.sql';
-const SUPABASE_AUDIT_MIGRATION_FILE = '20261225030000_supabase_audit_hardening.sql';
+const SUPABASE_AUDIT_MIGRATION_FILE = '20261225024027_supabase_audit_hardening.sql';
 
 function stripSqlComments(sql: string): string {
   return sql.replace(/--[^\n]*/g, '');
