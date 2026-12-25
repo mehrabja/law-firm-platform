@@ -3,8 +3,12 @@ name: CMS and Phase 7 branch verification
 on:
   push:
     branches:
+      - main
       - security/phase7-remediation
       - 'fix/**'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
