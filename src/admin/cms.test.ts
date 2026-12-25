@@ -370,3 +370,34 @@ test('Phase 6 static security: zero raw HTML injection, zero server secret leaks
   const rendererSrc = fs.readFileSync(rendererPath, 'utf8');
   assert.equal(/set:html/.test(rendererSrc), false, 'TiptapJsonRenderer.astro must not use set:html');
 });
+
+
+test('CMS relation synchronizers inspect Supabase delete/insert errors and retain saved IDs for retries', () => {
+  const sources = {
+    articles: fs.readFileSync(path.resolve('src/admin/components/cms/ArticlesManager.tsx'), 'utf8'),
+    blog: fs.readFileSync(path.resolve('src/admin/components/cms/BlogManager.tsx'), 'utf8'),
+    lawyers: fs.readFileSync(path.resolve('src/admin/components/cms/LawyersManager.tsx'), 'utf8'),
+    practiceAreas: fs.readFileSync(path.resolve('src/admin/components/cms/PracticeAreasManager.tsx'), 'utf8'),
+    videos: fs.readFileSync(path.resolve('src/admin/components/cms/VideosManager.tsx'), 'utf8'),
+  };
+
+  assert.ok(sources.articles.includes('if (deleteTagsError) throw deleteTagsError;'));
+  assert.ok(sources.articles.includes('if (deletePracticeAreasError) throw deletePracticeAreasError;'));
+  assert.ok(sources.articles.includes('setForm((prev) => ({ ...prev, id: articleId, slug }));'));
+
+  assert.ok(sources.blog.includes('if (deleteTagsError) throw deleteTagsError;'));
+  assert.ok(sources.blog.includes('setForm((prev) => ({ ...prev, id: postId, slug }));'));
+
+  assert.ok(sources.lawyers.includes('if (deletePracticeAreasError) throw deletePracticeAreasError;'));
+  assert.ok(sources.lawyers.includes('setForm((prev) => ({ ...prev, id: lawyerId, slug }));'));
+
+  assert.ok(sources.practiceAreas.includes('if (deleteLawyerRelationsError) throw deleteLawyerRelationsError;'));
+  assert.ok(sources.practiceAreas.includes('if (deleteArticleRelationsError) throw deleteArticleRelationsError;'));
+  assert.ok(sources.practiceAreas.includes('setForm((prev) => ({ ...prev, id: practiceAreaId, slug }));'));
+
+  assert.ok(sources.videos.includes('if (deletePracticeResult.error) throw deletePracticeResult.error;'));
+  assert.ok(sources.videos.includes('if (deleteArticleResult.error) throw deleteArticleResult.error;'));
+  assert.ok(sources.videos.includes('if (insertPracticeError) throw insertPracticeError;'));
+  assert.ok(sources.videos.includes('if (insertArticleError) throw insertArticleError;'));
+  assert.ok(sources.videos.includes('setForm((prev) => ({ ...prev, id: savedId, slug }));'));
+});
