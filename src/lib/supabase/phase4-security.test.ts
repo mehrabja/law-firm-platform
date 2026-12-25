@@ -104,7 +104,7 @@ test('Phase 4.1 and 4.1.1 forward-only migrations exist alongside preserved migr
     MUX_DIGEST_MIGRATION_FILE,
     PROFILE_GUARD_INVOKER_MIGRATION_FILE,
     VIDEO_DIGEST_PRIVILEGE_MIGRATION_FILE,
-    '20261225000011_allow_persian_cms_slugs.sql',
+    '20261225022023_allow_persian_cms_slugs.sql',
   ]);
 });
 
