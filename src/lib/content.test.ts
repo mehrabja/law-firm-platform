@@ -15,6 +15,7 @@ import {
   mergeSiteSettingsRow,
   parseSitePageSections,
 } from './repositories/siteSettingsMapper.ts';
+import { PUBLIC_CATEGORY_SELECT_COLUMNS, PUBLIC_TAG_SELECT_COLUMNS } from './repositories/publicContent.ts';
 
 test('PRELAUNCH_MODE enforces noindex centrally by default', () => {
   assert.equal(PRELAUNCH_MODE, true);
@@ -244,4 +245,26 @@ test('Source files contain zero legacy @/data or @/lib/content static data impor
       `Legacy static data import found in ${path.relative(srcRoot, filePath)}`,
     );
   }
+});
+
+
+test('public category/tag snapshot reads use only anon-granted columns', () => {
+  assert.equal(
+    PUBLIC_CATEGORY_SELECT_COLUMNS,
+    'id, slug, name, description, scope, sort_order, is_demo',
+  );
+  assert.equal(PUBLIC_TAG_SELECT_COLUMNS, 'id, slug, name, is_demo');
+
+  const hardeningSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/20261203000005_phase4_security_hardening.sql'),
+    'utf8',
+  );
+  assert.match(
+    hardeningSql,
+    /GRANT SELECT\s*\(\s*id, slug, name, description, scope, sort_order, is_demo\s*\) ON public\.categories TO anon;/i,
+  );
+  assert.match(
+    hardeningSql,
+    /GRANT SELECT\s*\(\s*id, slug, name, is_demo\s*\) ON public\.tags TO anon;/i,
+  );
 });
