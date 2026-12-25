@@ -1,5 +1,6 @@
 -- Verify CMS slug constraints accept Persian Unicode and reject malformed slugs.
 -- Run after all migrations in a disposable development database.
+-- This regression test covers the exact Unicode range accepted by the admin CMS.
 
 BEGIN;
 
